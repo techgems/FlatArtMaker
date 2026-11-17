@@ -1,8 +1,26 @@
 import { decodeImage } from '../engine';
-import type { ArtBounds, EditLog, EngineClient, Previews, RgbaPixels, Settings } from '../engine';
+import type {
+  ArtBounds,
+  ColourPreview,
+  EditLog,
+  EngineClient,
+  Previews,
+  RgbaPixels,
+  Settings,
+} from '../engine';
 import { fileStem } from './utils/file-stem';
 
 export type SessionPhase = 'empty' | 'loading' | 'ready' | 'failed';
+
+/**
+ * How far the engine has caught up with the work. `colours`: the colour
+ * mapping and everything after it are out of date. `outputs`: the mapping is
+ * current; the trace and outputs are still coming.
+ */
+export type SessionProgress = 'idle' | 'colours' | 'outputs';
+
+/** Which results a part of the screen shows. */
+export type SessionStage = 'colours' | 'outputs';
 
 /** The user's own work on an image: what a saved project brings back. */
 export interface SessionWork {
@@ -34,12 +52,12 @@ function message(cause: unknown): string {
 /**
  * The image being worked on: its settings and edits, and the engine's
  * latest results. Changes show at once; the engine catches up once they
- * stop changing, and re-runs only the stages they affect.
+ * stop changing, and re-runs only the stages they affect. Each change shows
+ * the mapped colours first; the trace and outputs follow.
  */
 export class Session {
   phase = $state<SessionPhase>('empty');
-  /** A change is waiting or running. */
-  updating = $state(false);
+  progress = $state<SessionProgress>('idle');
   /** The image file's name without its extension; names the downloads. */
   name = $state('');
   imageUrl = $state<string | null>(null);
@@ -47,6 +65,9 @@ export class Session {
   bounds = $state.raw<ArtBounds | null>(null);
   settings = $state.raw<Settings | null>(null);
   edits = $state.raw<EditLog>(NO_EDITS);
+  /** The latest colour mapping: there before tracing finishes. */
+  colours = $state.raw<ColourPreview | null>(null);
+  /** The latest traced results; `null` until the first trace after opening. */
   previews = $state.raw<Previews | null>(null);
   error = $state<string | null>(null);
 
@@ -65,6 +86,16 @@ export class Session {
     this.#onchange = options.onchange ?? (() => undefined);
   }
 
+  /** A change is waiting or running. */
+  get updating(): boolean {
+    return this.progress !== 'idle';
+  }
+
+  /** Whether what `stage` shows is out of date or not there yet. */
+  pending(stage: SessionStage): boolean {
+    return stage === 'colours' ? this.progress === 'colours' : this.progress !== 'idle';
+  }
+
   /** The work as it stands, once an image is open. */
   get work(): SessionWork | null {
     return this.settings === null ? null : { settings: this.settings, edits: this.edits };
@@ -73,7 +104,8 @@ export class Session {
   /**
    * Opens `file`: with the default settings and no edits, or with `saved`
    * work. Saved settings the engine no longer accepts give way to the
-   * defaults, and the user is told.
+   * defaults, and the user is told. Resolves once the image is in, so
+   * the workspace can show; the results follow, tracked by `progress`.
    */
   async open(file: File, saved?: SessionWork): Promise<void> {
     this.close();
@@ -94,19 +126,20 @@ export class Session {
         }
         await this.client.applyEdits(saved.edits);
       }
-      const results = await this.#results();
       if (generation !== this.#generation) return;
       this.bounds = info.bounds;
       this.settings = settings;
       this.edits = saved?.edits ?? NO_EDITS;
-      this.#show(results);
       this.error = warning;
       this.phase = 'ready';
     } catch (cause) {
       if (generation !== this.#generation) return;
       this.error = message(cause);
       this.phase = 'failed';
+      return;
     }
+    this.progress = 'colours';
+    void this.#generate(generation);
   }
 
   update(settings: Settings): void {
@@ -129,17 +162,20 @@ export class Session {
     this.#setUrl('imageUrl', null);
     this.#setUrl('svgUrl', null);
     this.phase = 'empty';
-    this.updating = false;
+    this.progress = 'idle';
     this.name = '';
     this.bounds = null;
     this.settings = null;
     this.edits = NO_EDITS;
+    this.colours = null;
     this.previews = null;
     this.error = null;
   }
 
   #changed(): void {
-    this.updating = true;
+    // Anything still running is for older work now.
+    this.#generation++;
+    this.progress = 'colours';
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => void this.#apply(), this.#delayMs);
     const work = this.work;
@@ -148,20 +184,37 @@ export class Session {
 
   /** Sends the current settings and edits; the engine skips what hasn't changed. */
   async #apply(): Promise<void> {
-    const generation = ++this.#generation;
+    const generation = this.#generation;
     const work = this.work;
     if (work === null) return;
-    try {
+    const shown = await this.#generate(generation, async () => {
       await this.client.setSettings(work.settings);
       await this.client.applyEdits(work.edits);
+    });
+    if (shown) this.error = null;
+  }
+
+  /**
+   * Runs `prepare`, then shows the mapped colours and then the full
+   * results, unless newer work came along meanwhile. True if all were shown.
+   */
+  async #generate(generation: number, prepare?: () => Promise<void>): Promise<boolean> {
+    const current = (): boolean => generation === this.#generation;
+    try {
+      await prepare?.();
+      const colours = await this.client.colourPreview();
+      if (!current()) return false;
+      this.colours = colours;
+      this.progress = 'outputs';
       const results = await this.#results();
-      if (generation !== this.#generation) return;
+      if (!current()) return false;
       this.#show(results);
-      this.error = null;
+      return true;
     } catch (cause) {
-      if (generation === this.#generation) this.error = message(cause);
+      if (current()) this.error = message(cause);
+      return false;
     } finally {
-      if (generation === this.#generation) this.updating = false;
+      if (current()) this.progress = 'idle';
     }
   }
 
@@ -173,6 +226,7 @@ export class Session {
 
   #show({ previews, svg }: Results): void {
     this.previews = previews;
+    this.colours = { mapped: previews.mapped, droppedEdits: previews.report.droppedEdits };
     // Copied so the bytes sit in a plain ArrayBuffer, which Blob requires.
     const blob = new Blob([new Uint8Array(svg)], { type: 'image/svg+xml' });
     this.#setUrl('svgUrl', URL.createObjectURL(blob));

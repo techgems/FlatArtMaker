@@ -129,6 +129,12 @@ export function createLocalProjectStore(parts: LocalStoreParts): ProjectStore {
       return { ...summary(record), settings: record.settings, edits: record.edits, image };
     },
 
+    async image(id) {
+      const image = await backends().images.get(id);
+      if (image === undefined) throw new Error('That project’s image is missing');
+      return image;
+    },
+
     async remove(id) {
       const { storage, images } = backends();
       storage.removeItem(recordKey(id));

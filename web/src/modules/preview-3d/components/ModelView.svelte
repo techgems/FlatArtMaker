@@ -23,6 +23,12 @@
   <div class="canvas" {@attach (container: HTMLElement) => preview.attach(container)}></div>
   {#if preview.phase === 'loading'}
     <p class="status">Building the 3D model…</p>
+  {:else if preview.refreshing}
+    <!-- The model on screen is out of date until the new one is built. -->
+    <div class="processing">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Building the 3D model…</span>
+    </div>
   {:else if preview.phase === 'failed'}
     <p class="status error" role="alert">The 3D model couldn’t be built: {preview.error}</p>
   {/if}
@@ -46,6 +52,32 @@
     margin: 0;
     text-align: center;
     color: var(--color-muted);
+  }
+
+  .processing {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.6rem;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--color-surface) 75%, transparent);
+  }
+
+  .spinner {
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid var(--color-accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .error {

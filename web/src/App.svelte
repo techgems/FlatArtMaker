@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { ColourEditor, ColourEditorDialog, setColourEditor } from './modules/colour-mapping';
   import { ColourSummary } from './modules/colours';
   import { ControlsPanel } from './modules/controls';
   import { DownloadBar } from './modules/downloads';
@@ -10,28 +11,43 @@
     setEngineClient,
     setEngineStatus,
   } from './modules/engine';
-  import { PreviewPanel } from './modules/preview-2d';
+  import { PreviewPanel, PreviewTabs, setPreviewTabs } from './modules/preview-2d';
   import {
     Projects,
-    RecentProjects,
+    ProjectGrid,
     StorageNotice,
     createBrowserProjectStore,
     setProjects,
   } from './modules/projects';
   import { Session, setSession } from './modules/session';
-  import { UploadScreen } from './modules/upload';
+  import { NewProjectCard, UploadNotice } from './modules/upload';
 
   const client = setEngineClient(createWorkerEngineClient());
   const status = setEngineStatus(new EngineStatus(client));
   const projects = setProjects(new Projects(createBrowserProjectStore()));
   const session = setSession(new Session(client, { onchange: (work) => projects.changed(work) }));
+  const tabs = setPreviewTabs(new PreviewTabs());
+  // After Confirm the outputs are rebuilt: show the original meanwhile, so
+  // no tab shows stale results as if they were new.
+  const editor = setColourEditor(
+    new ColourEditor(session, { onconfirm: () => tabs.showOriginal() }),
+  );
   void status.load();
   void projects.refresh();
+
+  /** Marks the history entry of an open project, so the browser's Back returns to the list. */
+  const WORKSPACE = 'flatart:workspace';
+
+  /** An opened project gets its own history entry. */
+  function enterWorkspace(): void {
+    if (session.phase === 'ready') history.pushState(WORKSPACE, '');
+  }
 
   /** A new image starts a new project, named after the file. */
   async function openFile(file: File): Promise<void> {
     await projects.close();
     await session.open(file);
+    enterWorkspace();
     const work = session.work;
     if (session.phase === 'ready' && work) await projects.create(file.name, file, work);
   }
@@ -42,12 +58,21 @@
     if (saved === null) return;
     const file = new File([saved.image], saved.name, { type: saved.image.type });
     await session.open(file, saved);
+    enterWorkspace();
     if (session.phase === 'ready') projects.resume(id);
   }
 
   async function closeImage(): Promise<void> {
+    // Back can leave while the colour editor is open; its draft is dropped.
+    if (editor.isOpen) await editor.cancel();
     await projects.close();
     session.close();
+  }
+
+  /** Back to the projects list, through the history entry if there is one. */
+  function backToProjects(): void {
+    if (history.state === WORKSPACE) history.back();
+    else void closeImage();
   }
 
   onDestroy(() => {
@@ -56,14 +81,19 @@
   });
 </script>
 
-<svelte:window onpagehide={() => void projects.flush()} />
+<svelte:window
+  onpagehide={() => void projects.flush()}
+  onpopstate={() => {
+    if (session.phase !== 'empty') void closeImage();
+  }}
+/>
 
 <div class="app">
   <header>
     <h1>FlatArtMaker</h1>
     {#if session.phase === 'ready'}
+      <button type="button" class="back" onclick={backToProjects}>← My projects</button>
       <span class="file">{session.name}</span>
-      <button type="button" class="new" onclick={() => void closeImage()}>New image</button>
       <div class="downloads"><DownloadBar /></div>
     {/if}
     <EngineBadge />
@@ -74,16 +104,24 @@
     <main class="workspace">
       <aside class="left" aria-label="Settings"><ControlsPanel /></aside>
       <section class="centre" aria-label="Previews"><PreviewPanel /></section>
-      <aside class="right" aria-label="Output colours"><ColourSummary /></aside>
+      <aside class="right" aria-label="Output colours">
+        <ColourSummary onedit={() => editor.open()} />
+      </aside>
     </main>
+    <ColourEditorDialog />
   {:else if session.phase === 'loading'}
     <p class="loading" aria-live="polite">Reading {session.name}…</p>
   {:else}
     <div class="start">
-      <UploadScreen onfile={(file: File) => void openFile(file)} error={session.error} />
-      <div class="recent">
-        <RecentProjects onopen={(id: string) => void reopen(id)} />
-      </div>
+      <UploadNotice />
+      {#if session.error}
+        <p class="error" role="alert">{session.error}</p>
+      {/if}
+      <ProjectGrid onopen={(id: string) => void reopen(id)}>
+        {#snippet first()}
+          <NewProjectCard onfile={(file: File) => void openFile(file)} />
+        {/snippet}
+      </ProjectGrid>
     </div>
   {/if}
 </div>
@@ -114,7 +152,7 @@
     color: var(--color-muted);
   }
 
-  .new {
+  .back {
     padding: 0.3rem 0.6rem;
     font: inherit;
     font-size: 0.85rem;
@@ -157,13 +195,20 @@
   }
 
   .start {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 90rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 3rem;
     overflow-y: auto;
+    box-sizing: border-box;
   }
 
-  .recent {
-    max-width: 40rem;
-    margin: 0 auto 3rem;
-    padding: 0 1rem;
+  .error {
+    margin: 0;
+    color: var(--color-danger);
   }
 
   .loading {

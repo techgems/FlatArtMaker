@@ -1,6 +1,7 @@
 import type { Engine } from '../../generated/flatart-wasm/flatart_wasm';
 import type { EngineClient } from './engine-client';
 import type {
+  ColourPreview,
   EditLog,
   LoadedImageInfo,
   MeshBuffers,
@@ -74,10 +75,22 @@ export function createEngineHost(
     async previews(): Promise<Previews> {
       const engine = await open();
       return {
-        mapped: { ...engine.mapped(), labels: engine.mappedLabels() },
+        mapped: { ...engine.mapped(), labels: engine.outputLabels() },
         vector: engine.vectorModel(),
         report: engine.report(),
       };
+    },
+
+    async colourPreview(): Promise<ColourPreview> {
+      const engine = await open();
+      return {
+        mapped: { ...engine.mapped(), labels: engine.outputLabels() },
+        droppedEdits: engine.droppedEdits(),
+      };
+    },
+
+    async detectedLabels(): Promise<Uint16Array> {
+      return (await open()).detectedLabels();
     },
 
     async mesh(): Promise<MeshBuffers> {

@@ -77,6 +77,26 @@ export function engineClientContract(
       expect(report).toEqual({ thinFeatures: [], droppedEdits: [] });
     });
 
+    it('the colour preview matches the full previews, without tracing', async () => {
+      await client.loadImage(sampleImage());
+      const { mapped } = await client.previews();
+      const colour = await client.colourPreview();
+      expect(colour.mapped).toEqual(mapped);
+      expect(colour.droppedEdits).toEqual([]);
+    });
+
+    it('detected labels cover the image and index the detected colours', async () => {
+      await client.loadImage(sampleImage());
+      const { mapped } = await client.previews();
+      const labels = await client.detectedLabels();
+      expect(labels).toHaveLength(WIDTH * HEIGHT);
+      const count = mapped.detected.colours.length;
+      expect(mapped.mapping.targets).toHaveLength(count);
+      labels.forEach((label, i) => {
+        expect(isClear(i) ? label === mapped.outside : label < count).toBe(true);
+      });
+    });
+
     it('rejects invalid settings and keeps the current ones', async () => {
       const { settings } = await client.loadImage(sampleImage());
       await expect(client.setSettings({ ...settings, colourHeight: 0 })).rejects.toThrow();

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getProjects } from '../context';
-  import RecentProjects from './RecentProjects.svelte';
+  import ProjectGrid from './ProjectGrid.svelte';
 
   const projects = getProjects();
 
@@ -28,7 +28,7 @@
   <dialog {@attach show} onclose={() => (projects.managing = false)} aria-labelledby="free-heading">
     <h2 id="free-heading">Free up space</h2>
     <p>Deleting a project frees its space, and your current work is then saved.</p>
-    <RecentProjects />
+    <ProjectGrid />
     <form method="dialog"><button>Done</button></form>
   </dialog>
 {/if}

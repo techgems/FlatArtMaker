@@ -91,15 +91,29 @@ impl Engine {
         to_js(&self.project.mapped().map_err(fail)?)
     }
 
-    /// The output label map, one cell per source pixel.
-    #[wasm_bindgen(js_name = mappedLabels)]
-    pub fn mapped_labels(&mut self) -> JsResult<Vec<u16>> {
-        self.project.mapped_labels().map_err(fail)
+    /// The output label map, cleaned up and painted, one cell per source pixel.
+    #[wasm_bindgen(js_name = outputLabels)]
+    pub fn output_labels(&mut self) -> JsResult<Vec<u16>> {
+        self.project.output_labels().map_err(fail)
+    }
+
+    /// The detected label map, one cell per source pixel: indices into the
+    /// detected palette.
+    #[wasm_bindgen(js_name = detectedLabels)]
+    pub fn detected_labels(&mut self) -> JsResult<Vec<u16>> {
+        self.project.detected_labels().map_err(fail)
     }
 
     #[wasm_bindgen(js_name = vectorModel, unchecked_return_type = "VectorModel")]
     pub fn vector_model(&mut self) -> JsResult<JsValue> {
         to_js(&self.project.vector_model().map_err(fail)?)
+    }
+
+    /// The edit-log operations that couldn't be applied. Runs the colour
+    /// stages only, unlike `report`.
+    #[wasm_bindgen(js_name = droppedEdits, unchecked_return_type = "DroppedEdit[]")]
+    pub fn dropped_edits(&mut self) -> JsResult<JsValue> {
+        to_js(&self.project.dropped_edits().map_err(fail)?)
     }
 
     #[wasm_bindgen(unchecked_return_type = "Report")]

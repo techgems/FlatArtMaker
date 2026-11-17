@@ -25,6 +25,14 @@ const api = {
     const previews = await host.previews();
     return Comlink.transfer(previews, previewBuffers(previews));
   },
+  async colourPreview() {
+    const preview = await host.colourPreview();
+    return Comlink.transfer(preview, [bufferOf(preview.mapped.labels)]);
+  },
+  async detectedLabels() {
+    const labels = await host.detectedLabels();
+    return Comlink.transfer(labels, [bufferOf(labels)]);
+  },
   async mesh() {
     const mesh = await host.mesh();
     return Comlink.transfer(mesh, meshBuffers(mesh));

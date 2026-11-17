@@ -1,4 +1,5 @@
 import type {
+  ColourPreview,
   EditLog,
   LoadedImageInfo,
   MeshBuffers,
@@ -29,6 +30,16 @@ export interface EngineClient {
   /** Replaces the edit log. Operations that can't apply are listed in the report. */
   applyEdits(log: EditLog): Promise<void>;
   previews(): Promise<Previews>;
+  /**
+   * The colour stages only, for the colour editor: much cheaper than
+   * `previews`, since nothing is traced.
+   */
+  colourPreview(): Promise<ColourPreview>;
+  /**
+   * The detected label map: one cell per source pixel, an index into
+   * `Previews.mapped.detected.colours`, or `outside`. For the colour editor.
+   */
+  detectedLabels(): Promise<Uint16Array>;
   mesh(): Promise<MeshBuffers>;
   /** The 3MF, byte for byte what the CLI writes for the same input. */
   export3mf(slicer: Slicer, name: string): Promise<Uint8Array>;

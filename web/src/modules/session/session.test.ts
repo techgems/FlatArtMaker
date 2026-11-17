@@ -14,9 +14,11 @@ function decode(): Promise<RgbaPixels> {
 
 const file = new File([new Uint8Array([1])], 'jolteon.png', { type: 'image/png' });
 
+/** An open session, with its background trace finished. */
 async function opened(): Promise<Session> {
   const session = new Session(createFakeEngineClient(), { decode, delayMs: 100 });
   await session.open(file);
+  await vi.runAllTimersAsync();
   return session;
 }
 
@@ -37,6 +39,46 @@ describe('Session', () => {
     expect(session.settings?.colourHeight).toBe(1);
     expect(session.previews?.mapped.palette.colours).toHaveLength(2);
     expect(session.svgUrl).not.toBeNull();
+  });
+
+  it('is ready once the image is in; the colours, then the outputs follow', async () => {
+    const client = createFakeEngineClient();
+    // The trace waits until the test lets it finish.
+    const trace = client.previews.bind(client);
+    let finishTrace = (): void => undefined;
+    vi.spyOn(client, 'previews').mockImplementation(
+      () => new Promise((resolve) => (finishTrace = () => resolve(trace()))),
+    );
+    const session = new Session(client, { decode, delayMs: 100 });
+    await session.open(file);
+    expect(session.phase).toBe('ready');
+    expect(session.settings).not.toBeNull();
+    expect(session.colours).toBeNull();
+    expect(session.progress).toBe('colours');
+    expect(session.pending('colours')).toBe(true);
+
+    await vi.runAllTimersAsync();
+    expect(session.colours?.mapped.palette.colours).toHaveLength(2);
+    expect(session.progress).toBe('outputs');
+    expect(session.pending('colours')).toBe(false);
+    expect(session.pending('outputs')).toBe(true);
+    expect(session.previews).toBeNull();
+
+    finishTrace();
+    await vi.runAllTimersAsync();
+    expect(session.previews?.mapped).toBe(session.colours?.mapped);
+    expect(session.svgUrl).not.toBeNull();
+    expect(session.progress).toBe('idle');
+  });
+
+  it('drops the opening trace when a change comes first', async () => {
+    const session = new Session(createFakeEngineClient(), { decode, delayMs: 100 });
+    await session.open(file);
+    session.update(withHeight(session.settings, 2));
+    await vi.runAllTimersAsync();
+    expect(session.settings?.colourHeight).toBe(2);
+    expect(session.previews).not.toBeNull();
+    expect(session.updating).toBe(false);
   });
 
   it('applies only the last of quick settings changes, after a pause', async () => {

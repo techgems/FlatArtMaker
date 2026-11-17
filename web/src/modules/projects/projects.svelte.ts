@@ -6,6 +6,7 @@ import {
   type ProjectWork,
   type SavedProject,
 } from './project-store';
+import { Thumbnails } from './thumbnails.svelte';
 
 /** Why projects aren't being kept, if they aren't. */
 export type StorageNotice = 'full' | 'unavailable' | null;
@@ -31,6 +32,8 @@ export class Projects {
   error = $state<string | null>(null);
   /** The "Delete old projects" dialog is open. */
   managing = $state(false);
+  /** Each listed project's image, for its card. */
+  readonly thumbnails: Thumbnails;
 
   readonly #store: ProjectStore;
   readonly #delayMs: number;
@@ -40,6 +43,7 @@ export class Projects {
 
   constructor(store: ProjectStore, options: ProjectsOptions = {}) {
     this.#store = store;
+    this.thumbnails = new Thumbnails(store);
     this.#delayMs = options.delayMs ?? 500;
     if (!store.available) this.notice = 'unavailable';
   }
@@ -48,6 +52,7 @@ export class Projects {
     if (!this.#store.available) return;
     await this.#attempt(async () => {
       this.recent = await this.#store.list();
+      await this.thumbnails.sync(this.recent);
     });
   }
 

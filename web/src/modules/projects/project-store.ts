@@ -42,6 +42,8 @@ export interface ProjectStore {
   save(id: string, work: ProjectWork): Promise<void>;
   rename(id: string, name: string): Promise<void>;
   load(id: string): Promise<SavedProject>;
+  /** Just the project's image, for its card. */
+  image(id: string): Promise<Blob>;
   remove(id: string): Promise<void>;
 }
 

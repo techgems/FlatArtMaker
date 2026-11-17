@@ -1,10 +1,13 @@
 import type { EngineClient } from './engine-client';
 import type {
   ArtBounds,
+  ColourPreview,
+  DetectedPalette,
   DroppedEdit,
   EditLog,
   EditOp,
   LoadedImageInfo,
+  MappedPreview,
   MeshBuffers,
   MeshPartBuffers,
   OutputColour,
@@ -12,6 +15,7 @@ import type {
   Previews,
   RgbaPixels,
   Settings,
+  SimilarityTree,
 } from './types';
 
 const OUTSIDE = 0xffff;
@@ -75,6 +79,42 @@ function analyse(pixels: RgbaPixels): Omit<Project, 'settings' | 'edits'> {
   if (maxX < 0) throw new Error('The image has nothing opaque');
   const bounds = { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
   return { width, height, labels, bounds, palette: { colours, base: colours[0]?.id } };
+}
+
+function mappedPreview(p: Project): MappedPreview {
+  const { width, height, palette } = p;
+  return {
+    width,
+    height,
+    outside: OUTSIDE,
+    palette,
+    detected: detected(p),
+    // Detected colour i is output colour i: ids are 0..n in the fake.
+    mapping: { targets: palette.colours.map((c) => c.id) },
+    similarity: similarity(palette.colours.length),
+    labels: p.labels.slice(),
+  };
+}
+
+/** One detected colour per output colour, at a rough OKLab for its RGB. */
+function detected(project: Project): DetectedPalette {
+  const counts = new Map<number, number>();
+  for (const label of project.labels) counts.set(label, (counts.get(label) ?? 0) + 1);
+  return {
+    colours: project.palette.colours.map(({ id, display: { r, g, b } }) => ({
+      colour: { l: (r + g + b) / 765, a: (r - g) / 510, b: (g - b) / 510 },
+      pixels: counts.get(id) ?? 0,
+    })),
+  };
+}
+
+/** Merges in label order: 0 with 1, then that group with 2, and so on. */
+function similarity(colours: number): SimilarityTree {
+  const merges = Array.from({ length: Math.max(0, colours - 1) }, (_, i) => ({
+    joined: [i === 0 ? 0 : colours + i - 1, i + 1] as [number, number],
+    distance: i + 1,
+  }));
+  return { colours, edgeTones: 0, merges };
 }
 
 /** The output colour an operation names, for those that must name an existing one. */
@@ -176,16 +216,7 @@ export function createFakeEngineClient(): EngineClient {
         const p = open();
         const { width, height, palette, settings } = p;
         return {
-          mapped: {
-            width,
-            height,
-            outside: OUTSIDE,
-            palette,
-            detected: { colours: [] },
-            mapping: { targets: [] },
-            similarity: { colours: 0, edgeTones: 0, merges: [] },
-            labels: p.labels.slice(),
-          },
+          mapped: mappedPreview(p),
           vector: {
             borders: { width, height, junctions: [], borders: [], faces: [] },
             palette,
@@ -199,6 +230,14 @@ export function createFakeEngineClient(): EngineClient {
           report: { thinFeatures: [], droppedEdits: droppedEdits(p) },
         };
       }),
+
+    colourPreview: (): Promise<ColourPreview> =>
+      attempt(() => {
+        const p = open();
+        return { mapped: mappedPreview(p), droppedEdits: droppedEdits(p) };
+      }),
+
+    detectedLabels: () => attempt(() => open().labels.slice()),
 
     mesh: (): Promise<MeshBuffers> =>
       attempt(() => {

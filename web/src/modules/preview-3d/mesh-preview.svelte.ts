@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import type { EngineClient, MeshBuffers } from '../engine';
 import type { MeshViewer, MeshViewerFactory } from './mesh-viewer';
 
@@ -11,6 +12,8 @@ function message(cause: unknown): string {
 export class MeshPreview {
   mesh = $state.raw<MeshBuffers | null>(null);
   phase = $state<MeshPreviewPhase>('loading');
+  /** A newer mesh is being built; the one on screen is out of date. */
+  refreshing = $state(false);
   error = $state<string | null>(null);
   viewer = $state.raw<MeshViewer | null>(null);
 
@@ -28,10 +31,15 @@ export class MeshPreview {
     this.#loadViewer = loadViewer;
   }
 
-  /** Asks the engine for the current mesh. The last one stays on screen meanwhile. */
+  /**
+   * Asks the engine for the current mesh. The last one stays on screen
+   * meanwhile. Safe to call from an effect: it doesn't make the effect
+   * depend on the mesh, which would rebuild after every build, forever.
+   */
   async refresh(): Promise<void> {
     const request = ++this.#request;
-    if (this.mesh === null) this.phase = 'loading';
+    if (untrack(() => this.mesh) === null) this.phase = 'loading';
+    this.refreshing = true;
     try {
       const mesh = await this.#client.mesh();
       if (request !== this.#request) return;
@@ -42,6 +50,8 @@ export class MeshPreview {
       if (request !== this.#request) return;
       this.error = message(cause);
       this.phase = 'failed';
+    } finally {
+      if (request === this.#request) this.refreshing = false;
     }
   }
 

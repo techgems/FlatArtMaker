@@ -14,6 +14,8 @@ export function createWorkerEngineClient(): EngineClient {
     setSettings: (settings) => remote.setSettings(settings),
     applyEdits: (log) => remote.applyEdits(log),
     previews: () => remote.previews(),
+    colourPreview: () => remote.colourPreview(),
+    detectedLabels: () => remote.detectedLabels(),
     mesh: () => remote.mesh(),
     export3mf: (slicer, name) => remote.export3mf(slicer, name),
     exportSvg: (name) => remote.exportSvg(name),

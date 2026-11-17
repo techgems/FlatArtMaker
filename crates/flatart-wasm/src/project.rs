@@ -5,8 +5,8 @@ use crate::types::{LoadedImageInfo, MappedInfo, MeshPartInfo, Report, Slicer};
 use crate::wiring;
 use flatart_domain::settings::PrintScale;
 use flatart_domain::{
-    EditLog, Error, ExportOptions, Label, Mesh, Mm, MmPerPx, Result, Rgba, RgbaImage, Settings,
-    VectorModel,
+    DroppedEdit, EditLog, Error, ExportOptions, Label, Mesh, Mm, MmPerPx, Result, Rgba, RgbaImage,
+    Settings, VectorModel,
 };
 use flatart_pipeline::{Pipeline, THUMBNAIL_SIDE};
 
@@ -77,15 +77,29 @@ impl Project {
         })
     }
 
-    /// The output label map, one `u16` per cell: an `OutputColourId`, or
-    /// [`MappedInfo::outside`].
-    pub fn mapped_labels(&mut self) -> Result<Vec<u16>> {
-        let labels = self.pipeline.mapped()?.labels.labels();
+    /// The output label map as the user sees it, cleaned up and painted
+    /// (stage 5), one `u16` per source pixel: an `OutputColourId`, or
+    /// [`MappedInfo::outside`]. A new paint fills an area of this map.
+    pub fn output_labels(&mut self) -> Result<Vec<u16>> {
+        let labels = self.pipeline.painted()?.labels();
+        Ok(labels.iter().map(|l| l.0).collect())
+    }
+
+    /// The detected label map (stage 2), one `u16` per source pixel: an
+    /// index into [`MappedInfo::detected`], or [`MappedInfo::outside`].
+    pub fn detected_labels(&mut self) -> Result<Vec<u16>> {
+        let labels = self.pipeline.detection()?.labels.labels();
         Ok(labels.iter().map(|l| l.0).collect())
     }
 
     pub fn vector_model(&mut self) -> Result<VectorModel> {
         self.pipeline.vector_model()
+    }
+
+    /// The edit-log operations that couldn't be applied (stage 3 only, so
+    /// the colour editor can show them without tracing).
+    pub fn dropped_edits(&mut self) -> Result<Vec<DroppedEdit>> {
+        Ok(self.pipeline.mapped()?.dropped_edits.clone())
     }
 
     pub fn report(&mut self) -> Result<Report> {

@@ -12,9 +12,10 @@ export interface ColourCoverage {
 /**
  * Each output colour's slot and coverage. Slots count, in palette order,
  * only colours with a part in the model (any traced face), so they run
- * 1, 2, 3, … without gaps, as in the exports.
+ * 1, 2, 3, … without gaps, as in the exports. Without `faces` (nothing
+ * traced yet, as in the colour editor), a colour with any cell counts.
  */
-export function coverage(mapped: MappedPreview, faces: readonly Face[]): ColourCoverage[] {
+export function coverage(mapped: MappedPreview, faces?: readonly Face[]): ColourCoverage[] {
   const pixels = new Map<number, number>();
   let total = 0;
   for (const label of mapped.labels) {
@@ -22,7 +23,7 @@ export function coverage(mapped: MappedPreview, faces: readonly Face[]): ColourC
     pixels.set(label, (pixels.get(label) ?? 0) + 1);
     total++;
   }
-  const modelled = new Set(faces.map((face) => face.colour));
+  const modelled = faces ? new Set(faces.map((face) => face.colour)) : new Set([...pixels.keys()]);
   let slot = 0;
   return mapped.palette.colours.map((colour) => ({
     colour,

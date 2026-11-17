@@ -35,6 +35,13 @@ describe('coverage', () => {
   });
 });
 
+describe('coverage without traced faces', () => {
+  it('counts a colour with any cell as in the model', () => {
+    const rows = coverage(mapped([2, 2, OUT, 0]));
+    expect(rows.map((r) => r.slot)).toEqual([1, null, 2]);
+  });
+});
+
 describe('textOn', () => {
   it('picks the readable text colour', () => {
     expect(textOn({ r: 0, g: 0, b: 0 })).toBe('#fff');

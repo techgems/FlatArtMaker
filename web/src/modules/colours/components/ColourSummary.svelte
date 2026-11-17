@@ -3,15 +3,25 @@
   import { textOn } from '../utils/contrast';
   import { coverage } from '../utils/coverage';
 
+  interface Props {
+    /** Opens the colour-mapping editor. */
+    onedit: () => void;
+  }
+
+  let { onedit }: Props = $props();
+
   const session = getSession();
 
-  const rows = $derived(
-    session.previews
-      ? coverage(session.previews.mapped, session.previews.vector.borders.faces)
-      : [],
+  const mapped = $derived(session.colours?.mapped ?? null);
+  // Traced faces refine the coverage once the trace for this mapping is in.
+  const faces = $derived(
+    session.previews && session.previews.mapped === mapped
+      ? session.previews.vector.borders.faces
+      : undefined,
   );
+  const rows = $derived(mapped ? coverage(mapped, faces) : []);
   const base = $derived(
-    session.settings?.baseHeight === undefined ? undefined : session.previews?.mapped.palette.base,
+    session.settings?.baseHeight === undefined ? undefined : mapped?.palette.base,
   );
 
   const css = ({ r, g, b }: { r: number; g: number; b: number }): string => `rgb(${r} ${g} ${b})`;
@@ -19,7 +29,16 @@
 
 <section class="summary" aria-labelledby="colours-heading">
   <h2 id="colours-heading">Output colours</h2>
-  <ul>
+  {#if !session.colours && session.pending('colours')}
+    <p class="loading" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      Mapping colours…
+    </p>
+  {/if}
+  <ul
+    class={[session.colours && session.pending('colours') && 'stale']}
+    aria-busy={session.pending('colours')}
+  >
     {#each rows as row (row.colour.id)}
       <li>
         <span
@@ -38,7 +57,9 @@
       </li>
     {/each}
   </ul>
-  <button type="button" disabled title="The colour editor is coming soon">Edit colours</button>
+  <button type="button" disabled={session.updating || !session.colours} onclick={onedit}>
+    Edit colours
+  </button>
 </section>
 
 <style>
@@ -50,6 +71,34 @@
   h2 {
     margin: 0;
     font-size: 1rem;
+  }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--color-accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* The old mapping, until the new one arrives. */
+  .stale {
+    opacity: 0.5;
   }
 
   ul {

@@ -91,12 +91,52 @@ fn the_label_map_covers_the_image() {
     let mut project = Project::new().unwrap();
     project.load_image(&bytes, w, h).unwrap();
     let info = project.mapped().unwrap();
-    let labels = project.mapped_labels().unwrap();
+    let labels = project.output_labels().unwrap();
     assert_eq!((info.width, info.height), (w, h));
     assert_eq!(labels.len(), (w * h) as usize);
     assert!(labels[2..].iter().all(|&l| l == info.outside));
     let ids: Vec<u16> = info.palette.colours().iter().map(|c| c.id.0).collect();
     assert!(labels[..2].iter().all(|l| ids.contains(l)), "{labels:?}");
+
+    let detected = project.detected_labels().unwrap();
+    assert_eq!(detected.len(), (w * h) as usize);
+    assert!(detected[2..].iter().all(|&l| l == info.outside));
+    let count = info.detected.colours().len() as u16;
+    assert!(detected[..2].iter().all(|&l| l < count), "{detected:?}");
+}
+
+#[test]
+fn the_output_labels_show_painted_areas() {
+    use flatart_domain::{EditLog, EditOp, Paint, PxPoint};
+    let (bytes, w, h) = tiny();
+    let mut project = Project::new().unwrap();
+    project.load_image(&bytes, w, h).unwrap();
+    let info = project.mapped().unwrap();
+    let before = project.output_labels().unwrap();
+    let other = info
+        .palette
+        .colours()
+        .iter()
+        .map(|c| c.id)
+        .find(|id| id.0 != before[0])
+        .expect("two colours");
+    let mut log = EditLog::new();
+    log.push(EditOp::PaintRegion(Paint {
+        at: PxPoint::new(0.5, 0.5),
+        colour: other,
+    }));
+    project.apply_edits(log);
+    assert_eq!(project.output_labels().unwrap()[0], other.0);
+    assert!(project.dropped_edits().unwrap().is_empty());
+
+    // An edit naming a colour that doesn't exist is reported, not applied.
+    let mut bad = EditLog::new();
+    bad.push(EditOp::PaintRegion(Paint {
+        at: PxPoint::new(0.5, 0.5),
+        colour: flatart_domain::OutputColourId(999),
+    }));
+    project.apply_edits(bad);
+    assert_eq!(project.dropped_edits().unwrap().len(), 1);
 }
 
 #[test]

@@ -2,6 +2,7 @@
 // only re-exported here; the rest add the typed-array buffers that cross the
 // worker boundary separately, so they can be transferred instead of copied.
 import type {
+  DroppedEdit,
   MappedInfo,
   MeshPartInfo,
   Report,
@@ -48,8 +49,21 @@ export interface RgbaPixels {
 
 /** The colour-mapping result with its output label map. */
 export interface MappedPreview extends MappedInfo {
-  /** One cell per source pixel: an `OutputColourId`, or `outside`. */
+  /**
+   * The output label map after clean-up and painting, as the user sees it:
+   * one cell per source pixel, an `OutputColourId`, or `outside`.
+   */
   readonly labels: Uint16Array;
+}
+
+/**
+ * What the colour editor needs after each edit: the colour stages only
+ * (detect, map, clean up, paint), with no tracing, mesh or files.
+ */
+export interface ColourPreview {
+  readonly mapped: MappedPreview;
+  /** Edit-log operations that couldn't be applied. */
+  readonly droppedEdits: readonly DroppedEdit[];
 }
 
 /** What the 2D previews and warnings need after any change. */
