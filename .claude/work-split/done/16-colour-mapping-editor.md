@@ -1,5 +1,7 @@
 # 16: Colour-mapping editor
 
+**Completed:** 2026-11-16 · commit 182555b
+
 **Depends on:** 06, 15 · **Spec:** Pipeline steps 3 and 5, UI → Colour-mapping editor
 
 ## Goal
@@ -31,3 +33,22 @@ Build the "Edit colours" modal, laid out like MakerWorld's "Edit Color Details" 
   - reorder slots
 
   The 3MF reflects every change.
+
+## Outcome (2026-11-16)
+- **Done:**
+  - the editor on a draft log (Confirm and Cancel), canvas zoom and pan, undo/redo
+  - mapping grid, colour count with the next-merge preview, chips with drag to reorder
+  - paint mode, the eyedropper pin, and adding colours
+  - Vitest covers Confirm, Cancel and undo/redo.
+- **Changed at the user's request:**
+  - Clicking a chip opens a popover with only Change colour and Delete. Delete has a trash icon and moves the colour's areas to the nearest remaining colour.
+  - Names are always the automatic ones, so there's no rename. There's also no base-colour picker in the chip.
+  - The original-image overlay ("Show original") was dropped.
+- **Also in this work:**
+  - Opening a project shows the workspace at once; the colours, then the outputs, load in each panel.
+  - "← My projects" and the browser's Back return to the project list.
+  - Fixed the 3D preview rebuilding in an endless loop, which hung it on detailed images.
+- **Gaps:**
+  - The thin-feature warning isn't shown in the editor.
+  - Shift-drag painting and the eyedropper weren't tried by hand.
+  - SPEC's chip-details text (Colour-mapping editor) still describes the old details panel.
