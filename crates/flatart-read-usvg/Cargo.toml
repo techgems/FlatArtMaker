@@ -1,0 +1,19 @@
+[package]
+name = "flatart-read-usvg"
+description = "ShapeReader: reads an SVG's filled shapes with usvg."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+flatart-domain.workspace = true
+flatart-ports.workspace = true
+# No default features: no text, so no fonts and no file system.
+usvg = { version = "0.50.0", default-features = false }
+
+[dev-dependencies]
+flatart-ports = { workspace = true, features = ["testkit"] }
+
+[lints]
+workspace = true

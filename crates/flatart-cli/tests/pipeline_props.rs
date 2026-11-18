@@ -78,7 +78,7 @@ fn job() -> impl Strategy<Value = Job> {
         20.0f64..120.0,
     )
         .prop_map(|(image, output_colours, base, thin_fix, size_x)| Job {
-            output_colours,
+            output_colours: Some(output_colours),
             base,
             thin_fix,
             size_x,

@@ -4,7 +4,7 @@ use crate::Pipeline;
 use flatart_domain::{Error, MeshModel, Result, VectorModel};
 use flatart_ports::{
     BorderTracer, ColorQuantizer, ColourMapper, CurveFitter, Exporter, MeshBuilder, RasterStages,
-    Triangulator,
+    ShapeFlattener, ShapeReader, Triangulator, VectorStages,
 };
 use std::collections::HashSet;
 
@@ -19,6 +19,9 @@ pub(crate) struct Ports {
     pub fitter: Option<Box<dyn CurveFitter>>,
     pub mesher: Option<Box<dyn MeshBuilder>>,
     pub triangulator: Option<Box<dyn Triangulator>>,
+    pub reader: Option<Box<dyn ShapeReader>>,
+    pub flattener: Option<Box<dyn ShapeFlattener>>,
+    pub vector: Option<Box<dyn VectorStages>>,
     pub vector_exporters: Vec<Box<dyn Exporter<VectorModel>>>,
     pub mesh_exporters: Vec<Box<dyn Exporter<MeshModel>>>,
 }
@@ -67,6 +70,24 @@ impl PipelineBuilder {
 
     pub fn triangulator(mut self, adapter: Box<dyn Triangulator>) -> Self {
         self.ports.triangulator = Some(adapter);
+        self
+    }
+
+    /// SVG import, step 1.
+    pub fn shape_reader(mut self, adapter: Box<dyn ShapeReader>) -> Self {
+        self.ports.reader = Some(adapter);
+        self
+    }
+
+    /// SVG import, step 2.
+    pub fn shape_flattener(mut self, adapter: Box<dyn ShapeFlattener>) -> Self {
+        self.ports.flattener = Some(adapter);
+        self
+    }
+
+    /// SVG import, steps 3 and 5.
+    pub fn vector_stages(mut self, adapter: Box<dyn VectorStages>) -> Self {
+        self.ports.vector = Some(adapter);
         self
     }
 

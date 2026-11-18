@@ -4,7 +4,9 @@ export {
   type SessionOptions,
   type SessionPhase,
   type SessionProgress,
+  type SessionSource,
   type SessionStage,
   type SessionWork,
+  isSvgFile,
 } from './session.svelte';
 export { getSession, setSession } from './context';

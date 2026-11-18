@@ -34,6 +34,9 @@ flatart-tri-itriangle = { path = "../flatart-tri-itriangle" }
 flatart-svg = { path = "../flatart-svg" }
 flatart-step-truck = { path = "../flatart-step-truck" }
 flatart-3mf = { path = "../flatart-3mf" }
+flatart-read-usvg = { path = "../flatart-read-usvg" }
+flatart-flatten-linesweeper = { path = "../flatart-flatten-linesweeper" }
+flatart-vector = { path = "../flatart-vector" }
 
 [dev-dependencies]
 flatart-ports = { workspace = true, features = ["testkit"] }

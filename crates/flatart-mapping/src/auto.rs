@@ -31,7 +31,7 @@ pub(crate) fn auto_map(
     layout: &Layout,
     settings: &MappingSettings,
 ) -> Result<Auto> {
-    let similarity = similarity_tree(detected, layout)?;
+    let similarity = similarity_tree(detected, layout, settings.fold_edge_tones)?;
     // The tree always applies the edge-tone folds, so they never count.
     let groups = similarity.groups(usize::from(settings.target.get()));
     let mut groups: Vec<Summary> = groups
@@ -115,14 +115,19 @@ struct Node {
 
 /// Builds the merge order.
 ///
-/// 1. **Edge tones fold first.** While an edge tone (no interior pixel) and
-///    a group with interior pixels remain, the pair sharing the longest
-///    border joins (an edge tone touching none joins the closest group).
+/// 1. **Edge tones fold first** (when `fold_edge_tones`). While an edge
+///    tone (no interior pixel) and a group with interior pixels remain, the
+///    pair sharing the longest border joins (an edge tone touching none
+///    joins the closest group).
 /// 2. **Then by similarity:** the closest pair (by pixel-weighted mean
 ///    colour) merges until one group remains.
 ///
 /// Ties go to the first pair in group order.
-fn similarity_tree(detected: &DetectedPalette, layout: &Layout) -> Result<SimilarityTree> {
+fn similarity_tree(
+    detected: &DetectedPalette,
+    layout: &Layout,
+    fold_edge_tones: bool,
+) -> Result<SimilarityTree> {
     let n = detected.colours().len();
     let mut nodes: Vec<Node> = detected
         .colours()
@@ -137,7 +142,8 @@ fn similarity_tree(detected: &DetectedPalette, layout: &Layout) -> Result<Simila
         })
         .collect();
     let mut merges = Vec::with_capacity(n.saturating_sub(1));
-    while let Some((i, j, distance)) = edge_fold(&nodes, layout) {
+    while let Some((i, j, distance)) = fold_edge_tones.then(|| edge_fold(&nodes, layout)).flatten()
+    {
         merge(&mut nodes, &mut merges, n, i, j, distance);
     }
     let folds = merges.len();
@@ -326,6 +332,19 @@ mod tests {
         let p = palette(&[(0.0, 1000), (0.9, 1000), (0.7, 100), (0.3, 50)]);
         let l = layout(&[800, 800, 0, 0], &[(1, 2, 60), (2, 3, 40)]);
         assert_eq!(ids(&auto_in(&p, &l, 8)), [1, 0, 0, 0]);
+    }
+
+    #[test]
+    fn without_folding_an_edge_tone_counts_as_a_colour() {
+        let p = palette(&[(0.0, 1000), (0.9, 1000), (0.45, 100)]);
+        let l = layout(&[800, 800, 0], &[(0, 2, 50), (1, 2, 60)]);
+        let settings = MappingSettings {
+            fold_edge_tones: false,
+            ..mapping_settings(8)
+        };
+        let a = auto_map(&p, &l, &settings).unwrap();
+        assert_eq!(a.outputs.len(), 3);
+        assert_eq!(a.similarity.edge_tones(), 0);
     }
 
     #[test]

@@ -35,6 +35,12 @@ pub enum Stage {
     Trace,
     Mesh,
     Export,
+    /// SVG import: reading the file's shapes.
+    ReadShapes,
+    /// SVG import: keeping the visible parts as a shared-border map.
+    FlattenShapes,
+    /// SVG import: giving faces their output colours.
+    Recolour,
 }
 
 impl fmt::Display for Stage {
@@ -49,6 +55,9 @@ impl fmt::Display for Stage {
             Self::Trace => "7. trace borders",
             Self::Mesh => "8. build mesh",
             Self::Export => "9. export",
+            Self::ReadShapes => "SVG 1. read",
+            Self::FlattenShapes => "SVG 2. flatten",
+            Self::Recolour => "SVG 5. recolour",
         };
         f.write_str(name)
     }

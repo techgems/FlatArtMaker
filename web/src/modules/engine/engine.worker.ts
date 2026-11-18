@@ -19,6 +19,7 @@ const host = createEngineHost(
 const api = {
   version: () => host.version(),
   loadImage: (pixels: RgbaPixels) => host.loadImage(pixels),
+  loadSvg: (svg: Uint8Array) => host.loadSvg(svg),
   setSettings: (settings: Settings) => host.setSettings(settings),
   applyEdits: (log: EditLog) => host.applyEdits(log),
   async previews() {

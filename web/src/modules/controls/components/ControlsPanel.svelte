@@ -30,9 +30,11 @@
       />
       <SizeControl {controls} />
     </section>
-    <section class="group">
-      <PrintabilityGroup {controls} />
-    </section>
+    {#if !controls.vector}
+      <section class="group">
+        <PrintabilityGroup {controls} />
+      </section>
+    {/if}
     <section class="group">
       <AdvancedSection {controls} />
     </section>

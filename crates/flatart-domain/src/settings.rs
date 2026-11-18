@@ -132,6 +132,7 @@ impl Settings {
     pub fn mapping(&self) -> MappingSettings {
         MappingSettings {
             target: self.advanced.output_colours,
+            fold_edge_tones: true,
         }
     }
 
@@ -233,6 +234,9 @@ pub struct QuantSettings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MappingSettings {
     pub target: OutputColourTarget,
+    /// Fold edge tones (detected colours with no interior pixel) into a
+    /// neighbour before merging. Off for SVGs, whose fills are all deliberate.
+    pub fold_edge_tones: bool,
 }
 
 /// Settings for the clean-up stage.
@@ -260,6 +264,37 @@ pub struct FitSettings {
 #[derive(Debug, Clone, Copy, PartialEq, Hash)]
 pub struct TraceSettings {
     pub fit: FitSettings,
+}
+
+/// How an SVG becomes image space (SPEC "SVG import").
+#[derive(Debug, Clone, Copy, PartialEq, Hash)]
+pub struct ReadSettings {
+    /// The SVG is scaled so its longest side is this many source pixels.
+    pub longest_side: Px,
+}
+
+impl ReadSettings {
+    /// Fixed, so paint points saved in a project always land in the same place.
+    pub const SVG: Self = Self {
+        longest_side: Px(1024.0),
+    };
+}
+
+/// How an SVG's shapes become a shared-border map (SPEC "SVG import").
+#[derive(Debug, Clone, Copy, PartialEq, Hash)]
+pub struct FlattenSettings {
+    /// Geometry this close counts as touching.
+    pub tolerance: Px,
+    /// A face thinner than this (twice its area over its perimeter) is a
+    /// sliver and joins the neighbour it shares the most border with.
+    pub sliver: Px,
+}
+
+impl FlattenSettings {
+    pub const SVG: Self = Self {
+        tolerance: Px(0.001),
+        sliver: Px(0.05),
+    };
 }
 
 /// Settings for the mesh builder.

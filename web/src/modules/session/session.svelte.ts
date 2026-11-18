@@ -22,6 +22,14 @@ export type SessionProgress = 'idle' | 'colours' | 'outputs';
 /** Which results a part of the screen shows. */
 export type SessionStage = 'colours' | 'outputs';
 
+/** What the open project starts from: an image, or a finished SVG. */
+export type SessionSource = 'image' | 'svg';
+
+/** Whether `file` is an SVG (SPEC "SVG import"), by type or by name. */
+export function isSvgFile(file: File): boolean {
+  return file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
+}
+
 /** The user's own work on an image: what a saved project brings back. */
 export interface SessionWork {
   readonly settings: Settings;
@@ -57,6 +65,8 @@ function message(cause: unknown): string {
  */
 export class Session {
   phase = $state<SessionPhase>('empty');
+  /** What the open project starts from; settings for pixels don't apply to an SVG. */
+  source = $state<SessionSource>('image');
   progress = $state<SessionProgress>('idle');
   /** The image file's name without its extension; names the downloads. */
   name = $state('');
@@ -111,10 +121,14 @@ export class Session {
     this.close();
     const generation = this.#generation;
     this.phase = 'loading';
+    this.source = isSvgFile(file) ? 'svg' : 'image';
     this.name = fileStem(file.name);
     this.imageUrl = URL.createObjectURL(file);
     try {
-      const info = await this.client.loadImage(await this.#decode(file));
+      const info =
+        this.source === 'svg'
+          ? await this.client.loadSvg(new Uint8Array(await file.arrayBuffer()))
+          : await this.client.loadImage(await this.#decode(file));
       let settings = info.settings;
       let warning: string | null = null;
       if (saved) {
@@ -162,6 +176,7 @@ export class Session {
     this.#setUrl('imageUrl', null);
     this.#setUrl('svgUrl', null);
     this.phase = 'empty';
+    this.source = 'image';
     this.progress = 'idle';
     this.name = '';
     this.bounds = null;

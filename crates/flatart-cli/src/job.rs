@@ -39,11 +39,20 @@ pub enum ThinFix {
     MinWidth(f64),
 }
 
-/// One run: the image, the settings the CLI exposes, and the edits.
+/// What a run starts from.
+#[derive(Debug, Clone)]
+pub enum Source {
+    Image(RgbaImage),
+    /// A finished colour SVG (SPEC "SVG import").
+    Svg(Vec<u8>),
+}
+
+/// One run: the image or SVG, the settings the CLI exposes, and the edits.
 #[derive(Debug, Clone)]
 pub struct Job {
-    pub image: RgbaImage,
-    pub output_colours: u8,
+    pub source: Source,
+    /// `None`: 8 for an image, every visible fill (up to 16) for an SVG.
+    pub output_colours: Option<u8>,
     /// B in mm; 0 means no base.
     pub base: f64,
     /// C in mm.
@@ -58,9 +67,18 @@ pub struct Job {
 impl Job {
     /// The SPEC defaults for `image`.
     pub fn new(image: RgbaImage) -> Self {
+        Self::of(Source::Image(image))
+    }
+
+    /// The SPEC defaults for an SVG file.
+    pub fn svg(svg: Vec<u8>) -> Self {
+        Self::of(Source::Svg(svg))
+    }
+
+    fn of(source: Source) -> Self {
         Self {
-            image,
-            output_colours: 8,
+            source,
+            output_colours: None,
             base: 3.4,
             layer: 1.0,
             size_x: 100.0,
@@ -70,9 +88,13 @@ impl Job {
         }
     }
 
-    fn settings(&self, scale: PrintScale) -> Result<Settings> {
+    fn settings(&self, scale: PrintScale, fills: usize) -> Result<Settings> {
         let mut settings = Settings::with_defaults(scale);
-        settings.advanced.output_colours = OutputColourTarget::new(self.output_colours)?;
+        let count = self.output_colours.unwrap_or(match self.source {
+            Source::Image(_) => 8,
+            Source::Svg(_) => fills.clamp(1, 16) as u8,
+        });
+        settings.advanced.output_colours = OutputColourTarget::new(count)?;
         settings.base_height = LayerHeight::optional(Mm(self.base))?;
         settings.colour_height = LayerHeight::new(Mm(self.layer))?;
         settings.min_feature = match self.thin_fix {
@@ -92,12 +114,19 @@ impl Job {
             )));
         }
         let mut pipeline = wiring::pipeline(self.fitter)?;
-        pipeline.set_image(self.image.clone());
+        match &self.source {
+            Source::Image(image) => pipeline.set_image(image.clone()),
+            Source::Svg(svg) => pipeline.set_svg(svg.clone()),
+        }
         pipeline.set_edits(self.edits.clone());
-        pipeline.set_settings(self.settings(PrintScale::new(MmPerPx(1.0))?)?);
-        let width = pipeline.loaded()?.bounds.width;
+        pipeline.set_settings(self.settings(PrintScale::new(MmPerPx(1.0))?, 0)?);
+        let width = pipeline.bounds()?.width;
+        let fills = match self.source {
+            Source::Image(_) => 0,
+            Source::Svg(_) => pipeline.vector_art()?.fills.len(),
+        };
         let scale = PrintScale::new(MmPerPx(self.size_x / f64::from(width)))?;
-        pipeline.set_settings(self.settings(scale)?);
+        pipeline.set_settings(self.settings(scale, fills)?);
         Ok(pipeline)
     }
 }

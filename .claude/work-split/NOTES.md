@@ -7,6 +7,7 @@ Measurements and findings that later tasks may need.
 | Date | Task | `.wasm` | gzip -9 | Vite build (gzip) | Notes |
 |---|---|---|---|---|---|
 | 2026-11-11 | 14 | 707,917 B | 299,555 B | 707.92 kB (304.29 kB) | All adapters: k-means, mapping, raster, graph tracer, kurbo fitter, mesh, i_triangle, SVG, 3MF (zip + zlib-rs + png). `opt-level = "s"`, LTO, wasm-opt. |
+| 2026-11-18 | 22 | 1,381,900 B | 583,448 B | – | Plus SVG import: usvg, linesweeper and the in-house vector stages. Kept in the main engine at the user's choice. |
 
 ## Browser vs CLI output (task 14)
 

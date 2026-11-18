@@ -5,21 +5,29 @@
 
   let { controls }: { controls: Controls } = $props();
 
-  const fields: ReadonlyArray<{ key: AdvancedNumber; label: string; unit: string }> = [
-    { key: 'detectedColours', label: 'Detected colours (max)', unit: '' },
-    { key: 'outputColours', label: 'Output colours', unit: '' },
-    { key: 'speckleArea', label: 'Speckle area', unit: 'px' },
-    { key: 'traceUpscale', label: 'Trace upscale', unit: '×' },
-    { key: 'smoothing', label: 'Smoothing tolerance', unit: 'px' },
-    { key: 'corner', label: 'Corner threshold', unit: '°' },
-    { key: 'curveTolerance', label: 'Curve tolerance (mesh only)', unit: 'mm' },
+  // `pixels`: only for images; an SVG has no pixels to detect, clean up or trace.
+  const fields: ReadonlyArray<{
+    key: AdvancedNumber;
+    label: string;
+    unit: string;
+    pixels: boolean;
+  }> = [
+    { key: 'detectedColours', label: 'Detected colours (max)', unit: '', pixels: true },
+    { key: 'outputColours', label: 'Output colours', unit: '', pixels: false },
+    { key: 'speckleArea', label: 'Speckle area', unit: 'px', pixels: true },
+    { key: 'traceUpscale', label: 'Trace upscale', unit: '×', pixels: true },
+    { key: 'smoothing', label: 'Smoothing tolerance', unit: 'px', pixels: true },
+    { key: 'corner', label: 'Corner threshold', unit: '°', pixels: true },
+    { key: 'curveTolerance', label: 'Curve tolerance (mesh only)', unit: 'mm', pixels: false },
   ];
+
+  const shown = $derived(controls.vector ? fields.filter((f) => !f.pixels) : fields);
 </script>
 
 <details>
   <summary>Advanced</summary>
   <div class="fields">
-    {#each fields as field (field.key)}
+    {#each shown as field (field.key)}
       <NumberField
         label={field.label}
         value={controls.advanced(field.key)}

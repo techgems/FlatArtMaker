@@ -3,7 +3,7 @@
 Turn a flat-colour, logo-style image into a colour-separated, flat-backed 3MF ready for multi-material printing as wall art or a coaster. A STEP file of the same model is also available for editing in CAD software. Everything runs in the browser and the app is hosted as a static site.
 
 ## Scope and constraints
-- **Input:** one raster image (PNG, JPG or WebP). A transparent background marks "outside the piece".
+- **Input:** one raster image (PNG, JPG or WebP), or a finished colour SVG (see **SVG import**). In an image, a transparent background marks "outside the piece".
 - **Supported art:** flat, vector-like art. The UI says this before upload; photos and gradients are out of scope.
 - **Colour count:** the user chooses how many output colours to print, from 1 to a hard limit of **16**. Printing constraints mean most pieces use far fewer. The image can contain more colours: similar tones (two purples) are merged to reach the user's count, automatically and then by hand. The in-between tones that edge smoothing makes are folded into a neighbour and never use up the count.
 - **Outputs:**
@@ -80,6 +80,9 @@ crates/
   flatart-3mf/             adapter: Exporter<MeshModel>, plus SlicerDialect adapters (prusa, bambu)
   flatart-step-truck/      adapter: Exporter<VectorModel> (primary)
   flatart-step-monstertruck/  adapter: Exporter<VectorModel> (fallback, created only when needed)
+  flatart-read-usvg/       adapter: ShapeReader (SVG import)
+  flatart-flatten-linesweeper/  adapter: ShapeFlattener (SVG import)
+  flatart-vector/          in-house vector stages for SVG import (rasterise, recolour): implements VectorStages
   flatart-cli/             wiring for native use
   flatart-wasm/            wiring for the browser (main engine)
   flatart-wasm-step/       wiring for the browser (STEP only)
@@ -99,6 +102,9 @@ fixtures/                  test images and golden outputs
 | `RasterStages` | `load(&RgbaImage, &LoadSettings) -> LoadedImage`, `clean_up(&LabelMap, &CleanUpSettings) -> LabelMap`, `paint(&LabelMap, &[Paint]) -> LabelMap`, `printability(&LabelMap, &PrintabilitySettings) -> Printable` (Pipeline steps 1, 4, 5, 6) |
 | `ColourMapper` | `map(&Detection, &EditLog, &MappingSettings) -> Result<MappedColours>`: the output palette, the mapping, the output label map, the paints, the `SimilarityTree` and the dropped edits (Pipeline steps 3 and 5) |
 | `MeshBuilder` *(provisional)* | `(&VectorModel, &MeshSettings, &dyn Triangulator) -> MeshModel` (Pipeline step 8) |
+| `ShapeReader` | `(&[u8], &ReadSettings) -> FilledShapes`: the SVG's filled shapes in paint order, in image space (see **SVG import**) |
+| `ShapeFlattener` | `(&FilledShapes, &FlattenSettings) -> VectorArt`: only the visible parts, as a shared-border map labelled by fill |
+| `VectorStages` | `rasterize(&VectorArt) -> Detection`, `recolour(&VectorArt, &ColourMapping, &[Paint]) -> BorderMap` (see **SVG import**) |
 
 ### Interface rules
 - **No third-party types cross an interface.** Signatures use only `flatart-domain` types; adapters convert at their edge.
@@ -248,6 +254,47 @@ Each stage caches its result, so a slider change only re-runs the stages after i
        - Accepted by the user, 2026-11-12.
    - **SVG:** one `<path>` per face, built from the same Béziers.
 
+## SVG import
+A project can start from a finished colour SVG instead of an image, such as one exported from Affinity Designer or Illustrator. Its shapes become the shared-border map directly. Added 2026-11-18.
+
+**Only what's visible counts.** The model is what the SVG shows when rendered, and this is expected behaviour, not an error or a warning. Ignored:
+- shapes, or parts of shapes, covered by shapes painted later
+- anything clipped away
+- anything not displayed (`display="none"`, `visibility="hidden"`, opacity 0)
+- shapes with zero area
+
+Ignored shapes leave no trace: no faces, no colour (so they don't count toward the 16 limit), and no effect on the art's bounds.
+
+**What an SVG may contain:**
+- **Supported:**
+  - solid fills on paths and basic shapes, including the default black fill
+  - fill rules, also when inherited through `style`
+  - transforms, groups, `<use>` and CSS styles
+  - clip paths
+  - strokes: each becomes a filled outline of the stroke
+- **Refused, with a message naming what's wrong:** text (there are no fonts in the worker; convert it to paths first), gradients, patterns, embedded images, masks, filters and partial opacity.
+
+**Size:** the SVG's own size is ignored. The X/Y size control sets the print size, as for an image.
+
+**Image space:** the SVG is scaled so its longest side is **1024 px**. Everything that works in source pixels uses this grid: the art bounds, the label map the editor shows and paints on, and the paint points in the edit log. The scale is fixed, so saved paint points always land in the same place.
+
+**Pipeline:** steps 1, 2, 4, 6 and 7 are replaced:
+1. **Read:** parse the file into filled shapes in paint order, with transforms and styles resolved, and strokes turned into fills.
+2. **Flatten:** keep only the visible parts and build the shared-border map from them, keeping the SVG's curves. Each face carries its fill.
+   - Neighbouring shapes in an export rarely share their edges exactly: in the reference file, they're up to 0.002 px apart. Any face thinner than **0.05 px** is a sliver and joins the neighbour it shares the most border with, so these leave no gaps or slivers.
+3. **Detect colours:** each distinct visible fill is a detected colour. The shapes are rasterised to a detected label map, so the colour editor works as for an image.
+4. **Map colours:** as Pipeline step 3, with two differences:
+   - There are no edge tones: every fill is deliberate, so none folds into a neighbour.
+   - The colour count starts at the number of fills, up to 16. More fills than that merge by similarity, as for an image.
+5. **Recolour:** each face takes its fill's output colour. Paints then apply in order: each one recolours the connected area of faces under its point that share its current colour. Neighbouring faces of the same colour then merge.
+6. Steps 8 and 9 (mesh and exports) run unchanged.
+
+**Edits and settings:**
+- **As for an image:** map, add, change, delete, base, reorder, reset, the colour count, and painting.
+- **Hidden:** the eyedropper pin, and the settings for pixels and tracing: the outside threshold and background colour, detected colours, speckle area, trace upscale, smoothing, corner threshold, and the thin-feature fix. There are no thin-feature warnings.
+
+**Saved projects:** the SVG is stored like an image, as its bytes plus the MIME type `image/svg+xml`. The MIME type says how to open it, so the project format is unchanged.
+
 ## UI (single page)
 - **Left panel:** the two **primary sliders** sit at the top, each paired with a number box for exact entry. The **X/Y size** control sits just below them, then the **Printability** group. Everything else is in a collapsed **Advanced** section.
 - **Centre:** tabs for **Original**, **Mapped colours**, **Vector (SVG)** and **3D**.
@@ -335,7 +382,7 @@ Each uploaded image becomes a **project**, saved automatically in the browser so
 | Field | Contents |
 |---|---|
 | `id`, `name`, `createdAt`, `updatedAt` | `name` defaults to the image file name and can be edited |
-| **Original image** | the uploaded file's bytes, unchanged, plus its MIME type |
+| **Original image** | the uploaded file's bytes (an image or an SVG), unchanged, plus its MIME type |
 | **Colour-mapping edit log** | the ordered list of mapping, painting and output-colour operations, including the undo position (Pipeline steps 2–5) |
 | **Settings** | every slider and Advanced value: colour layer height C, base height B, `PrintScale` (X/Y size) and the rest |
 | `schemaVersion` | used to migrate older saved projects instead of discarding them |
@@ -382,7 +429,6 @@ Derived data is **not** stored: the label map, border map, meshes and exports. I
 - colour styling in STEP (`STYLED_ITEM`), on top of the names
 - a keyhole or hanger slot for wall art
 - a text or logo on the base underside
-- importing an existing colour SVG (skip steps 1–7, but it still needs to be converted to shared borders)
 - multiple pieces per plate
 
 ## Open questions

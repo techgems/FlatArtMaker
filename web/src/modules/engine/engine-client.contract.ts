@@ -22,6 +22,15 @@ export function sampleImage(): RgbaPixels {
   return { width: WIDTH, height: HEIGHT, data };
 }
 
+/** `sampleImage` as an SVG: the same two blocks in a 12 × 6 view box. */
+export function sampleSvg(): Uint8Array {
+  return new TextEncoder().encode(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6">' +
+      '<rect x="0" y="0" width="5" height="5" fill="#ff0000"/>' +
+      '<rect x="5" y="0" width="5" height="5" fill="#0000ff"/></svg>',
+  );
+}
+
 /**
  * What every EngineClient must do. Run it against each implementation, so
  * the fake the UI tests use behaves like the real engine.
@@ -57,6 +66,25 @@ export function engineClientContract(
       const { bounds, settings } = await client.loadImage(sampleImage());
       expect(bounds).toEqual({ x: 0, y: 0, width: 10, height: 5 });
       expect(settings.scale * Math.max(bounds.width, bounds.height)).toBeCloseTo(100, 9);
+    });
+
+    it('loads an SVG: one colour per fill, at 1024 px across, sized to 100 mm', async () => {
+      const { bounds, settings } = await client.loadSvg(sampleSvg());
+      expect(settings.advanced.outputColours).toBe(2);
+      expect([bounds.width, bounds.height]).toEqual([853, 427]);
+      expect(settings.scale * Math.max(bounds.width, bounds.height)).toBeCloseTo(100, 9);
+      const { mapped } = await client.previews();
+      expect([mapped.width, mapped.height]).toEqual([1024, 512]);
+      expect(mapped.palette.colours.map((c) => c.display)).toEqual([
+        { r: 255, g: 0, b: 0 },
+        { r: 0, g: 0, b: 255 },
+      ]);
+    });
+
+    it('rejects an SVG it can’t print', async () => {
+      const text =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><text>Hi</text></svg>';
+      await expect(client.loadSvg(new TextEncoder().encode(text))).rejects.toThrow();
     });
 
     it('rejects pixels that do not match the size', async () => {

@@ -16,8 +16,11 @@ mod curve_fitter;
 mod exporter;
 mod mesh_builder;
 mod raster_stages;
+mod shape_flattener;
+mod shape_reader;
 mod slicer_dialect;
 mod triangulator;
+mod vector_stages;
 
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;
@@ -29,5 +32,8 @@ pub use curve_fitter::CurveFitter;
 pub use exporter::Exporter;
 pub use mesh_builder::MeshBuilder;
 pub use raster_stages::RasterStages;
+pub use shape_flattener::ShapeFlattener;
+pub use shape_reader::ShapeReader;
 pub use slicer_dialect::{MODEL_PATH, SlicerDialect};
 pub use triangulator::Triangulator;
+pub use vector_stages::VectorStages;

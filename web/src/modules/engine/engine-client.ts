@@ -11,8 +11,8 @@ import type {
 
 /**
  * The UI's only way into the engine. It holds one open project: loading an
- * image starts a new one. Every call except `version` rejects until an
- * image is loaded.
+ * image or an SVG starts a new one. Every call except `version` rejects
+ * until one is loaded.
  *
  * Implementations: `createWorkerEngineClient` (WASM in a worker), and
  * `createFakeEngineClient` for tests. `engineClientContract` checks both.
@@ -25,6 +25,13 @@ export interface EngineClient {
    * transferred to the engine, so don't use it afterwards.
    */
   loadImage(pixels: RgbaPixels): Promise<LoadedImageInfo>;
+  /**
+   * Starts over on an SVG file's bytes (SPEC "SVG import"): no edits, and
+   * the defaults sized to 100 mm, with one output colour per visible fill
+   * (up to 16). Rejects an SVG that can't be printed, saying why. `svg` may
+   * be transferred to the engine.
+   */
+  loadSvg(svg: Uint8Array): Promise<LoadedImageInfo>;
   /** Rejects settings out of range, leaving the current ones. */
   setSettings(settings: Settings): Promise<void>;
   /** Replaces the edit log. Operations that can't apply are listed in the report. */

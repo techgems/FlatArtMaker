@@ -41,6 +41,31 @@ describe('Session', () => {
     expect(session.svgUrl).not.toBeNull();
   });
 
+  it('opens an SVG through the engine, without the image decoder', async () => {
+    const client = createFakeEngineClient();
+    const loadSvg = vi.spyOn(client, 'loadSvg');
+    const decoder = vi.fn(decode);
+    const session = new Session(client, { decode: decoder, delayMs: 100 });
+    const svg = new File(
+      [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2">' +
+          '<rect width="2" height="2" fill="#ff0000"/><rect x="2" width="2" height="2" fill="#0000ff"/></svg>',
+      ],
+      'dragonite.svg',
+      { type: 'image/svg+xml' },
+    );
+    await session.open(svg);
+    await vi.runAllTimersAsync();
+    expect(loadSvg).toHaveBeenCalledOnce();
+    expect(decoder).not.toHaveBeenCalled();
+    expect(session.source).toBe('svg');
+    expect(session.settings?.advanced.outputColours).toBe(2);
+    expect(session.previews?.mapped.palette.colours).toHaveLength(2);
+
+    session.close();
+    expect(session.source).toBe('image');
+  });
+
   it('is ready once the image is in; the colours, then the outputs follow', async () => {
     const client = createFakeEngineClient();
     // The trace waits until the test lets it finish.

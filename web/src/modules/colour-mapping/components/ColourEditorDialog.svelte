@@ -61,12 +61,18 @@
     </header>
 
     <div class="body">
-      <EditorCanvas {editor} imageUrl={session.imageUrl} />
+      <!-- An SVG has no pixels to pick from: no eyedropper. -->
+      <EditorCanvas {editor} imageUrl={session.source === 'svg' ? null : session.imageUrl} />
       <aside class="panel">
         {#if preview}
           <ColoursInUse {editor} {rows} />
           <ColourCount {editor} mapped={preview.mapped} />
-          <MappingGrid {editor} mapped={preview.mapped} {rows} />
+          <MappingGrid
+            {editor}
+            mapped={preview.mapped}
+            {rows}
+            pinnable={session.source === 'image'}
+          />
           <EditorWarnings {editor} {rows} droppedEdits={preview.droppedEdits} />
         {/if}
       </aside>

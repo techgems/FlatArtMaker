@@ -8,7 +8,8 @@ use flatart_domain::{Detection, EditLog, MappedColours, Result};
 /// - **Palette:** at most `MAX_OUTPUT_COLOURS` (16) output colours, in slot
 ///   order. Colours nothing maps or paints to are kept (the editor shows them
 ///   with a warning).
-/// - **Automatic pass:** first, each *edge tone* (a detected colour with no
+/// - **Automatic pass:** first, when `settings.fold_edge_tones` is set,
+///   each *edge tone* (a detected colour with no
 ///   interior pixel, i.e. none whose 8 neighbours all share it) joins the
 ///   group with interior pixels it shares the longest border with. Edge
 ///   tones never count as colours. Then the most similar pair of groups

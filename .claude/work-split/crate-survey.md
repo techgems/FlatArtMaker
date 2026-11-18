@@ -171,6 +171,15 @@ About 850 lines. It flattens each border once, builds regions (faces plus enclos
 | 5 | `flatart-fit-kurbo` | **Keep** | `flo_curves::fit_curve` as an experiment (a new adapter, so it can run alongside) |
 | 6 | `flatart-mesh` | **Keep** | none |
 
+## SVG import (task 22, 2026-11-18)
+Both approved by the user. Sizes are raw / gzip `.wasm` for a probe calling the crate alone.
+
+| Crate | Version | Use | Probe size | Notes |
+|---|---|---|---|---|
+| `usvg` | 0.50.0, no default features | `ShapeReader` | 607,490 / 202,846 B | No text, so no fonts and no file system. Resolves CSS, `<use>`, transforms and basic shapes; keeps clip paths as references, which the reader turns into `Clip`s. |
+| `linesweeper` | 0.5.0 | `ShapeFlattener` | 281,503 / 94,663 B | Early beta by its README. Its `Topology` with custom winding numbers gives every piece the windings on both sides, so a many-colour tiling needs no hand-written snap rounding. The adapter orders each junction's pieces by those windings: under its default precision the curves near a junction can be moved slightly, enough to mislead angles. |
+| `i_overlay` | 9.2.0 | rejected | 237,521 / 71,749 B | First choice, then dropped with the user's approval: two-way booleans only, and the result doesn't say which shape an edge came from. |
+
 ## Follow-ups that need the user's say-so
 1. **Use `palette` in `flatart-mapping`.** No new dependency. Removes about 40 hand-written lines; the goldens need a re-check.
 2. **`flo_curves` fitter experiment.** New dependency (Apache-2.0). Only worth it if the 160-line workaround file in `kurbo_fit.rs` is a maintenance burden.

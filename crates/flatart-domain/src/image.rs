@@ -1,7 +1,7 @@
 //! Raster types: the input image and per-pixel label maps.
 
 use crate::settings::TraceUpscale;
-use crate::{Error, OutputColourId, Result, Rgba};
+use crate::{ArtBounds, Error, OutputColourId, Result, Rgba};
 use serde::{Deserialize, Serialize};
 
 /// Checks `width × height == len` and that neither side is zero.
@@ -127,6 +127,29 @@ impl LabelMap {
     pub fn get(&self, x: u32, y: u32) -> Option<Label> {
         index(self.width, self.height, x, y).map(|i| self.labels[i])
     }
+
+    /// The bounding box of the cells that aren't outside, in cells. `None`
+    /// when every cell is outside.
+    pub fn bounds(&self) -> Option<ArtBounds> {
+        let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0, 0);
+        for (i, label) in self.labels.iter().enumerate() {
+            if label.is_outside() {
+                continue;
+            }
+            // `i` indexes a width × height grid, so both fit in a u32.
+            let (x, y) = (
+                (i % self.width as usize) as u32,
+                (i / self.width as usize) as u32,
+            );
+            (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+        }
+        (x0 <= x1).then(|| ArtBounds {
+            x: x0,
+            y: y0,
+            width: x1 - x0 + 1,
+            height: y1 - y0 + 1,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -153,6 +176,16 @@ mod tests {
         let map = LabelMap::new(2, 1, one, vec![Label(0), Label(1)]).unwrap();
         assert_eq!(map.get(1, 0), Some(Label(1)));
         assert_eq!(map.get(2, 0), None);
+    }
+
+    #[test]
+    fn bounds_cover_the_cells_that_arent_outside() {
+        let one = TraceUpscale::new(1).unwrap();
+        let o = Label::OUTSIDE;
+        let map = LabelMap::new(3, 2, one, vec![o, Label(0), o, o, Label(1), Label(1)]).unwrap();
+        let b = map.bounds().unwrap();
+        assert_eq!((b.x, b.y, b.width, b.height), (1, 0, 2, 2));
+        assert_eq!(LabelMap::new(1, 1, one, vec![o]).unwrap().bounds(), None);
     }
 
     #[test]

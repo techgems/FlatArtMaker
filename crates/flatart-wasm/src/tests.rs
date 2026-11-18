@@ -59,6 +59,43 @@ fn jolteon_3mf_matches_the_cli() {
 }
 
 #[test]
+fn an_svg_gives_the_clis_3mf_with_one_colour_per_fill() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/dragonite/dragonite-colored.svg"
+    );
+    let svg = std::fs::read(path).unwrap();
+    let mut project = Project::new().unwrap();
+    let info = project.load_svg(&svg).unwrap();
+    assert_eq!(info.settings.advanced.output_colours.get(), 13);
+    let longest = info.bounds.width.max(info.bounds.height);
+    let (x, y) = info
+        .settings
+        .scale
+        .size(info.bounds.width, info.bounds.height);
+    assert!(
+        (x.0.max(y.0) - 100.0).abs() < 1e-9,
+        "{longest}: {x:?} × {y:?}"
+    );
+    assert!(project.report().unwrap().thin_features.is_empty());
+
+    // The CLI sizes by width; give it the same scale.
+    let mut cli = Job {
+        size_x: x.0,
+        ..Job::svg(svg)
+    }
+    .pipeline()
+    .unwrap();
+    let options = ExportOptions {
+        name: "dragonite".into(),
+        thumbnail: Some(cli.thumbnail(THUMBNAIL_SIDE).unwrap()),
+    };
+    let expected = cli.export("3mf-bambu", &options).unwrap();
+    let got = project.export_3mf(Slicer::Bambu, "dragonite").unwrap();
+    assert!(got == expected, "{} vs {} bytes", got.len(), expected.len());
+}
+
+#[test]
 fn loading_gives_bounds_and_defaults_sized_to_100_mm() {
     let (bytes, w, h) = tiny();
     let mut project = Project::new().unwrap();

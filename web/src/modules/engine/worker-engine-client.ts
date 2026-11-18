@@ -11,6 +11,7 @@ export function createWorkerEngineClient(): EngineClient {
   return {
     version: () => remote.version(),
     loadImage: (pixels) => remote.loadImage(Comlink.transfer(pixels, [bufferOf(pixels.data)])),
+    loadSvg: (svg) => remote.loadSvg(Comlink.transfer(svg, [bufferOf(svg)])),
     setSettings: (settings) => remote.setSettings(settings),
     applyEdits: (log) => remote.applyEdits(log),
     previews: () => remote.previews(),

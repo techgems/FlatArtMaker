@@ -12,6 +12,7 @@
 //! A suite panics with a message naming the broken contract clause. A
 //! replacement adapter is accepted when it passes the same suite.
 
+pub mod border_map;
 pub mod border_tracer;
 pub mod color_quantizer;
 pub mod colour_mapper;
@@ -22,8 +23,11 @@ mod geometry;
 pub mod mesh;
 pub mod mesh_builder;
 pub mod raster_stages;
+pub mod shape_flattener;
+pub mod shape_reader;
 pub mod slicer_dialect;
 pub mod triangulator;
+pub mod vector_stages;
 
 /// Unwraps an adapter result, naming the case that failed.
 fn ok<T>(result: flatart_domain::Result<T>, case: &str) -> T {

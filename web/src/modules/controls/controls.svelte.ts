@@ -1,4 +1,5 @@
 import type { Advanced, ArtBounds, Settings } from '../engine';
+import type { SessionSource } from '../session';
 import { fit } from './utils/clamp';
 import { LIMITS } from './utils/limits';
 import { longestSide, printSize, scaleFor, type PrintSize, type SizeSide } from './utils/size';
@@ -7,6 +8,8 @@ import { longestSide, printSize, scaleFor, type PrintSize, type SizeSide } from 
 export interface SettingsSource {
   readonly settings: Settings | null;
   readonly bounds: ArtBounds | null;
+  /** An SVG has no pixels to clean up or trace, so those settings don't apply. */
+  readonly source: SessionSource;
   update(settings: Settings): void;
 }
 
@@ -38,6 +41,11 @@ export class Controls {
   /** 0 when there is no base. */
   get baseHeight(): number {
     return this.#settings().baseHeight ?? 0;
+  }
+
+  /** The project is an SVG: the settings for pixels and tracing are hidden. */
+  get vector(): boolean {
+    return this.#source.source === 'svg';
   }
 
   /** B = 0: the base-only controls are disabled. */

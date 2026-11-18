@@ -5,15 +5,24 @@
 //!          edit-log pins ┘   └ edit log, palette ──────────────────────────────┴─ 8 mesh ─ 9 export
 //! ```
 //!
+//! An SVG (SPEC "SVG import") replaces the raster stages:
+//!
+//! ```text
+//! SVG ─read─ flatten ─┬ rasterize ─3 map─ (5 paint, for the label map shown) ┐
+//!                     └──────────────────── recolour (edit log) ─────────────┴─ 8 mesh ─ 9 export
+//! ```
+//!
 //! Asking for any result runs only the stages whose inputs changed since
 //! their last run.
 
 use crate::PipelineBuilder;
 use crate::builder::Ports;
 use crate::cache::{Cache, key_of};
+use flatart_domain::settings::{FlattenSettings, ReadSettings};
 use flatart_domain::{
-    BorderMap, Detection, EditLog, Error, ExportOptions, LabelMap, LoadedImage, MappedColours,
-    MeshModel, Printable, Result, RgbaImage, Settings, Stage, VectorModel,
+    ArtBounds, BorderMap, Detection, EditLog, Error, ExportOptions, FilledShapes, LabelMap,
+    LoadedImage, MappedColours, MeshModel, Printable, Result, RgbaImage, Settings, Stage,
+    VectorArt, VectorModel,
 };
 
 /// The adapter for `stage`, or `NotImplemented` when none is wired in.
@@ -21,9 +30,14 @@ fn port<T: ?Sized>(adapter: &Option<Box<T>>, stage: Stage) -> Result<&T> {
     adapter.as_deref().ok_or(Error::NotImplemented(stage))
 }
 
+/// What a project starts from, with its hash, computed once when it's set.
+enum Source {
+    Image(u64, RgbaImage),
+    Svg(u64, Vec<u8>),
+}
+
 struct Inputs {
-    /// The image and its hash, computed once when it's set.
-    image: Option<(u64, RgbaImage)>,
+    source: Option<Source>,
     settings: Option<Settings>,
     edits: EditLog,
 }
@@ -37,6 +51,8 @@ struct Caches {
     printable: Cache<Printable>,
     borders: Cache<BorderMap>,
     mesh: Cache<MeshModel>,
+    shapes: Cache<FilledShapes>,
+    art: Cache<VectorArt>,
 }
 
 /// One project's pipeline. Set the inputs, then ask for any stage's result.
@@ -55,7 +71,7 @@ impl Pipeline {
         Self {
             ports,
             inputs: Inputs {
-                image: None,
+                source: None,
                 settings: None,
                 edits: EditLog::new(),
             },
@@ -68,12 +84,24 @@ impl Pipeline {
                 printable: Cache::new(Stage::Printability),
                 borders: Cache::new(Stage::Trace),
                 mesh: Cache::new(Stage::Mesh),
+                shapes: Cache::new(Stage::ReadShapes),
+                art: Cache::new(Stage::FlattenShapes),
             },
         }
     }
 
     pub fn set_image(&mut self, image: RgbaImage) {
-        self.inputs.image = Some((key_of(&image), image));
+        self.inputs.source = Some(Source::Image(key_of(&image), image));
+    }
+
+    /// Starts from an SVG file instead of an image (SPEC "SVG import").
+    pub fn set_svg(&mut self, svg: Vec<u8>) {
+        self.inputs.source = Some(Source::Svg(key_of(&svg), svg));
+    }
+
+    /// Whether the project starts from an SVG.
+    pub fn is_svg(&self) -> bool {
+        matches!(self.inputs.source, Some(Source::Svg(..)))
     }
 
     pub fn set_settings(&mut self, settings: Settings) {
@@ -102,7 +130,26 @@ impl Pipeline {
             .ok_or(Error::MissingInput("settings"))
     }
 
-    /// Stage 1.
+    /// The art's bounding box in source pixels: from stage 1 for an image,
+    /// from the rasterised shapes for an SVG.
+    pub fn bounds(&mut self) -> Result<ArtBounds> {
+        if self.is_svg() {
+            let key = self.ensure_detection()?;
+            let labels = &self.caches.detection.get(key)?.labels;
+            return labels
+                .bounds()
+                .ok_or_else(|| Error::InvalidInput("This SVG shows nothing to print.".into()));
+        }
+        Ok(self.loaded()?.bounds)
+    }
+
+    /// SVG import, step 2: the visible shapes, labelled by fill.
+    pub fn vector_art(&mut self) -> Result<&VectorArt> {
+        let key = self.ensure_art()?;
+        self.caches.art.get(key)
+    }
+
+    /// Stage 1 (images only).
     pub fn loaded(&mut self) -> Result<&LoadedImage> {
         let key = self.ensure_loaded()?;
         self.caches.loaded.get(key)
@@ -167,12 +214,8 @@ impl Pipeline {
     /// to the art and no bigger than `max_side` on either side. For formats
     /// that embed a thumbnail.
     pub fn thumbnail(&mut self, max_side: u32) -> Result<RgbaImage> {
-        let (loaded, mapped, painted) = (
-            self.ensure_loaded()?,
-            self.ensure_mapped()?,
-            self.ensure_painted()?,
-        );
-        let bounds = self.caches.loaded.get(loaded)?.bounds;
+        let bounds = self.bounds()?;
+        let (mapped, painted) = (self.ensure_mapped()?, self.ensure_painted()?);
         let palette = &self.caches.mapped.get(mapped)?.palette;
         let labels = self.caches.painted.get(painted)?;
         crate::thumbnail::render(labels, bounds, palette, max_side)
@@ -205,11 +248,9 @@ impl Pipeline {
 
     fn ensure_loaded(&mut self) -> Result<u64> {
         let settings = self.require_settings()?.load;
-        let (image_key, image) = self
-            .inputs
-            .image
-            .as_ref()
-            .ok_or(Error::MissingInput("image"))?;
+        let Some(Source::Image(image_key, image)) = &self.inputs.source else {
+            return Err(Error::MissingInput("image"));
+        };
         let key = key_of((Stage::Load, image_key, settings));
         let raster = port(&self.ports.raster, Stage::Load)?;
         self.caches
@@ -217,7 +258,37 @@ impl Pipeline {
             .refresh(key, || raster.load(image, &settings))
     }
 
+    fn ensure_shapes(&mut self) -> Result<u64> {
+        let Some(Source::Svg(svg_key, svg)) = &self.inputs.source else {
+            return Err(Error::MissingInput("SVG"));
+        };
+        let settings = ReadSettings::SVG;
+        let key = key_of((Stage::ReadShapes, svg_key, settings));
+        let reader = port(&self.ports.reader, Stage::ReadShapes)?;
+        self.caches
+            .shapes
+            .refresh(key, || reader.read(svg, &settings))
+    }
+
+    fn ensure_art(&mut self) -> Result<u64> {
+        let up = self.ensure_shapes()?;
+        let settings = FlattenSettings::SVG;
+        let key = key_of((Stage::FlattenShapes, up, settings));
+        let flattener = port(&self.ports.flattener, Stage::FlattenShapes)?;
+        let shapes = self.caches.shapes.get(up)?;
+        self.caches
+            .art
+            .refresh(key, || flattener.flatten(shapes, &settings))
+    }
+
     fn ensure_detection(&mut self) -> Result<u64> {
+        if self.is_svg() {
+            let up = self.ensure_art()?;
+            let key = key_of((Stage::DetectColours, up));
+            let vector = port(&self.ports.vector, Stage::DetectColours)?;
+            let art = self.caches.art.get(up)?;
+            return self.caches.detection.refresh(key, || vector.rasterize(art));
+        }
         let up = self.ensure_loaded()?;
         let settings = self.require_settings()?.quant();
         let pins = self.inputs.edits.pins();
@@ -231,7 +302,9 @@ impl Pipeline {
 
     fn ensure_mapped(&mut self) -> Result<u64> {
         let up = self.ensure_detection()?;
-        let settings = self.require_settings()?.mapping();
+        let mut settings = self.require_settings()?.mapping();
+        // Every fill in an SVG is deliberate: none is an edge tone.
+        settings.fold_edge_tones = !self.is_svg();
         let edits = &self.inputs.edits;
         let key = key_of((Stage::MapColours, up, settings, edits.active()));
         let mapper = port(&self.ports.mapper, Stage::MapColours)?;
@@ -247,6 +320,12 @@ impl Pipeline {
 
     fn ensure_cleaned(&mut self) -> Result<u64> {
         let mapped = self.ensure_mapped()?;
+        if self.is_svg() {
+            // An SVG has no smoothing tones or speckles to clean up.
+            let labels = &self.caches.mapped.get(mapped)?.labels;
+            let key = key_of((Stage::CleanUp, labels));
+            return self.caches.cleaned.refresh(key, || Ok(labels.clone()));
+        }
         let settings = self.require_settings()?.clean_up();
         let raster = port(&self.ports.raster, Stage::CleanUp)?;
         let labels = &self.caches.mapped.get(mapped)?.labels;
@@ -269,6 +348,17 @@ impl Pipeline {
 
     fn ensure_printable(&mut self) -> Result<u64> {
         let up = self.ensure_painted()?;
+        if self.is_svg() {
+            // An SVG keeps its geometry: no upscale, no thin-feature fix.
+            let key = key_of((Stage::Printability, up));
+            let painted = self.caches.painted.get(up)?;
+            return self.caches.printable.refresh(key, || {
+                Ok(Printable {
+                    labels: painted.clone(),
+                    thin_features: Vec::new(),
+                })
+            });
+        }
         let settings = self.require_settings()?.printability();
         let key = key_of((Stage::Printability, up, settings));
         let raster = port(&self.ports.raster, Stage::Printability)?;
@@ -279,6 +369,18 @@ impl Pipeline {
     }
 
     fn ensure_borders(&mut self) -> Result<u64> {
+        if self.is_svg() {
+            let (art, mapped) = (self.ensure_art()?, self.ensure_mapped()?);
+            let vector = port(&self.ports.vector, Stage::Recolour)?;
+            let mapped = self.caches.mapped.get(mapped)?;
+            let (mapping, paints) = (&mapped.mapping, &mapped.paints);
+            let key = key_of((Stage::Recolour, art, mapping, paints));
+            let art = self.caches.art.get(art)?;
+            return self
+                .caches
+                .borders
+                .refresh(key, || vector.recolour(art, mapping, paints));
+        }
         let up = self.ensure_printable()?;
         let settings = self.require_settings()?.trace();
         let key = key_of((Stage::Trace, up, settings));

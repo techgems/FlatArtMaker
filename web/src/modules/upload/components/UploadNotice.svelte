@@ -5,7 +5,9 @@
 <div class="notice" role="note">
   <strong>Logos and flat, vector-like art only.</strong>
   Images with solid areas of colour work best. Photos, gradients and soft shading aren’t supported. A
-  transparent background marks what’s outside the piece. Nothing is uploaded: it all runs in your browser.
+  transparent background marks what’s outside the piece. A finished colour SVG works too: solid fills
+  only, with text converted to paths, and only what shows is printed. Nothing is uploaded: it all runs
+  in your browser.
 </div>
 
 <style>

@@ -18,6 +18,7 @@ pub mod settings;
 mod similarity;
 mod stages;
 mod units;
+mod vector;
 
 pub use border_map::{
     Border, BorderEnds, BorderId, BorderMap, Face, Junction, JunctionId, Loop, LoopStep,
@@ -40,3 +41,4 @@ pub use stages::{
     ThinFeature,
 };
 pub use units::{Degrees, DeltaE, Mm, MmPerPx, Px};
+pub use vector::{Area, Clip, Contour, FillRule, FilledShape, FilledShapes, VectorArt};

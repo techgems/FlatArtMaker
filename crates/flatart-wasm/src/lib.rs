@@ -67,6 +67,13 @@ impl Engine {
         to_js(&self.project.load_image(rgba, width, height).map_err(fail)?)
     }
 
+    /// Starts over on an SVG file's bytes (SPEC "SVG import"): no edits,
+    /// default settings sized to 100 mm, one colour per visible fill.
+    #[wasm_bindgen(js_name = loadSvg, unchecked_return_type = "LoadedImageInfo")]
+    pub fn load_svg(&mut self, svg: &[u8]) -> JsResult<JsValue> {
+        to_js(&self.project.load_svg(svg).map_err(fail)?)
+    }
+
     #[wasm_bindgen(js_name = setSettings)]
     pub fn set_settings(
         &mut self,

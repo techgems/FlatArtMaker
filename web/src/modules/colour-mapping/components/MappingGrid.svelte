@@ -10,9 +10,11 @@
     editor: ColourEditor;
     mapped: MappedPreview;
     rows: readonly ColourCoverage[];
+    /** Whether a missed colour can be pinned: images only, as an SVG has no missed colours. */
+    pinnable: boolean;
   }
 
-  let { editor, mapped, rows }: Props = $props();
+  let { editor, mapped, rows, pinnable }: Props = $props();
 
   const total = $derived(mapped.detected.colours.reduce((sum, c) => sum + c.pixels, 0) || 1);
 
@@ -107,14 +109,16 @@
     </ul>
   {/each}
 
-  <button
-    type="button"
-    class="pin"
-    aria-pressed={editor.eyedropper?.kind === 'pin'}
-    onclick={() => (editor.eyedropper = { kind: 'pin' })}
-  >
-    Pin a missed colour (eyedropper)
-  </button>
+  {#if pinnable}
+    <button
+      type="button"
+      class="pin"
+      aria-pressed={editor.eyedropper?.kind === 'pin'}
+      onclick={() => (editor.eyedropper = { kind: 'pin' })}
+    >
+      Pin a missed colour (eyedropper)
+    </button>
+  {/if}
 </section>
 
 <style>

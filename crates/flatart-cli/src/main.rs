@@ -42,8 +42,8 @@ struct Args {
     #[arg(long)]
     step: Option<PathBuf>,
     /// How many output colours (filaments) to start with, 1–16.
-    #[arg(long = "output-colors", default_value_t = 8)]
-    output_colours: u8,
+    #[arg(long = "output-colors")]
+    output_colours: Option<u8>,
     /// Base height B in mm. 0 means no base.
     #[arg(long, default_value_t = 3.4)]
     base: f64,
@@ -90,7 +90,16 @@ fn report_written(paths: &[&Path]) {
 }
 
 fn run(args: Args) -> Result<(), String> {
-    let image = read_png(&read(&args.input)?).map_err(|e| e.to_string())?;
+    let is_svg = args
+        .input
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+    let bytes = read(&args.input)?;
+    let base_job = if is_svg {
+        Job::svg(bytes)
+    } else {
+        Job::new(read_png(&bytes).map_err(|e| e.to_string())?)
+    };
     let edits = match &args.edits {
         Some(path) => serde_json::from_slice::<EditLog>(&read(path)?)
             .map_err(|e| format!("can't read the edit log {}: {e}", path.display()))?,
@@ -111,7 +120,7 @@ fn run(args: Args) -> Result<(), String> {
             FitterArg::Kurbo => Fitter::Kurbo,
             FitterArg::Visioncortex => Fitter::VisionCortex,
         },
-        ..Job::new(image)
+        ..base_job
     };
     let slicer = match args.slicer {
         SlicerArg::Prusa => Slicer::Prusa,

@@ -3,7 +3,7 @@
 
 use crate::types::{LoadedImageInfo, MappedInfo, MeshPartInfo, Report, Slicer};
 use crate::wiring;
-use flatart_domain::settings::PrintScale;
+use flatart_domain::settings::{OutputColourTarget, PrintScale};
 use flatart_domain::{
     DroppedEdit, EditLog, Error, ExportOptions, Label, Mesh, Mm, MmPerPx, Result, Rgba, RgbaImage,
     Settings, VectorModel,
@@ -51,6 +51,24 @@ impl Project {
         let scale =
             PrintScale::from_longest_side(DEFAULT_LONGEST_SIDE, bounds.width, bounds.height)?;
         let settings = Settings::with_defaults(scale);
+        self.pipeline.set_settings(settings.clone());
+        Ok(LoadedImageInfo { bounds, settings })
+    }
+
+    /// Starts the project over on an SVG file (SPEC "SVG import"): no
+    /// edits, and the defaults sized to [`DEFAULT_LONGEST_SIDE`], with the
+    /// colour count at the number of visible fills (up to 16).
+    pub fn load_svg(&mut self, svg: &[u8]) -> Result<LoadedImageInfo> {
+        self.pipeline.set_svg(svg.to_vec());
+        self.pipeline.set_edits(EditLog::new());
+        self.pipeline
+            .set_settings(Settings::with_defaults(PrintScale::new(MmPerPx(1.0))?));
+        let bounds = self.pipeline.bounds()?;
+        let fills = self.pipeline.vector_art()?.fills.len();
+        let scale =
+            PrintScale::from_longest_side(DEFAULT_LONGEST_SIDE, bounds.width, bounds.height)?;
+        let mut settings = Settings::with_defaults(scale);
+        settings.advanced.output_colours = OutputColourTarget::new(fills.clamp(1, 16) as u8)?;
         self.pipeline.set_settings(settings.clone());
         Ok(LoadedImageInfo { bounds, settings })
     }

@@ -64,6 +64,20 @@ export function createEngineHost(
       }
     },
 
+    async loadSvg(svg: Uint8Array): Promise<LoadedImageInfo> {
+      const { Engine } = await module;
+      const next = new Engine();
+      try {
+        const info = next.loadSvg(svg);
+        project?.free();
+        project = next;
+        return info;
+      } catch (cause) {
+        next.free();
+        throw cause;
+      }
+    },
+
     async setSettings(settings: Settings): Promise<void> {
       (await open()).setSettings(settings);
     },

@@ -11,7 +11,17 @@ describe('UploadZone', () => {
     expect(onfile).toHaveBeenCalledWith(png);
   });
 
-  it('refuses a file that isn’t PNG, JPG or WebP, and says why', () => {
+  it('takes an SVG, even one the system gave no type', () => {
+    const onfile = vi.fn();
+    const svg = new File(['<svg/>'], 'art.svg', { type: 'image/svg+xml' });
+    const untyped = new File(['<svg/>'], 'art.SVG', { type: '' });
+    new UploadZone(onfile).take([svg]);
+    new UploadZone(onfile).take([untyped]);
+    expect(onfile).toHaveBeenNthCalledWith(1, svg);
+    expect(onfile).toHaveBeenNthCalledWith(2, untyped);
+  });
+
+  it('refuses a file that isn’t PNG, JPG, WebP or SVG, and says why', () => {
     const onfile = vi.fn();
     const zone = new UploadZone(onfile);
     zone.take([pdf]);

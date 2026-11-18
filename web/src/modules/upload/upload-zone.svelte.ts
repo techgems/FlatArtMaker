@@ -11,13 +11,13 @@ export class UploadZone {
     this.#onfile = onfile;
   }
 
-  /** Takes the first file, if it's an image the app reads. */
+  /** Takes the first file, if it's an image or SVG the app reads. */
   take(files: FileList | readonly File[] | null | undefined): void {
     this.dragging = false;
     const file = files?.[0];
     if (file === undefined) return;
     if (!isAcceptedImage(file)) {
-      this.rejected = `${file.name} isn’t a PNG, JPG or WebP image.`;
+      this.rejected = `${file.name} isn’t a PNG, JPG or WebP image, or an SVG.`;
       return;
     }
     this.rejected = null;

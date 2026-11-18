@@ -34,6 +34,7 @@ function source(): SettingsSource & { settings: Settings } {
   return {
     settings: defaults(),
     bounds,
+    source: 'image',
     update(settings) {
       this.settings = settings;
     },
@@ -112,5 +113,12 @@ describe('thin features', () => {
     expect(controls.threshold).toBe(0.6);
     controls.setFixThin(true);
     expect(s.settings.minFeature).toBe(0.6);
+  });
+
+  it('says when the project is an SVG, whose pixel settings are hidden', () => {
+    const image = new Controls(source());
+    const svg = new Controls({ ...source(), source: 'svg' });
+    expect(image.vector).toBe(false);
+    expect(svg.vector).toBe(true);
   });
 });
