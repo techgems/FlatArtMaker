@@ -1,5 +1,7 @@
 # 22: SVG import
 
+**Completed:** 2026-11-18 · commit 1831559
+
 **Depends on:** 16, 17, 18 · **Spec:** Later (v2 candidates), "importing an existing colour SVG"; Pipeline steps 3, 8 and 9
 
 ## Goal

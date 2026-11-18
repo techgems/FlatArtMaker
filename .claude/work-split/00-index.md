@@ -30,7 +30,7 @@ Each file is one self-contained task, derived from `SPEC.md`. Rules:
 | - [x] 19 | [STEP export](done/19-step-export.md) | 03, 08, 14 | 4 | 2026-11-12 · 8d6e5ed |
 | - [ ] 20 | [Deploy](20-deploy.md) | 15 | 5 | – |
 | - [x] 21 | [Lighter STEP files](done/21-step-size.md) | 19 | 4 | 2026-11-12 · 5336d64 |
-| - [ ] 22 | [SVG import](22-svg-import.md) | 16, 17, 18 | Later (v2) | – |
+| - [x] 22 | [SVG import](done/22-svg-import.md) | 16, 17, 18 | Later (v2) | 2026-11-18 · 1831559 |
 
 ## Tasks that can run in parallel
 
