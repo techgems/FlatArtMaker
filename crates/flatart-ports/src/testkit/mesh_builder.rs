@@ -28,22 +28,37 @@ pub fn run(builder: &dyn MeshBuilder, triangulator: &dyn Triangulator) {
         built
     };
 
-    // With a base: the base, then White. Black is the base colour, so its
-    // ring rises inside the base.
+    // With a base: the base, then Black and White. Black is the base
+    // colour, but its ring is still a part of its own on top of the base.
     let model = fixtures::vector_model();
     let built = build(&model, "with base");
     check_parts(
         &built,
-        &[(PartKind::Base, 0), (PartKind::Colour, 1)],
+        &[
+            (PartKind::Base, 0),
+            (PartKind::Colour, 0),
+            (PartKind::Colour, 1),
+        ],
         "with base",
     );
     check_footprint(&built, 40.0, "with base");
-    check_heights(&built.parts[0].mesh, 0.0, 3.0, "with base: Base");
-    check_heights(&built.parts[1].mesh, 2.0, 3.0, "with base: White");
-    // 40 × 40 × 2 slab, plus the 12 px² ring 1 mm higher.
-    check_volume(&built.parts[0].mesh, 3200.0 + 1200.0, "with base: Base");
-    check_volume(&built.parts[1].mesh, 400.0, "with base: White");
-    check_shared(&built.parts[1].mesh, &built.parts[0].mesh, "with base");
+    check_heights(&built.parts[0].mesh, 0.0, 2.0, "with base: Base");
+    check_heights(&built.parts[1].mesh, 2.0, 3.0, "with base: Black");
+    check_heights(&built.parts[2].mesh, 2.0, 3.0, "with base: White");
+    // A 40 × 40 × 2 slab; the 12 px² ring and the 4 px² island 1 mm high.
+    check_volume(&built.parts[0].mesh, 3200.0, "with base: Base");
+    check_volume(&built.parts[1].mesh, 1200.0, "with base: Black");
+    check_volume(&built.parts[2].mesh, 400.0, "with base: White");
+    check_shared(
+        &built.parts[1].mesh,
+        &built.parts[0].mesh,
+        "with base: Black",
+    );
+    check_shared(
+        &built.parts[2].mesh,
+        &built.parts[1].mesh,
+        "with base: White",
+    );
 
     // No base: one part per colour, from z = 0.
     let flat = VectorModel {
@@ -66,12 +81,14 @@ pub fn run(builder: &dyn MeshBuilder, triangulator: &dyn Triangulator) {
     check_shared(&built.parts[1].mesh, &built.parts[0].mesh, "no base");
 
     // A hole of outside in the middle: filled in the base only when asked.
-    for (fill, volume) in [(true, 3600.0 + 800.0), (false, 3600.0)] {
+    // The ring is 12 px² (1200 mm²) round a 4 px² (400 mm²) hole.
+    for (fill, volume) in [(true, 3200.0), (false, 2400.0)] {
         let case = format!("outside hole, fill {fill}");
         let holed = ring_model(&model, fill);
         let built = build(&holed, &case);
-        check_parts(&built, &[(PartKind::Base, 0)], &case);
+        check_parts(&built, &[(PartKind::Base, 0), (PartKind::Colour, 0)], &case);
         check_volume(&built.parts[0].mesh, volume, &case);
+        check_volume(&built.parts[1].mesh, 1200.0, &case);
     }
 }
 

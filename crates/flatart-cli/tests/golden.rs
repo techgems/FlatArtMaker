@@ -90,8 +90,7 @@ fn summarise(pipeline: &mut Pipeline) -> (String, Vec<(String, Vec<u8>)>) {
 /// Reads the STEP file back: one component per mesh part, in the same
 /// order and with the same names, under a root named `jolteon`. Each
 /// colour has one body per area of that colour, and the base one per piece
-/// of art plus one per area of the base colour. Bodies are named after
-/// their component, then `-1`, `-2`, …
+/// of art. Bodies are named after their component, then `-1`, `-2`, …
 fn check_step(pipeline: &mut Pipeline, files: &[(String, Vec<u8>)]) {
     let (_, bytes) = files.iter().find(|(e, _)| e == "step").unwrap();
     let summary = check::check(std::str::from_utf8(bytes).unwrap()).unwrap();
@@ -131,10 +130,7 @@ fn check_step(pipeline: &mut Pipeline, files: &[(String, Vec<u8>)]) {
         let areas = faces.iter().filter(|f| f.colour == part.colour).count();
         match part.kind {
             PartKind::Colour => assert_eq!(count, areas, "{name}: one body per area"),
-            PartKind::Base => assert!(
-                count > areas,
-                "{name}: the slab plus the base colour's {areas} areas, got {count}"
-            ),
+            PartKind::Base => assert!(count >= 1, "{name}: one slab per piece of art"),
         }
     }
     assert!(rest.is_empty(), "bodies with no component: {rest:?}");
@@ -173,7 +169,17 @@ fn jolteon_with_the_defaults() {
     let mut pipeline = jolteon().pipeline().unwrap();
     let model = pipeline.mesh().unwrap().clone();
     assert_model_watertight(&model);
-    assert_eq!(model.parts[0].kind, PartKind::Base);
+    // The base is a slab of its own, 0 to B; its colour's areas are a
+    // colour part on top, like every other colour.
+    let base = &model.parts[0];
+    assert_eq!(base.kind, PartKind::Base);
+    assert_eq!(z_range(&model, 0), (0.0, jolteon().base));
+    assert!(
+        model.parts[1..]
+            .iter()
+            .any(|p| p.kind == PartKind::Colour && p.colour == base.colour),
+        "the base colour must have a colour part of its own"
+    );
     let (summary, files) = summarise(&mut pipeline);
     check_step(&mut pipeline, &files);
     check("defaults", &summary, &files);
@@ -214,14 +220,7 @@ fn jolteon_with_no_base() {
     settings.advanced.fill_base_holes = false;
     based.set_settings(settings);
     let with_base = based.mesh().unwrap().clone();
-    let base_colour = with_base.parts[0].colour;
-    let b = jolteon().base;
-    let base_colour_area = model
-        .parts
-        .iter()
-        .position(|p| p.colour == base_colour)
-        .map_or(0.0, |i| area(&model, i));
-    let footprint = (signed_volume(&with_base.parts[0].mesh) - base_colour_area * flat.layer) / b;
+    let footprint = area(&with_base, 0);
     let covered: f64 = (0..model.parts.len()).map(|i| area(&model, i)).sum();
     assert!(
         (covered - footprint).abs() <= 1e-6 * footprint,

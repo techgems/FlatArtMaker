@@ -21,7 +21,8 @@ fn file(files: &[PackageFile], path: &str) -> String {
     String::from_utf8(file.bytes.clone()).unwrap()
 }
 
-/// The fixture: `Base` (Black, slot 1) and `White` (slot 2), 12 triangles each.
+/// The fixture: `Base` (Black, slot 1), `Black` (slot 1) and `White`
+/// (slot 2), 12 triangles each.
 fn model() -> MeshModel {
     fixtures::mesh_model()
 }
@@ -38,7 +39,8 @@ fn prusa_names_each_part_and_puts_slot_n_on_extruder_n() {
         )
     };
     assert!(config.contains(&volume(0, 11, "Base", 1)), "{config}");
-    assert!(config.contains(&volume(12, 23, "White", 2)), "{config}");
+    assert!(config.contains(&volume(12, 23, "Black", 1)), "{config}");
+    assert!(config.contains(&volume(24, 35, "White", 2)), "{config}");
     let model = file(&files, MODEL_PATH);
     assert_eq!(model.matches("<object ").count(), 1, "one object, one mesh");
     assert!(model.contains(r#"<metadata name="slic3rpe:Version3mf">1</metadata>"#));
@@ -58,16 +60,17 @@ fn bambu_names_each_part_and_puts_slot_n_on_extruder_n() {
         )
     };
     assert!(config.contains(&part(1, "Base", 1)), "{config}");
-    assert!(config.contains(&part(2, "White", 2)), "{config}");
+    assert!(config.contains(&part(2, "Black", 1)), "{config}");
+    assert!(config.contains(&part(3, "White", 2)), "{config}");
     let model = file(&files, MODEL_PATH);
     assert_eq!(
         model.matches("<object ").count(),
-        3,
-        "two parts and their parent"
+        4,
+        "three parts and their parent"
     );
-    assert_eq!(model.matches("<component ").count(), 2);
+    assert_eq!(model.matches("<component ").count(), 3);
     assert!(!model.contains("Application"), "no Application tag");
-    assert!(model.contains(r#"<m:colorgroup id="4">"#));
+    assert!(model.contains(r#"<m:colorgroup id="5">"#));
 }
 
 fn unzip(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {

@@ -116,7 +116,7 @@ fixtures/                  test images and golden outputs
 - **Optional adapters sit behind Cargo features.** This lets the WASM build include only what it ships.
 - **Choosing the slicer:** the 3MF exporter is built with a `Box<dyn SlicerDialect>`. The wiring crates pick `prusa` or `bambu` from the CLI's `--slicer` flag or the UI's slicer choice.
 - **`SlicerDialect` contract:**
-  - one part per output colour (plus the base when B > 0), named after the colour
+  - one part per output colour, named after the colour, plus the base as a part of its own named `Base` when B > 0 (on the base colour's extruder)
   - output colour slot *n* on extruder *n*, counting only colours that have a part, so there are no gaps
   - a `3D/3dmodel.model` entry is always present, and no paths repeat
   - deterministic output
@@ -225,7 +225,9 @@ Each stage caches its result, so a slider change only re-runs the stages after i
 8. **Build the mesh (3MF and 3D preview):** turn **each border** into straight segments **once**, at the curve tolerance, scaled to mm. Adjacent faces therefore share identical edge points.
    - **Base (only when the base height B > 0):** the outline is the borders that touch *outside*. Holes are filled as an option. The base runs from z=0 to z=B.
    - **Colour layer:** each colour's faces are filled with triangles (with holes) and raised from z=B to z=B+C, giving one mesh per colour.
-   - **Base-colour faces** (only when B > 0) merge into the base at full height, which saves filament swaps.
+   - **The base is always a body of its own** (when B > 0), named `Base`, whichever colour it's printed in. The base colour's faces are **not** merged into it: they're a colour layer like any other, a separate part named after the colour, from B to B+C, on the same extruder as the base.
+     - **Why:** the base extrusion must be its own body, not tied to whichever colour is assigned to it, as in the hand-made templates: a `Base` slab with every colour as a separate layer on top.
+     - Changed by the user, 2026-11-21. Earlier, the base colour's faces were merged into the base mesh at full height.
    - **No base (B = 0):** the colour layer starts at z=0 and no base body is made in any output. There is no base colour, so every colour becomes its own colour-layer bodies. Neighbouring colours still share exact borders, so the model prints as one flat piece.
    - Each mesh must be closed and have no self-intersections.
 9. **Export:**
@@ -242,16 +244,15 @@ Each stage caches its result, so a slider change only re-runs the stages after i
          - In STEP terms: a root `PRODUCT`, one child `PRODUCT` per colour, and one `SHAPE_REPRESENTATION` per colour holding its `MANIFOLD_SOLID_BREP`s.
        - **Body names:** the first body of a colour is `Black`, then `Black-1`, `Black-2`, … These names are written on the solids, but CAD tools may show generic names instead (Fusion ignored solid names in testing). The colour component's name is the one that matters.
        - **Numbering order:** by area, largest first, with ties broken top-to-bottom then left-to-right. The order is deterministic, so re-exporting gives the same names.
-       - **The base** (when B > 0) is the `Base` component. It holds the base slab (from 0 to B) and, as bodies of their own, the base colour's islands (from B to B + C). They are numbered together: `Base`, `Base-1`, … Recolouring the `Base` component recolours both.
+       - **The base** (when B > 0) is the `Base` component. It holds only the base slab (from 0 to B): one body per separate piece of art, `Base`, `Base-1`, … The base colour's islands (from B to B + C) are in that colour's own component, like every other colour.
      - **Colour styling** (`STYLED_ITEM` / `COLOUR_RGB`) is not required. It can be added later as a nice-to-have.
      - **Faces:** flat top and bottom faces bounded by the original curves, converted to B-splines. The side walls are straight extrusions of those curves.
      - **Geometry limits (permanent):**
        - Every body is a **solid** (`MANIFOLD_SOLID_BREP`). The file never contains loose surfaces or mesh bodies.
        - Every body is a **straight extrusion** of a flat outline: flat top and bottom, and vertical side walls.
        - No chamfers, fillets, drafts or sloped faces, in STEP or in the 3MF.
-     - **Base-colour faces** (when B > 0): in the `Base` component, but **not fused** into the slab, unlike the 3MF, where they're part of the base mesh.
-       - **Why:** fused, the slab's top face would touch itself wherever two base-colour islands meet only at a corner. A face boundary can't do that, and `truck` rejects it (it failed on 21 of 52 test images). Separate bodies also keep every body a straight extrusion.
-       - Accepted by the user, 2026-11-12.
+     - **Base-colour faces** (when B > 0) are never fused into the slab, as in the 3MF.
+       - **Also why:** fused, the slab's top face would touch itself wherever two base-colour islands meet only at a corner. A face boundary can't do that, and `truck` rejects it (it failed on 21 of 52 test images). Separate bodies also keep every body a straight extrusion.
    - **SVG:** one `<path>` per face, built from the same Béziers.
 
 ## SVG import

@@ -292,12 +292,12 @@ export function createFakeEngineClient(): EngineClient {
       attempt(() => {
         const p = open();
         const base = p.palette.colours.find((c) => c.id === p.palette.base);
+        const colours = p.palette.colours.map((c) => part(p, c, 'colour'));
         if (p.settings.baseHeight === undefined || base === undefined) {
-          return { parts: p.palette.colours.map((c) => part(p, c, 'colour')) };
+          return { parts: colours };
         }
-        // The base colour prints as part of the base.
-        const others = p.palette.colours.filter((c) => c !== base);
-        return { parts: [part(p, base, 'base'), ...others.map((c) => part(p, c, 'colour'))] };
+        // The base is a part of its own; its colour still has a colour part.
+        return { parts: [part(p, base, 'base'), ...colours] };
       }),
 
     export3mf: (slicer, name) =>

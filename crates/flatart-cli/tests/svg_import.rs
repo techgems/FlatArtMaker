@@ -113,7 +113,7 @@ fn check_step(pipeline: &mut Pipeline, name: &str, bytes: &[u8]) {
         let areas = faces.iter().filter(|f| f.colour == part.colour).count();
         match part.kind {
             PartKind::Colour => assert_eq!(count, areas, "{part_name}: one body per area"),
-            PartKind::Base => assert!(count > areas, "{part_name}: the slab plus its areas"),
+            PartKind::Base => assert!(count >= 1, "{part_name}: one slab per piece of art"),
         }
     }
     assert!(rest.is_empty(), "bodies with no component: {rest:?}");

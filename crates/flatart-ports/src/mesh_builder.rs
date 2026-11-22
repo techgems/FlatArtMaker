@@ -16,12 +16,12 @@ use flatart_domain::{MeshModel, Result, VectorModel};
 ///   The outline's lowest x and y are 0, so the footprint is the art's
 ///   extent in source pixels times `model.scale`.
 /// - **With a base:** the first part is the `Base`, in the palette's base
-///   colour. It covers every face from z = 0 to B, and the base colour's own
-///   faces rise inside it to B + C. With `fill_base_holes`, outside areas
-///   enclosed by the art are filled from 0 to B too.
+///   colour. It covers every face from z = 0 to B and nothing higher: the
+///   base colour's faces are never merged into it. With `fill_base_holes`,
+///   outside areas enclosed by the art are filled from 0 to B too.
 /// - **Colour parts:** one per output colour that has faces, in palette
-///   order, leaving out the base colour when there's a base. Each runs from
-///   B to B + C, or from 0 to C with no base.
+///   order, the base colour included. Each runs from B to B + C, or from 0
+///   to C with no base.
 /// - **Watertight:** every part's mesh is closed and faces outward, as
 ///   `testkit::mesh::assert_watertight` checks.
 /// - **Triangulation** goes only through `triangulator`.

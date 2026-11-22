@@ -373,7 +373,7 @@ fn exports_go_to_the_exporter_with_that_id() {
     let mut pipeline = full_pipeline(&calls);
     assert_eq!(pipeline.exporter_ids(), ["vector", "mesh"]);
     let options = ExportOptions::default();
-    assert_eq!(pipeline.export("mesh", &options).unwrap(), b"2");
+    assert_eq!(pipeline.export("mesh", &options).unwrap(), b"3");
     assert_eq!(pipeline.export("vector", &options).unwrap(), b"1");
     assert_eq!(
         pipeline.export("step", &options).unwrap_err(),

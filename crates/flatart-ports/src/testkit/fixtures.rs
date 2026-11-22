@@ -323,8 +323,9 @@ pub fn box_mesh(min: [f64; 3], max: [f64; 3]) -> Mesh {
     }
 }
 
-/// A 40 × 40 × 2 mm `Base` (slot 1) and a 20 × 20 × 1 mm `White` square on
-/// top (slot 2), as in the task 02 samples.
+/// A 40 × 40 × 2 mm `Base` in Black (slot 1), then on top of it a
+/// 10 × 40 × 1 mm `Black` strip (also slot 1: the base colour's own part)
+/// and a 20 × 20 × 1 mm `White` square (slot 2).
 pub fn mesh_model() -> MeshModel {
     MeshModel {
         palette: palette(),
@@ -333,6 +334,11 @@ pub fn mesh_model() -> MeshModel {
                 kind: PartKind::Base,
                 colour: OutputColourId(0),
                 mesh: box_mesh([0.0, 0.0, 0.0], [40.0, 40.0, 2.0]),
+            },
+            MeshPart {
+                kind: PartKind::Colour,
+                colour: OutputColourId(0),
+                mesh: box_mesh([0.0, 0.0, 2.0], [10.0, 40.0, 3.0]),
             },
             MeshPart {
                 kind: PartKind::Colour,

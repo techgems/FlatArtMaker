@@ -132,10 +132,13 @@ export function engineClientContract(
       expect(vector.extrusion.colour).toBe(settings.colourHeight);
     });
 
-    it('builds a base part (holding the base colour) only when there is a base height', async () => {
+    it('builds a base part of its own only when there is a base height', async () => {
       const { settings } = await client.loadImage(sampleImage());
       const withBase = await client.mesh();
-      expect(withBase.parts.map((p) => p.kind)).toEqual(['base', 'colour']);
+      expect(withBase.parts.map((p) => p.kind)).toEqual(['base', 'colour', 'colour']);
+      const [base, ...colours] = withBase.parts;
+      expect(base?.name).toBe('Base');
+      expect(colours.map((p) => p.slot)).toContain(base?.slot);
 
       await client.setSettings({ ...settings, baseHeight: undefined });
       const flat = await client.mesh();
@@ -153,7 +156,8 @@ export function engineClientContract(
         expect(part.indices.every((v) => v < vertices)).toBe(true);
       }
       const slots = parts.map((p) => p.slot ?? 0).sort((a, b) => a - b);
-      expect(slots).toEqual([1, 2]);
+      // The base shares its colour's slot.
+      expect(slots).toEqual([1, 1, 2]);
     });
 
     it('lists edits that cannot apply, and a new image clears the edits', async () => {

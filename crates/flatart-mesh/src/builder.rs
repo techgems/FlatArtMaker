@@ -33,7 +33,6 @@ impl MeshBuilder for Extruder {
 
         let base = model.extrusion.base.map(|b| b.get().0);
         let layer = model.extrusion.colour.get().0;
-        let base_colour = base.and(palette.base());
         let fill = model.extrusion.fill_base_holes;
 
         // Which regions get filled in any part.
@@ -62,15 +61,14 @@ impl MeshBuilder for Extruder {
         };
         let mut parts = Vec::new();
 
+        // The base is a slab of its own, whatever colour it's printed in:
+        // the base colour's faces get a colour part like any other.
         if let (Some(b), false) = (base, regions.regions.is_empty()) {
-            let colour = base_colour
+            let colour = palette
+                .base()
                 .ok_or_else(|| Error::InvalidInput("the palette has no base colour".into()))?;
             let heights: Vec<_> = (0..regions.regions.len())
-                .map(|r| match colour_of(r) {
-                    Some(c) if c == colour => Some((0.0, b + layer)),
-                    Some(_) => Some((0.0, b)),
-                    None => fill.then_some((0.0, b)),
-                })
+                .map(|r| used(r).then_some((0.0, b)))
                 .collect();
             parts.push(MeshPart {
                 kind: PartKind::Base,
@@ -82,7 +80,7 @@ impl MeshBuilder for Extruder {
         let floor = base.unwrap_or(0.0);
         for colour in palette.colours() {
             let id: OutputColourId = colour.id;
-            if base_colour == Some(id) || !map.faces.iter().any(|f| f.colour == id) {
+            if !map.faces.iter().any(|f| f.colour == id) {
                 continue;
             }
             let heights: Vec<_> = (0..regions.regions.len())

@@ -1,13 +1,9 @@
 //! What to build: the base and each colour, as slabs of areas.
 //!
 //! Like the 3MF: the base runs from 0 to B under the whole art (holes the
-//! art encloses filled when "Fill holes in base" is on), and the base
-//! colour's areas carry on up to B + C in the base's component. Every other
-//! colour runs from B (or 0 with no base) up by C.
-//!
-//! The base colour's areas are bodies of their own on top of the slab, not
-//! fused into it. Fused, the slab's top face touches itself wherever two of
-//! those areas meet only at a corner, which a face boundary can't do.
+//! art encloses filled when "Fill holes in base" is on), and nothing else is
+//! in its component. Every colour, the base colour included, runs from B
+//! (or 0 with no base) up by C in its own component.
 
 use crate::loops::{loops, signed_area};
 use crate::place::Placed;
@@ -42,7 +38,6 @@ pub fn parts(model: &VectorModel, placed: &Placed) -> Result<Vec<Part>> {
     }
     let base = model.extrusion.base.map(|b| b.get().0);
     let layer = model.extrusion.colour.get().0;
-    let base_colour = base.and(palette.base());
     let side = |pick: &dyn Fn(usize, Label) -> bool| -> Vec<[bool; 2]> {
         map.borders
             .iter()
@@ -53,8 +48,9 @@ pub fn parts(model: &VectorModel, placed: &Placed) -> Result<Vec<Part>> {
     let mut parts = Vec::new();
 
     if let (Some(b), false) = (base, map.faces.is_empty()) {
-        let colour = base_colour
-            .ok_or_else(|| Error::InvalidInput("the palette has no base colour".into()))?;
+        if palette.base().is_none() {
+            return Err(Error::InvalidInput("the palette has no base colour".into()));
+        }
         // The art's holes: loops round the art that run clockwise.
         let art = side(&|_, label| !label.is_outside());
         let mut enclosed = vec![false; map.borders.len()];
@@ -67,27 +63,19 @@ pub fn parts(model: &VectorModel, placed: &Placed) -> Result<Vec<Part>> {
                 }
             }
         }
-        let mut slabs = vec![Slab {
-            lo: 0.0,
-            hi: b,
-            member: side(&|b, label| !label.is_outside() || enclosed[b]),
-        }];
-        if map.faces.iter().any(|f| f.colour == colour) {
-            slabs.push(Slab {
-                lo: b,
-                hi: b + layer,
-                member: side(&|_, label| label == Label::from(colour)),
-            });
-        }
         parts.push(Part {
             name: BASE_NAME.to_owned(),
-            slabs,
+            slabs: vec![Slab {
+                lo: 0.0,
+                hi: b,
+                member: side(&|b, label| !label.is_outside() || enclosed[b]),
+            }],
         });
     }
 
     let floor = base.unwrap_or(0.0);
     for colour in palette.colours() {
-        if base_colour == Some(colour.id) || !map.faces.iter().any(|f| f.colour == colour.id) {
+        if !map.faces.iter().any(|f| f.colour == colour.id) {
             continue;
         }
         parts.push(Part {

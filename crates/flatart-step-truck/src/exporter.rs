@@ -6,8 +6,8 @@ use flatart_domain::{ExportOptions, Result, VectorModel};
 use flatart_ports::Exporter;
 
 /// Writes the model as a STEP (AP214) file: a root part holding one
-/// component per colour (plus `Base`, which also holds the base colour's
-/// areas), each holding one solid per area.
+/// component per colour, each holding one solid per area, plus `Base`,
+/// holding the base slab.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct StepExporter;
 

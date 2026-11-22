@@ -189,8 +189,9 @@ impl OutputPalette {
         &self.colours
     }
 
-    /// The base part's colour, whose faces merge into the base. Ignored when
-    /// B = 0 (no base). `None` only when there are no output colours.
+    /// The colour the base is printed in. Its own faces are still a colour
+    /// part of their own. Ignored when B = 0 (no base). `None` only when
+    /// there are no output colours.
     pub fn base(&self) -> Option<OutputColourId> {
         self.base
     }
