@@ -425,6 +425,51 @@ Derived data is **not** stored: the label map, border map, meshes and exports. I
 3. three.js preview, the colour-mapping editor (mapping, output colours, paint mode, eyedropper pins, undo/redo), the X/Y size control and saved projects.
 4. **STEP export:** `flatart-step-truck` (or the fallback adapter, if milestone 0 forced a switch), `flatart-wasm-step` loaded on demand, plus a `--step` flag on the CLI. Golden test: Jolteon STEP opens with one named component per output colour (plus `Base`), one solid per island inside it, and no repair needed.
 5. Polish: the SVG download, and deploying the static site.
+6. **After v1 (exploratory):** outline mode (see **Outline mode**). Starts only once milestones 0–5 are done.
+
+## Outline mode (exploratory, after v1)
+A second way to build a model, for line art with dark outlines. It automates a common manual workflow: trace the art in black and white with a lightness threshold, extrude each enclosed area as its own body, then assign colours by hand. It is worth exploring, but its design isn't settled.
+
+**Only for images with strong borders.** Outline mode is not a general vectoriser. It suits art where every colour area is enclosed by a clear dark line (cartoons, stickers, line art). For other images, such as photos, soft shading, or colours that meet without a line, it is the wrong method and the main pipeline should be used. See **Known limits**.
+
+**Mode:** chosen per project, when the project is created. A project stays in the mode it was created in.
+
+**How it differs from the main pipeline:**
+- **Borders come from the lines, not from colour detection.** A brightness threshold splits the image into *line* and *fill* pixels. Each 4-connected fill area becomes a region. Fills never touch each other, only the line, so no point has three colours meeting.
+- **Colour assignment is less automatic.** There is no detection, merging or similarity map.
+  - **Suggested colours:** the source image is overlaid with the generated line SVG. The line covers the borders, and what shows through each uncovered area is that region's colour: the colour its extrusion needs. Each region's suggested colour is read from the image there. The user can accept or change it.
+  - **Grouping:** regions can be grouped. A group has one output colour, and changing it recolours every region in the group. The user can move regions between groups, by painting as in Pipeline step 5 or by selection.
+  - The 16 output colour limit still applies.
+- **The threshold needs its own UI.** See **Threshold** below.
+
+**Threshold:**
+- **Name and meaning:** labelled **"Threshold"**, the term Inkscape and vtracer both use. It works like Inkscape's "Trace Bitmap" **brightness cutoff**: a pixel darker than the threshold is *line*, anything else is *fill*. Pixels that count as outside (Pipeline step 1) stay outside.
+- **Scale:** 0.000–1.000, step 0.001, three decimals, with a number box for exact entry. That gives 1001 steps, where vtracer's 0–255 scale gives 256; the finer scale is why Inkscape's is the model here.
+- **Default:** 0.450, Inkscape's default.
+- **Live preview:** the black-and-white result updates while the slider is dragged, so the user can see lines break or close up as it moves.
+- **Brightness formula:** match Inkscape's. Confirm its exact formula before implementing.
+- **Set once:** the threshold is only used to create the vector (the regions and their borders). Once the user confirms it, it is fixed for the project.
+  - Changing it means **starting over**: the created outputs, the groups and every colour assignment are thrown away, after the user confirms. Anything before the threshold that would change the regions (such as the outside settings in Pipeline step 1) works the same way.
+  - Because the regions can't change after that, groups and assignments never need to be matched to new regions. A saved project stores the threshold and the groups, and they always apply when it is reopened.
+
+**Height:** the outline follows the same rule as every other colour: one colour layer height C for all colours, and the base when B > 0.
+
+**Expected strengths:**
+- Tracing is more robust: only two levels, no junctions, and no slivers from in-between edge colours.
+- The outline hides colour bleed, ooze at colour changes and slight misalignment.
+- Colours are chosen by the user, not by the image's pixels, so the same model is easy to recolour.
+
+**Known limits:**
+- Only works on art with dark outlines. Colour changes with no line between them (shading, or different hues of similar lightness) merge into one region, and dark fills are absorbed into the line.
+- One threshold controls both line width and which regions stay separate. Too high breaks thin lines, so fills merge; too low thickens lines, so small fills close up or vanish.
+- Lines must be at least one printable width. At small print sizes, thickening them eats into the fills.
+- The outline is an extra colour on every layer, so one more filament swap per layer.
+
+**Reuse:** once every region has a colour, the result is an output label map. Pipeline steps 6–9 (printability, tracing, mesh, exports) are expected to run on it unchanged. This needs confirming.
+
+**Open questions:**
+- How are the initial groups formed: one group per region, or regions with similar suggested colours grouped together? With more than 16 regions, some grouping is needed from the start.
+- When a region's uncovered pixels aren't one flat colour (light shading, or edge pixels next to the line), which value becomes its suggested colour (for example the median, ignoring pixels next to the line)?
 
 ## Later (v2 candidates)
 - colour styling in STEP (`STYLED_ITEM`), on top of the names
