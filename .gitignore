@@ -2,6 +2,8 @@
 /web/node_modules
 /web/dist
 /web/src/generated
+# Wrangler's local state
+.wrangler/
 
 # Only the Jolteon and Dragonite golden fixtures are tracked; the rest of fixtures/ is local.
 /fixtures/*
