@@ -5,7 +5,9 @@
 # Wrangler's local state
 .wrangler/
 
-# Only the Jolteon and Dragonite golden fixtures are tracked; the rest of fixtures/ is local.
+# Only these fixtures are tracked; the rest of fixtures/ is local.
 /fixtures/*
 !/fixtures/jolteon/
 !/fixtures/dragonite/
+!/fixtures/charmander/
+!/fixtures/gyarados/

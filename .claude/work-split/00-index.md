@@ -1,6 +1,6 @@
 # Work split
 
-Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–24 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy) and 23 (SEO), which are for the whole site. Rules:
+Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–25 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy) and 23 (SEO), which are for the whole site. Rules:
 - **One task at a time.** A task is done when every item under **Acceptance** passes.
 - **Each task has its own commit (or PR).** When it's done, close it as `.claude/CLAUDE.md` describes: move the file to `done/`, then record the date and commit here and in the file.
 - If a task needs a spec change, stop and ask the user. `SPEC.md` and `specs/` are never edited silently.
@@ -33,6 +33,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 22 | [SVG import](done/22-svg-import.md) | 16, 17, 18 | Later (v2) | 2026-11-18 · 1831559 |
 | - [ ] 23 | [SEO and discoverability](23-seo-and-discoverability.md) | 20 | 5 | – |
 | - [ ] 24 | [Preview tabs for SVG projects](24-svg-preview-tabs.md) | 22 | Later (v2) | – |
+| - [ ] 25 | [Bug fixes for traced SVGs](25-traced-svg-fixes.md) | 22 | Later (v2) | – |
 
 ## Tasks that can run in parallel
 
