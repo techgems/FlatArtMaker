@@ -1,4 +1,5 @@
 # 20: Deploy
+**Completed:** 2026-11-24 · commit ac39c60
 
 **Depends on:** 15 · **Spec:** Stack (Hosting), Milestones 5
 
@@ -24,8 +25,17 @@ Set by the user (2026-11-23).
 - **Wrangler** 4.168.0, an exact-pinned dev dependency of `web/`.
 - **`.gitignore`** ignores `.wrangler/`, the folder Wrangler writes its local state into. If it weren't ignored, it would make the tree dirty and block the next release.
 
+## Verified (2026-11-24, commit ac39c60)
+- `./setup-cloudflare.ps1` found the `flatartmaker` project (Direct Upload, `flatartmaker.pages.dev`) and created nothing.
+- `./release.ps1` from `master` passed CI and deployed to **Production**. From a throwaway branch `preview-check`, it deployed to **Preview** at `preview-check.flatartmaker.pages.dev`; production stayed on its deployment. The second upload sent 0 of 8 files. The preview was then deleted (`wrangler pages deployment delete <id> --force`); both its addresses return 404.
+- `curl -I`: the engine's `.wasm` has `Content-Type: application/wasm` and `Cache-Control: public, max-age=31536000, immutable`; `/` has `public, max-age=0, must-revalidate`.
+- In Chromium (the built-in browser), with no console errors: the engine loaded, a generated flat-colour PNG detected 4 colours, the mapped, vector and 3D views rendered, and the 3MF, STEP and SVG exports were produced.
+- Lighthouse 13.6.0 (headless Edge 157, mobile, start page): no runtime or console errors. Performance 100, accessibility 98, best practices 100, SEO 82. LCP 1.2 s, TBT 10 ms, CLS 0.
+  - Non-blocking findings: no `<main>` landmark, no meta description, and `/robots.txt` returns `index.html` (Pages' fallback) instead of a robots file.
+- **Not checked:** Firefox and Safari (neither is installed on the development machine). Closed without them, at the user's direction.
+
 ## Deliverables
-- **`web/public/_headers`:** Vite copies it into `dist/`. Pages applies it and doesn't serve it as a file.
+- **`web/public/_headers`** (done): Vite copies it into `dist/`. Pages applies it and doesn't serve it as a file.
   - `/*.wasm`: `Content-Type: application/wasm`, so `WebAssembly.instantiateStreaming` works.
   - `/assets/*`: `Cache-Control: public, max-age=31536000, immutable`. Vite gives these files hashed names.
   - `index.html` keeps Pages' default caching, so each deployment shows up at once.

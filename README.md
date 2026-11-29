@@ -1,6 +1,6 @@
 # FlatArtMaker
 
-Turns a flat-colour, logo-style image (or a colour SVG) into a colour-separated 3MF for multi-material printing, plus a STEP file for CAD and the traced SVG. Everything runs in the browser; the app is a static site. See [SPEC.md](SPEC.md) for the full specification.
+Turns a flat-colour, logo-style image (or a colour SVG) into a colour-separated 3MF for multi-material printing, plus a STEP file for CAD and the traced SVG. Everything runs in the browser; the app is a static site. This is the first applet; more are planned. [SPEC.md](SPEC.md) is the master specification, and each applet has its own spec in [`specs/`](specs/), starting with [flat art](specs/flat-art.md).
 
 The engine is a Rust workspace (`crates/`) compiled to WebAssembly. The UI is Svelte 5 + TypeScript in `web/`.
 

@@ -18,7 +18,7 @@ Researched 2026-11-11. Read-only: no repo code changed, nothing committed. No de
   - threads: none of the probes uses threads
 
 ## Dependency policy recap
-- **Licences:** MIT or Apache only. GPL and LGPL are banned ([SPEC.md](../../SPEC.md) line 56).
+- **Licences:** MIT or Apache only. GPL and LGPL are banned ([SPEC.md](../../SPEC.md), the licence rule under Stack).
 - **Banned:** `imagequant` is GPL-3.0-or-later, so it's out.
 - **Already rejected in the SPEC adapter table:** `kmeans_colors`.
   - SPEC reason: it needs an OS random source, which doesn't build for WASM, and it can't hold pinned centres fixed.

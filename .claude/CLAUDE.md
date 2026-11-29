@@ -1,6 +1,6 @@
 # FlatArtMaker: agent instructions
 
-- **Source of truth:** `SPEC.md`. Do not edit it unless the user explicitly asks.
+- **Source of truth:** `SPEC.md` (the master spec, shared by every applet) and the applet specs it links in `specs/` (today `specs/flat-art.md` and `specs/acrylic-flat-to-paint.md`). Do not edit any of them unless the user explicitly asks.
 - **Work items:** `.claude/work-split/`. Start at `00-index.md`. Do one task file at a time; its acceptance criteria define done.
 - **Closing a task:** once its acceptance passes and its work is committed:
   1. Move the task file to `.claude/work-split/done/`.
@@ -24,12 +24,27 @@
 | Web lint (from `web/`) | `npm run lint`: ESLint, then Prettier `--check` |
 | Web format (from `web/`) | `npm run format` |
 | Web tests (from `web/`) | `npm test` (Vitest) |
+| Whole CI pipeline (repo root) | `./ci.ps1`: every check, test and the production build; stops at the first failure. `-Install` reinstalls the web dependencies with `npm ci` first |
 
 - **How the builds combine:** `wasm-pack` (an npm dev dependency) compiles `crates/flatart-wasm` into `web/src/generated/flatart-wasm/`. That folder is generated and git-ignored; never edit it. `web/src/modules/engine/engine.worker.ts` imports it, and Vite bundles the worker and the `.wasm` file.
 - **Prerequisites:**
   - MSVC C++ build tools (the host linker, needed for proc macros even when targeting WASM)
   - the `wasm32-unknown-unknown` target, installed automatically by `rust-toolchain.toml`
   - Node 24+
+
+## Deploying
+The site is a Cloudflare Pages Direct Upload project, `flatartmaker`, deployed with `./release.ps1` (see the README). `release.ps1` needs a clean tree; commit only if the user says so.
+- **Before any deploy, ask:** preview or production? Never assume either.
+- **Production:** run `./release.ps1` on `master`.
+- **Preview:** also ask when to drop it (for example: after the user has looked at it, at the end of this session, or on a date). Previews are short-lived.
+  1. Cut a branch named `preview-<topic>` at the commit to show, run `./release.ps1` on it, then switch back to `master`.
+  2. Report the alias URL Wrangler prints (`<branch>.flatartmaker.pages.dev`) and the deployment id.
+- **Dropping a preview,** from `web/`:
+  1. `npx wrangler pages deployment list --project-name flatartmaker` shows every deployment of that branch; each release makes one.
+  2. `npx wrangler pages deployment delete <id> --project-name flatartmaker --force` for each. Without `--force`, the confirmation prompt answers "no" when nothing can type, and nothing is deleted.
+  3. Delete the local branch, then confirm the alias URL returns 404.
+  - If the drop is due after this session, end the session's final message with the branch, the deployment ids and the agreed drop time.
+- **Never delete production deployments.** Rolling back is done in the Cloudflare dashboard.
 
 ## Modularity (all code)
 Modularity is imperative. Every unit has one clear job and a narrow public surface.
