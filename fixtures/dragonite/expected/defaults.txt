@@ -1,18 +1,18 @@
-3mf-prusa     801866 bytes  fnv1a a6f0c968067ce3de
-3mf-bambu     792690 bytes  fnv1a fd522cb06efe1bdd
-svg           205169 bytes  fnv1a defe93cd2509e0db
-step         4444870 bytes  fnv1a a70180cbbc4fa0ad
-base   Base           slot  1    27164 triangles     26529.703 mm³
-colour Black          slot  1    27392 triangles      3135.800 mm³
-colour Blue           slot  2     3068 triangles      1599.029 mm³
-colour OrangeYellow   slot  3     4732 triangles      1223.007 mm³
-colour LightBlue      slot  4     5464 triangles       841.749 mm³
-colour Yellow         slot  5     3772 triangles       383.508 mm³
-colour White          slot  6     3256 triangles       261.650 mm³
-colour Peach          slot  7     2268 triangles       146.640 mm³
-colour Turquoise      slot  8      652 triangles        87.617 mm³
-colour Coral          slot  9      744 triangles        70.337 mm³
-colour Grey           slot 10      320 triangles        22.432 mm³
-colour Purple         slot 11      404 triangles        15.086 mm³
-colour LightPink      slot 12      204 triangles        13.362 mm³
-colour DarkRed        slot 13      136 triangles         2.637 mm³
+3mf-prusa     770189 bytes  fnv1a f9edff6351350601
+3mf-bambu     759831 bytes  fnv1a 4da5667214f74b4d
+svg           176559 bytes  fnv1a c38a573db51da119
+step         4753172 bytes  fnv1a 0a13dde9105666dd
+base   Base           slot  1    25956 triangles     26529.703 mm³
+colour Black          slot  1    26184 triangles      3135.808 mm³
+colour Blue           slot  2     2936 triangles      1599.029 mm³
+colour OrangeYellow   slot  3     4520 triangles      1223.007 mm³
+colour LightBlue      slot  4     5216 triangles       841.746 mm³
+colour Yellow         slot  5     3592 triangles       383.507 mm³
+colour White          slot  6     3092 triangles       261.649 mm³
+colour Peach          slot  7     2168 triangles       146.640 mm³
+colour Turquoise      slot  8      604 triangles        87.616 mm³
+colour Coral          slot  9      700 triangles        70.335 mm³
+colour Grey           slot 10      300 triangles        22.432 mm³
+colour Purple         slot 11      372 triangles        15.086 mm³
+colour LightPink      slot 12      200 triangles        13.362 mm³
+colour DarkRed        slot 13      112 triangles         2.636 mm³

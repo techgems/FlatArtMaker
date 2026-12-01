@@ -44,7 +44,9 @@ bounded_int!(
 bounded_int!(
     /// How many output colours the user wants. The automatic mapping merges
     /// the most similar detected colours until no more than this remain.
-    OutputColourTarget(u8 as "u8"), "output colour target", min = 1, max = 16
+    /// There's no colour limit: the top only keeps automatic IDs below
+    /// `OutputColourId::FIRST_ADDED`.
+    OutputColourTarget(u16 as "u16"), "output colour target", min = 1, max = 0x7fff
 );
 
 bounded_int!(
@@ -360,8 +362,10 @@ mod tests {
     fn integer_settings_are_range_checked() {
         assert!(DetectedColourLimit::new(1).is_err());
         assert!(DetectedColourLimit::new(33).is_err());
-        assert!(OutputColourTarget::new(16).is_ok());
-        assert!(OutputColourTarget::new(17).is_err());
+        assert!(OutputColourTarget::new(17).is_ok());
+        let first_added = crate::OutputColourId::FIRST_ADDED.0;
+        assert!(OutputColourTarget::new(first_added - 1).is_ok());
+        assert!(OutputColourTarget::new(first_added).is_err());
         assert!(TraceUpscale::new(0).is_err());
         assert!(SpeckleArea::new(501).is_err());
     }

@@ -23,9 +23,15 @@ use flatart_domain::{FilledShapes, Result, VectorArt};
 /// - **Shape:** curves follow the visible outlines within
 ///   `settings.tolerance`, except where a sliver was merged.
 /// - **No slivers:** no face is thinner than `settings.sliver` (twice its
-///   area over its perimeter). A thinner part joins the neighbour it shares
+///   area over its perimeter), and neither is any part of a face pinched
+///   off at a junction (each stretch of a loop between two visits to one
+///   junction). A thinner part joins the neighbour it shares
 ///   the most border with, which may be the outside. So shapes whose shared
 ///   edges are slightly apart, as in most exports, leave no gaps or slivers.
+/// - **No specks:** each curve of a border is at least `settings.sliver`
+///   long along its control points, unless it's the border's only curve.
+///   Where shapes share an edge, cutting it can leave specks, and one that
+///   runs backwards is a spike of no width, which no mesh can fill.
 /// - **Nothing visible:** fails with `Error::InvalidInput`.
 /// - **Deterministic.**
 pub trait ShapeFlattener {

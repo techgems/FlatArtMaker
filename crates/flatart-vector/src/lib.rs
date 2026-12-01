@@ -3,6 +3,7 @@
 //! its faces by the mapping and paints.
 
 mod geometry;
+mod groups;
 mod oklab;
 mod rasterize;
 mod recolour;

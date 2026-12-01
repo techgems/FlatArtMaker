@@ -8,7 +8,8 @@
 //! 3. **Faces:** the pieces between different fills form a planar graph,
 //!    whose faces are found by walking it. Slivers join a neighbour.
 //! 4. **Borders:** runs of pieces between junctions become borders, and
-//!    each face's walks become loops of borders.
+//!    each face's walks become loops of borders. Curves shorter than the
+//!    sliver width fold into a neighbour.
 
 mod build;
 mod graph;
@@ -35,7 +36,7 @@ impl ShapeFlattener for LinesweeperFlattener {
         let input = input::Input::of(shapes);
         let mut graph = graph::Graph::of(&input, settings.tolerance.0)?;
         graph.merge_slivers(settings.sliver.0)?;
-        build::vector_art(shapes, &input, &graph, settings.tolerance.0)
+        build::vector_art(shapes, &input, &graph, settings.sliver.0)
     }
 }
 

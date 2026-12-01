@@ -4,10 +4,6 @@ use crate::{Error, Label, Oklab, Result, Rgb};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
-/// The most output colours a piece can have. The user picks how many they
-/// want (`OutputColourTarget`); this is the ceiling on that choice.
-pub const MAX_OUTPUT_COLOURS: usize = 16;
-
 /// The name the base part always has, so no output colour may use it.
 pub const BASE_NAME: &str = "Base";
 
@@ -63,8 +59,13 @@ pub struct OutputColourId(pub u16);
 impl OutputColourId {
     /// IDs below this belong to the automatic mapping's colours (slot order
     /// at the time). Colours the user adds take this ID or higher, so they
-    /// never collide when a setting changes how many automatic colours exist.
-    pub const FIRST_ADDED: Self = Self(MAX_OUTPUT_COLOURS as u16);
+    /// never collide when a setting changes how many automatic colours exist,
+    /// whatever the count (`OutputColourTarget` stops below this).
+    ///
+    /// It was 16 while there were at most 16 output colours. Projects saved
+    /// then are moved to this range when they load (the web app's project
+    /// migrations).
+    pub const FIRST_ADDED: Self = Self(0x8000);
 }
 
 /// An output colour's name: 1–32 ASCII letters and digits, never `Base`.
@@ -121,10 +122,10 @@ impl From<ColourName> for String {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[serde(transparent)]
-pub struct Slot(u8);
+pub struct Slot(u16);
 
 impl Slot {
-    pub fn get(self) -> u8 {
+    pub fn get(self) -> u16 {
         self.0
     }
 }
@@ -148,19 +149,13 @@ pub struct OutputPalette {
 }
 
 impl OutputPalette {
-    /// Fails on more than [`MAX_OUTPUT_COLOURS`] colours, a repeated ID or name (ignoring case),
-    /// an ID equal to `Label::OUTSIDE`, or a base that isn't in the list.
+    /// Fails on a repeated ID or name (ignoring case), an ID equal to
+    /// `Label::OUTSIDE`, or a base that isn't in the list.
     pub fn new(colours: Vec<OutputColour>, base: Option<OutputColourId>) -> Result<Self> {
         let invalid = |reason: String| Error::InvalidValue {
             what: "output palette",
             reason,
         };
-        if colours.len() > MAX_OUTPUT_COLOURS {
-            return Err(invalid(format!(
-                "{} colours is more than {MAX_OUTPUT_COLOURS}",
-                colours.len()
-            )));
-        }
         let mut ids = HashSet::new();
         let mut names = HashSet::new();
         for colour in &colours {
@@ -219,8 +214,8 @@ impl OutputPalette {
             .filter(|&c| in_use(c))
             .count();
         self.get(id)?;
-        // At most 16 colours, so the slot always fits.
-        u8::try_from(before + 1).ok().map(Slot)
+        // IDs are distinct u16s, so the slot always fits.
+        u16::try_from(before + 1).ok().map(Slot)
     }
 }
 
@@ -284,14 +279,13 @@ mod tests {
     }
 
     #[test]
-    fn palette_allows_at_most_sixteen_colours() {
-        let make = |n: usize| {
-            (0..n)
-                .map(|i| colour(i as u16, &format!("C{i}")))
-                .collect::<Vec<_>>()
-        };
-        assert!(OutputPalette::new(make(16), None).is_ok());
-        assert!(OutputPalette::new(make(17), None).is_err());
+    fn palette_has_no_colour_limit() {
+        let colours: Vec<_> = (0..40)
+            .map(|i| colour(i as u16, &format!("C{i}")))
+            .collect();
+        let palette = OutputPalette::new(colours, None).unwrap();
+        let slot = palette.slot(OutputColourId(39), |_| true).map(Slot::get);
+        assert_eq!(slot, Some(40));
     }
 
     #[test]

@@ -10,7 +10,7 @@ use crate::windings::Windings;
 use flatart_domain::Result;
 use kurbo::{BezPath, ParamCurve, ParamCurveArclen, ParamCurveArea, PathSeg, Point};
 use linesweeper::topology::Topology;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// What shows on one side of a piece: a fill, and the shape it comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -469,26 +469,82 @@ impl Graph {
         Ok(Faces { cycles, faces })
     }
 
-    /// Gives every face thinner than `sliver` the fill it shares the most
-    /// border with, until none is left.
+    /// A half-edge's share of the area of a walk it's in (y up, so positive
+    /// round an anticlockwise walk on screen).
+    fn area(&self, h: usize) -> f64 {
+        let a = self.edges[h / 2].area;
+        if h.is_multiple_of(2) { -a } else { a }
+    }
+
+    /// Twice the area over the length of a closed run of half-edges.
+    fn width_of(&self, halves: &[usize]) -> f64 {
+        let area: f64 = halves.iter().map(|&h| self.area(h)).sum();
+        let length: f64 = halves.iter().map(|&h| self.length(h)).sum();
+        if length > 0.0 {
+            2.0 * area.abs() / length
+        } else {
+            0.0
+        }
+    }
+
+    /// The parts of a walk pinched off at a point that are thinner than
+    /// `sliver`: each stretch between two visits to one vertex.
+    ///
+    /// A face can be wide overall and still have such a part: two curves an
+    /// export drew almost on top of each other enclose a lens of no area
+    /// between two vertices, and the face's walk runs round it as well.
+    fn thin_lobes(&self, cycle: &Cycle, sliver: f64) -> Vec<(f64, Vec<usize>)> {
+        let n = cycle.halves.len();
+        let mut visits: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (i, &h) in cycle.halves.iter().enumerate() {
+            visits.entry(self.tail(h)).or_default().push(i);
+        }
+        let mut thin = Vec::new();
+        for at in visits.values().filter(|v| v.len() > 1) {
+            for (k, &from) in at.iter().enumerate() {
+                let to = at[(k + 1) % at.len()];
+                let halves: Vec<usize> = (0..(to + n - from) % n)
+                    .map(|i| cycle.halves[(from + i) % n])
+                    .collect();
+                let width = self.width_of(&halves);
+                if width < sliver {
+                    thin.push((width, halves));
+                }
+            }
+        }
+        thin
+    }
+
+    /// Every part thinner than `sliver`, thinnest first: whole faces, then
+    /// the thin parts pinched off wider ones.
+    fn thin_parts(&self, faces: &Faces, sliver: f64) -> Vec<(f64, Vec<usize>)> {
+        let mut thin = Vec::new();
+        for face in &faces.faces {
+            let width = faces.width(face);
+            if width < sliver {
+                thin.push((width, faces.halves(face).collect()));
+                continue;
+            }
+            for &c in std::iter::once(&face.outer).chain(&face.holes) {
+                thin.extend(self.thin_lobes(&faces.cycles[c], sliver));
+            }
+        }
+        thin.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        thin
+    }
+
+    /// Gives every part thinner than `sliver` the fill it shares the most
+    /// border with, until none is left. Each round kills at least one edge
+    /// (those shared with the chosen fill), so it ends.
     pub fn merge_slivers(&mut self, sliver: f64) -> Result<()> {
         loop {
             let faces = self.faces()?;
-            let mut thin: Vec<(f64, usize)> = faces
-                .faces
-                .iter()
-                .enumerate()
-                .map(|(i, f)| (faces.width(f), i))
-                .filter(|(w, _)| *w < sliver)
-                .collect();
+            let thin = self.thin_parts(&faces, sliver);
             if thin.is_empty() {
                 return Ok(());
             }
-            thin.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             let mut touched = vec![false; self.edges.len()];
-            for (_, f) in thin {
-                let face = &faces.faces[f];
-                let halves: Vec<usize> = faces.halves(face).collect();
+            for (_, halves) in thin {
                 if halves.iter().any(|&h| touched[h / 2]) {
                     continue;
                 }

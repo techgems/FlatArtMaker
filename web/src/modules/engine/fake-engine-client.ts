@@ -242,9 +242,7 @@ export function createFakeEngineClient(): EngineClient {
     loadSvg: (svg): Promise<LoadedImageInfo> =>
       attempt(() => {
         const loaded = analyse(rasterizeSvg(svg));
-        const defaults = defaultSettings(loaded.bounds);
-        const fills = Math.min(Math.max(loaded.palette.colours.length, 1), 16);
-        const settings = { ...defaults, advanced: { ...defaults.advanced, outputColours: fills } };
+        const settings = defaultSettings(loaded.bounds);
         project = { ...loaded, settings, edits: { ops: [], position: 0 } };
         return { bounds: loaded.bounds, settings };
       }),

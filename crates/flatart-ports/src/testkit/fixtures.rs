@@ -198,10 +198,10 @@ pub fn detection() -> Detection {
 }
 
 /// Mapping settings asking for `target` output colours.
-pub fn mapping_settings(target: u8) -> MappingSettings {
+pub fn mapping_settings(target: u16) -> MappingSettings {
     MappingSettings {
         fold_edge_tones: true,
-        target: OutputColourTarget::new(target).expect("target 1 to 16"),
+        target: OutputColourTarget::new(target).expect("a valid colour count"),
     }
 }
 

@@ -4,9 +4,10 @@ use super::{border_map, ok};
 use crate::ShapeFlattener;
 use flatart_domain::settings::FlattenSettings;
 use flatart_domain::{
-    Area, Clip, Contour, CubicBezier, Error, FillRule, FilledShape, FilledShapes, Label, Px,
-    PxPoint, Rgb, VectorArt,
+    Area, BorderEnds, BorderMap, Clip, Contour, CubicBezier, Error, FillRule, FilledShape,
+    FilledShapes, Label, Loop, Px, PxPoint, Rgb, VectorArt,
 };
+use std::collections::BTreeMap;
 
 const RED: Rgb = Rgb { r: 255, g: 0, b: 0 };
 const GREEN: Rgb = Rgb { r: 0, g: 255, b: 0 };
@@ -192,6 +193,29 @@ pub fn run(flattener: &dyn ShapeFlattener) {
     );
 }
 
+/// Each stretch of a loop between two visits to one junction.
+fn lobes(map: &BorderMap, lp: &Loop) -> Vec<Loop> {
+    let n = lp.steps.len();
+    let mut visits: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+    for (i, step) in lp.steps.iter().enumerate() {
+        if let Some(BorderEnds::Open { start, end }) = map.border(step.border).map(|b| b.ends) {
+            let at = if step.reversed { end } else { start };
+            visits.entry(at.0).or_default().push(i);
+        }
+    }
+    let mut lobes = Vec::new();
+    for at in visits.values().filter(|v| v.len() > 1) {
+        for (k, &from) in at.iter().enumerate() {
+            let to = at[(k + 1) % at.len()];
+            let steps = (0..(to + n - from) % n)
+                .map(|i| lp.steps[(from + i) % n])
+                .collect();
+            lobes.push(Loop { steps });
+        }
+    }
+    lobes
+}
+
 /// Checks one flattened art against the contract's structural rules.
 pub fn check(art: &VectorArt, settings: &FlattenSettings, case: &str) {
     border_map::check(&art.borders, case);
@@ -203,6 +227,17 @@ pub fn check(art: &VectorArt, settings: &FlattenSettings, case: &str) {
                 "{case}: border {i} has label {}, but there are {n} fills",
                 side.0
             );
+        }
+        if border.curve.len() > 1 {
+            for c in &border.curve {
+                let [a, b, c, d] = [c.from, c.ctrl1, c.ctrl2, c.to].map(super::geometry::px);
+                let dist = super::geometry::dist;
+                let span = dist(a, b) + dist(b, c) + dist(c, d);
+                assert!(
+                    span >= settings.sliver.0,
+                    "{case}: border {i} has a speck of a curve ({span} px long)"
+                );
+            }
         }
     }
     for (f, face) in art.borders.faces.iter().enumerate() {
@@ -217,6 +252,20 @@ pub fn check(art: &VectorArt, settings: &FlattenSettings, case: &str) {
             width >= settings.sliver.0,
             "{case}: face {f} is a sliver ({width} px wide)"
         );
+        for lp in std::iter::once(&face.outer).chain(&face.holes) {
+            for lobe in lobes(&art.borders, lp) {
+                let ring = border_map::loop_ring(&art.borders, &lobe);
+                let n = ring.len();
+                let length: f64 = (0..n)
+                    .map(|i| super::geometry::dist(ring[i], ring[(i + 1) % n]))
+                    .sum();
+                let width = 2.0 * super::geometry::signed_area(&ring).abs() / length;
+                assert!(
+                    width >= settings.sliver.0,
+                    "{case}: face {f} has a sliver pinched off at a junction ({width} px wide)"
+                );
+            }
+        }
     }
     for fill in 0..n {
         assert!(

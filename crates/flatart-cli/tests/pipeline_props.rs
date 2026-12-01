@@ -68,7 +68,7 @@ fn image() -> impl Strategy<Value = RgbaImage> {
 fn job() -> impl Strategy<Value = Job> {
     (
         image(),
-        1u8..7,
+        1u16..7,
         prop_oneof![Just(0.0), Just(2.0)],
         prop_oneof![
             Just(ThinFix::Off),

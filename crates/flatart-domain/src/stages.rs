@@ -68,8 +68,6 @@ pub enum DropReason {
     NoMatchingDetectedColour,
     /// It names an output colour that doesn't exist (any more).
     UnknownOutputColour,
-    /// Adding would go over `MAX_OUTPUT_COLOURS` output colours.
-    TooManyOutputColours,
     /// An added colour's ID is taken or below `OutputColourId::FIRST_ADDED`.
     OutputIdUnavailable,
     /// Another output colour already has that name (ignoring case).

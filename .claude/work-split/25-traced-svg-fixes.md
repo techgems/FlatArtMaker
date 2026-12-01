@@ -41,45 +41,37 @@ Single-linkage merging of the distinct fills by ΔE (100 × OKLab distance, as `
 | Charmander | 67 | 15 | **14** | 11 |
 | Dragonite (`dragonite-colored.svg`) | 13 | 13 | **13** | 13 |
 
-- The widest family spans 4.5 ΔE, among near-blacks: OKLab's cube root spreads the darkest tones, so `#000000` and `#070402` are far apart in ΔE but look the same.
-- Dragonite's closest two fills are 8.7 ΔE apart. 5 ΔE sits in the gap, which is why the spec uses it.
+- The widest family spans 4.5 ΔE, among near-blacks: OKLab's cube root spreads the darkest tones, so `#000000` and `#020101` are 7 ΔE apart but look the same.
+- 5 ΔE turned out wrong for Charmander: it kept its pure black (`#000000`, the default fill) apart from the traced blacks, and merged two different greens (`#616c3b` and `#496f4f`, 3.5 ΔE apart).
+- With the image detector's near-black rule first (red, green and blue all ≤ `0x20` count as black), any threshold from 1.5 to 3 ΔE gives Gyarados 9, Charmander 14 and Dragonite 13. The spec uses 2.5 ΔE.
 
-## Spec change (approved by the user, 2026-11-28; already in `specs/flat-art.md`)
-- **SVG import, step 3:** fills within 5 ΔE of each other, directly or through a chain, are one detected colour, by colour alone (they don't need to touch). Its colour is the area-weighted mean of its fills.
-- **SVG import, step 4:** the colour count starts at the number of detected colours.
-- **No colour limit:** the hard limit of 16 output colours is gone, everywhere in the applet, not only for SVGs. The "Output colours" count runs from 1 to the number of detected colours.
+### Cause of finding 1 (confirmed)
+Charmander's green face had a lobe of no area pinched off at two junctions 0.001 px apart, between near-identical curves (borders 2 and 3). The sliver rule measured the whole face, which was wide, so the lobe stayed. Recolour then split it out as a 2-border ring, which flattened to 2 points.
+
+## Spec changes (approved by the user, 2026-11-28; in `specs/flat-art.md`)
+- **SVG import, step 3:** near blacks count as black; then fills within 2.5 ΔE of each other, directly or through a chain, are one detected colour, by colour alone (they don't need to touch). Its colour is the area-weighted mean of its fills.
+- **SVG import, step 4:** detected colours and output colours are one and the same: each detected colour is its own output colour, with no colour count, no merging by similarity and no limit. Merging by hand still works.
+- **Images are unchanged:** their colour count, automatic merge and 16-colour limit stay (image input is to be dropped; task 26).
 - **One colour, wherever it appears:** separate areas of the same colour are one output colour, one filament slot and one part.
 - **Stable IDs:** automatic and added output colours use separate ID ranges, whatever the count. Projects saved under the old scheme (automatic 0–15, added from 16) still open with the same colours.
 
-## Deliverables
-- **Fix finding 1 at its cause.** The likely places are the mesh builder's ring construction and the sliver rule in flattening; [`FlattenSettings`](../../crates/flatart-domain/src/settings.rs) holds `sliver: Px(0.05)`.
-  - Don't just skip degenerate rings in the triangulator: a dropped face could leave a hole in the mesh.
-  - If the fix moves the sliver threshold or makes it depend on the print size, that changes the spec, so ask.
-- **Merge near-identical fills** (SVG import step 3) in the SVG colour detection (`flatart-vector`'s `rasterize`, or wherever the fill-to-detected-colour step lives). Recolour must give every face of a merged group the same output colour, so neighbouring faces merge into one body.
-  - Only the adapter changes, unless a port has to. If a port changes, stop and flag it.
-- **Drop the 16-colour limit.** This changes domain types, which the spec change approves:
-  - `flatart-domain`: `MAX_OUTPUT_COLOURS`, `OutputColourId::FIRST_ADDED` and the check in `OutputPalette::new` ([`palette.rs`](../../crates/flatart-domain/src/palette.rs)); `OutputColourTarget`'s `max = 16` ([`settings.rs`](../../crates/flatart-domain/src/settings.rs)); `EditLog::next_output_id` ([`edit.rs`](../../crates/flatart-domain/src/edit.rs)).
-  - The `ColourMapper` contract and its testkit; `flatart-mapping`.
-  - `flatart-cli/src/job.rs`, which clamps the count to 1–16.
-  - The web: `controls/utils/limits.ts`, the colour-mapping editor (the "n / 16" counter becomes a plain count, **+** and "+ New colour" are never disabled, the limit warning goes), and their tests.
-  - **New ID scheme:** pick one where automatic IDs can't reach the added range at any count, and map old saved IDs (added colours from 16) onto it when a project loads. Describe it in the commit.
-- **Regression tests from the two files.**
-  - Copy them into `fixtures/` as `charmander/charmander.svg` and `gyarados/gyarados.svg`.
-  - Tracked in git, with `.gitignore` exceptions next to Jolteon's and Dragonite's: approved by the user, 2026-11-28.
-  - Tests:
-    - Both build a 3MF and a STEP.
-    - Every volume is closed.
-    - The default output colour count is 9 for Gyarados and 14 for Charmander (confirm Charmander's by eye).
-    - Separate areas of one colour share one output colour and one part (a unit test with two disjoint shapes of fills 2 ΔE apart, plus the Gyarados blacks).
-    - Two fills 8 ΔE apart stay two colours.
-    - More than 16 colours work end to end: an SVG with 20 clearly different fills gives 20 output colours, 20 parts and extruders 1–20.
-    - A project saved with an added colour at ID 16 reopens with the same colours.
-    - Dragonite's default colours are unchanged.
-- Keep the existing goldens passing. If a golden changes, explain why in the commit.
+## Done (uncommitted at the time of writing)
+- **Finding 1:** the flattener's sliver rule also measures each part of a face pinched off at a vertex (`flatart-flatten-linesweeper/src/graph.rs`). The `ShapeFlattener` contract and testkit check it too; the check fails on the old flattener.
+- **Grouping:** `flatart-vector/src/groups.rs`; rasterize and recolour use it. The `VectorStages` contract says so, with `SAME_COLOUR_MAX` (2.5) in `flatart-ports`.
+- **Detected = output for SVGs:** the pipeline sets an SVG's mapping target to its detected colour count; the wiring crates no longer set a count for SVGs.
+- **No engine limit:** `MAX_OUTPUT_COLOURS` and `TooManyOutputColours` are gone, `OutputColourTarget` runs to 0x7fff, `Slot` is `u16`, and `OutputColourId::FIRST_ADDED` is 0x8000. The image limit of 16 is kept in the UI (Advanced range, editor count, add buttons, warning).
+- **Saved projects:** schema version 2; migration `projects/utils/move-added-ids.ts` moves added IDs from 16 to 0x8000. `fixtures/jolteon/edits.json` uses the new IDs.
+- **Web:** for an SVG, the editor's "Colour count" and the Advanced "Output colours" are hidden, and the counter, **+** and "+ New colour" have no limit.
+- **Tests:** both files build 3MF and STEP with closed volumes, 9 and 14 colours, one black, no two colours within 2.5 ΔE (goldens in `fixtures/{charmander,gyarados}/expected/`); 20 colours end to end with the count setting ignored; separate same-colour areas as one colour and part; near blacks, chains and the two greens in unit tests; the v1 → v2 migration; the controls and editor limits.
+- **Magikarp** (`Coaster - Niigata - Magikarp.svg`, 2026-11-30): its outline and fill share a curve drawn in opposite directions; cutting it left specks of curve 0.002 px long, one running backwards, a spike of no width the triangulator rejected. The flattener now folds curves shorter than the sliver width (0.05 px, was 0.001) into a neighbour, moving the neighbour's control point with its end. The `ShapeFlattener` contract and testkit check it; `fixtures/magikarp/magikarp.svg` fails the check on the old flattener.
+- **Lugia** (`Awaji - Hyogo - Lugia.svg`, found while checking all 36 files in the folder): a needle 22 px long and at most 0.08 px wide, whose sides crossed once flattened at the 0.02 mm tolerance. The mesh now splits curves finer wherever flattened stretches cross or come within a thousandth of the tolerance (`flatart-mesh/src/crossings.rs`). The `MeshBuilder` contract says so; its testkit has the needle as a case, which fails without the fix.
+- **All 36 SVGs** in the user's Vectors folder build a 3MF and a STEP, at most 1 s each.
+- **Goldens:** Dragonite and Charmander re-recorded after the speck change: same colours and slots, volumes within 0.008 mm³, fewer triangles. Gyarados and the image fixtures are unchanged.
+- **Names:** Gyarados has `SkyBlue` and `SkyBlue2`, and Charmander `Olive` and `Olive2`: different colours whose nearest common name is the same, not near-duplicates.
 
 ## Acceptance
 - `./ci.ps1` passes, with the new tests.
-- The CLI builds both files without errors, with default colour counts of 9 (Gyarados) and 14 (Charmander), and no near-duplicate names (`Black2` and the like).
-- In the built-in browser, with the dev server, both SVGs open, the 3D preview renders, and the 3MF, STEP and SVG downloads work, with no console errors. The colour editor allows more than 16 colours.
+- The CLI builds both files without errors, with 9 colours (Gyarados) and 14 (Charmander), one black each, and no two colours that look the same.
+- In the built-in browser, with the dev server, both SVGs open, the 3D preview renders, and the 3MF, STEP and SVG downloads work, with no console errors. For an SVG, the colour editor has no colour count and no 16-colour limit.
 - Both 3MFs open in PrusaSlicer without repair warnings, one filament per colour.
 - Dragonite and the image fixtures give the same output as before, unless a golden change is explained.

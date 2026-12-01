@@ -96,8 +96,52 @@ describe('project records', () => {
     edits,
   };
 
-  it('reads a version 1 project as it was saved', () => {
-    expect(migrate(v1)).toEqual(v1);
+  it('reads a project of the current version as it was saved', () => {
+    expect(migrate(v1, {}, 1)).toEqual(v1);
+    const v2 = { ...v1, schemaVersion: 2 };
+    expect(migrate(v2)).toEqual(v2);
+  });
+
+  it('moves version 1 added colours (IDs from 16) to the new range', () => {
+    const added = 0x8000;
+    const old: EditLog = {
+      ops: [
+        { op: 'addOutput', id: 16, display: { r: 1, g: 2, b: 3 } },
+        { op: 'addOutput', id: 17, display: { r: 4, g: 5, b: 6 } },
+        { op: 'map', detected: { l: 0.5, a: 0, b: 0 }, output: 16 },
+        { op: 'paintRegion', at: { x: 1, y: 2 }, colour: 17 },
+        { op: 'changeOutputColour', id: 16, display: { r: 9, g: 9, b: 9 } },
+        { op: 'rename', id: 17, name: 'Pink' },
+        { op: 'setBase', id: 16 },
+        { op: 'setBase', id: undefined },
+        { op: 'reorder', order: [17, 0, 16, 1] },
+        { op: 'deleteOutput', id: 17, reassign_to: 3 },
+        { op: 'deleteOutput', id: 2, reassign_to: 16 },
+        { op: 'rename', id: 15, name: 'Black' },
+        { op: 'resetMapping', clear_paint: false },
+      ],
+      position: 12,
+    };
+    const migrated = migrate({ ...v1, edits: old });
+    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.edits).toEqual({
+      ops: [
+        { op: 'addOutput', id: added, display: { r: 1, g: 2, b: 3 } },
+        { op: 'addOutput', id: added + 1, display: { r: 4, g: 5, b: 6 } },
+        { op: 'map', detected: { l: 0.5, a: 0, b: 0 }, output: added },
+        { op: 'paintRegion', at: { x: 1, y: 2 }, colour: added + 1 },
+        { op: 'changeOutputColour', id: added, display: { r: 9, g: 9, b: 9 } },
+        { op: 'rename', id: added + 1, name: 'Pink' },
+        { op: 'setBase', id: added },
+        { op: 'setBase', id: undefined },
+        { op: 'reorder', order: [added + 1, 0, added, 1] },
+        { op: 'deleteOutput', id: added + 1, reassign_to: 3 },
+        { op: 'deleteOutput', id: 2, reassign_to: added },
+        { op: 'rename', id: 15, name: 'Black' },
+        { op: 'resetMapping', clear_paint: false },
+      ],
+      position: 12,
+    });
   });
 
   it('migrates a version 1 project through each step in turn', () => {

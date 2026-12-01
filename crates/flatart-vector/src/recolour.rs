@@ -2,6 +2,7 @@
 //! and neighbouring faces of one colour merge.
 
 use crate::geometry::{P, inside, ring, rings, signed_area, xy};
+use crate::groups::groups;
 use flatart_domain::{
     Border, BorderEnds, BorderId, BorderMap, ColourMapping, CubicBezier, Error, Face, Junction,
     JunctionId, Label, Loop, LoopStep, OutputColourId, Paint, Result, Stage, VectorArt,
@@ -45,12 +46,15 @@ fn colours(
     sides: &[(Option<usize>, Option<usize>)],
 ) -> Result<Vec<OutputColourId>> {
     let map = &art.borders;
+    let groups = groups(&art.fills)?;
     let mut colour = map
         .faces
         .iter()
         .map(|f| {
-            mapping
-                .target(Label(f.colour.0))
+            groups
+                .of_fill
+                .get(usize::from(f.colour.0))
+                .and_then(|&g| mapping.target(Label(g as u16)))
                 .ok_or_else(|| failed(format!("fill {} has no output colour", f.colour.0)))
         })
         .collect::<Result<Vec<_>>>()?;

@@ -11,7 +11,8 @@ use flatart_domain::{MeshModel, Result, VectorModel};
 /// - **Flattened once:** each border becomes one polyline, within
 ///   `settings.curve_tolerance` of its curve, ending exactly at the border's
 ///   ends. Every part uses those same points, so parts that meet along a
-///   border share identical edge points.
+///   border share identical edge points. No two flattened stretches cross,
+///   even where their curves are closer than the tolerance.
 /// - **Placement:** millimetres, x right and y up (the image's y flipped).
 ///   The outline's lowest x and y are 0, so the footprint is the art's
 ///   extent in source pixels times `model.scale`.

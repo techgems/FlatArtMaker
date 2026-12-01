@@ -7,9 +7,10 @@
 use super::mesh::{assert_watertight, signed_volume};
 use super::{fixtures, ok};
 use crate::{MeshBuilder, Triangulator};
-use flatart_domain::settings::{CurveTolerance, MeshSettings};
+use flatart_domain::settings::{CurveTolerance, MeshSettings, PrintScale};
 use flatart_domain::{
-    Face, Label, Loop, LoopStep, Mesh, MeshModel, Mm, OutputColourId, PartKind, VectorModel,
+    Border, BorderEnds, BorderId, BorderMap, CubicBezier, Face, Label, Loop, LoopStep, Mesh,
+    MeshModel, Mm, MmPerPx, OutputColourId, PartKind, Px, PxPoint, VectorModel,
 };
 use std::collections::HashSet;
 
@@ -89,6 +90,63 @@ pub fn run(builder: &dyn MeshBuilder, triangulator: &dyn Triangulator) {
         check_parts(&built, &[(PartKind::Base, 0), (PartKind::Colour, 0)], &case);
         check_volume(&built.parts[0].mesh, volume, &case);
         check_volume(&built.parts[1].mesh, 1200.0, &case);
+    }
+
+    // A face with a needle 22 px long and at most 0.08 px wide (from a
+    // traced SVG). Flattened at the tolerance, its sides would cross.
+    let case = "needle";
+    let built = build(&needle_model(&model), case);
+    check_parts(&built, &[(PartKind::Base, 0), (PartKind::Colour, 0)], case);
+}
+
+/// One face whose outline runs out along a needle and back: two curves
+/// that meet at the tip and never cross, at 0.098 mm per pixel.
+fn needle_model(model: &VectorModel) -> VectorModel {
+    let p = |x: f64, y: f64| PxPoint::new(x - 360.0, y - 290.0);
+    let curve = |a: PxPoint, b: PxPoint, c: PxPoint, d: PxPoint| CubicBezier {
+        from: a,
+        ctrl1: b,
+        ctrl2: c,
+        to: d,
+    };
+    let (start, tip, end) = (
+        p(388.2336, 342.0151),
+        p(366.1141, 340.5066),
+        p(443.7179, 354.1432),
+    );
+    let (corner1, corner2) = (p(443.7179, 300.0), p(388.2336, 300.0));
+    let borders = BorderMap {
+        width: Px(90.0),
+        height: Px(70.0),
+        junctions: vec![],
+        // Anticlockwise on screen, so the face is on the left.
+        borders: vec![Border {
+            ends: BorderEnds::Closed,
+            curve: vec![
+                curve(start, p(380.7803, 341.2646), p(373.3515, 340.6084), tip),
+                curve(tip, p(381.0455, 341.0527), p(416.3233, 343.4681), end),
+                CubicBezier::line(end, corner1),
+                CubicBezier::line(corner1, corner2),
+                CubicBezier::line(corner2, start),
+            ],
+            left: Label(0),
+            right: Label::OUTSIDE,
+        }],
+        faces: vec![Face {
+            colour: OutputColourId(0),
+            outer: Loop {
+                steps: vec![LoopStep {
+                    border: BorderId(0),
+                    reversed: true,
+                }],
+            },
+            holes: vec![],
+        }],
+    };
+    VectorModel {
+        borders,
+        scale: PrintScale::new(MmPerPx(0.09765625)).expect("valid scale"),
+        ..model.clone()
     }
 }
 

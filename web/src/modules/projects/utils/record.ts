@@ -1,7 +1,8 @@
 import type { EditLog, Settings } from '../../engine';
+import { moveAddedIds } from './move-added-ids';
 
 /** The current layout of a stored project. Raise it with a migration below. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** One project's small data, as JSON in `localStorage`. The image is kept apart. */
 export interface ProjectRecord {
@@ -20,9 +21,11 @@ export type Migration = (record: Record<string, unknown>) => Record<string, unkn
 
 /**
  * `MIGRATIONS[n]` turns a version-n record into version n + 1. Old projects
- * are migrated on load, never dropped. None yet: version 1 is current.
+ * are migrated on load, never dropped.
  */
-export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {};
+export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
+  1: moveAddedIds,
+};
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

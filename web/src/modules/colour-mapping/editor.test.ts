@@ -34,6 +34,7 @@ async function session(): Promise<Fixture> {
   const applyEdits = vi.fn<(e: EditLog) => void>((e) => (source.edits = e));
   const source: FakeSession = {
     client,
+    source: 'image',
     settings,
     edits,
     colours: await client.colourPreview(),
@@ -197,8 +198,8 @@ describe('ColourEditor', () => {
     const { source } = await session();
     const editor = new ColourEditor(source);
     editor.open();
-    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(16);
-    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(17);
+    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(0x8000);
+    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(0x8001);
     await vi.runAllTimersAsync();
     // The fake doesn't apply addOutput, so fill the palette by hand.
     const colours = Array.from({ length: 16 }, (_, id) => ({
@@ -214,6 +215,27 @@ describe('ColourEditor', () => {
     }
     expect(editor.atLimit).toBe(true);
     expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBeNull();
+  });
+
+  it('has no colour limit for an SVG', async () => {
+    const { source } = await session();
+    const editor = new ColourEditor({ ...source, source: 'svg' });
+    editor.open();
+    await vi.runAllTimersAsync();
+    const colours = Array.from({ length: 20 }, (_, id) => ({
+      id,
+      name: `C${id}`,
+      display: { r: 0, g: 0, b: 0 },
+    }));
+    if (editor.preview) {
+      editor.preview = {
+        ...editor.preview,
+        mapped: { ...editor.preview.mapped, palette: { colours, base: 0 } },
+      };
+    }
+    expect(editor.limited).toBe(false);
+    expect(editor.atLimit).toBe(false);
+    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(0x8000);
   });
 
   it('Esc closes an open colour popover before the editor', async () => {

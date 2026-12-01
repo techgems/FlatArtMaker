@@ -18,7 +18,7 @@
 use crate::PipelineBuilder;
 use crate::builder::Ports;
 use crate::cache::{Cache, key_of};
-use flatart_domain::settings::{FlattenSettings, ReadSettings};
+use flatart_domain::settings::{FlattenSettings, OutputColourTarget, ReadSettings};
 use flatart_domain::{
     ArtBounds, BorderMap, Detection, EditLog, Error, ExportOptions, FilledShapes, LabelMap,
     LoadedImage, MappedColours, MeshModel, Printable, Result, RgbaImage, Settings, Stage,
@@ -303,12 +303,19 @@ impl Pipeline {
     fn ensure_mapped(&mut self) -> Result<u64> {
         let up = self.ensure_detection()?;
         let mut settings = self.require_settings()?.mapping();
-        // Every fill in an SVG is deliberate: none is an edge tone.
-        settings.fold_edge_tones = !self.is_svg();
+        let detection = self.caches.detection.get(up)?;
+        if self.is_svg() {
+            // Every colour in an SVG is deliberate: none is an edge tone, and
+            // each detected colour is its own output colour (SPEC "SVG
+            // import", step 4), whatever the colour count setting says.
+            settings.fold_edge_tones = false;
+            let colours = detection.palette.colours().len();
+            let count = colours.clamp(1, usize::from(OutputColourTarget::MAX));
+            settings.target = OutputColourTarget::new(count as u16)?;
+        }
         let edits = &self.inputs.edits;
         let key = key_of((Stage::MapColours, up, settings, edits.active()));
         let mapper = port(&self.ports.mapper, Stage::MapColours)?;
-        let detection = self.caches.detection.get(up)?;
         self.caches
             .mapped
             .refresh(key, || mapper.map(detection, edits, &settings))

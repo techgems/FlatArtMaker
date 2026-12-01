@@ -227,9 +227,10 @@ mod tests {
             id: OutputColourId(id),
             display: Rgb { r: 0, g: 0, b: 0 },
         };
-        log.push(add(15));
-        log.push(add(13));
-        assert_eq!(log.next_output_id(), OutputColourId(16));
+        let first = OutputColourId::FIRST_ADDED.0;
+        log.push(add(first + 2));
+        log.push(add(first));
+        assert_eq!(log.next_output_id(), OutputColourId(first + 3));
     }
 
     #[test]

@@ -5,23 +5,24 @@
 
   let { controls }: { controls: Controls } = $props();
 
-  // `pixels`: only for images; an SVG has no pixels to detect, clean up or trace.
+  // `imageOnly`: hidden for an SVG, which has no pixels to detect, clean up
+  // or trace, and whose colours are its output colours (no count to set).
   const fields: ReadonlyArray<{
     key: AdvancedNumber;
     label: string;
     unit: string;
-    pixels: boolean;
+    imageOnly: boolean;
   }> = [
-    { key: 'detectedColours', label: 'Detected colours (max)', unit: '', pixels: true },
-    { key: 'outputColours', label: 'Output colours', unit: '', pixels: false },
-    { key: 'speckleArea', label: 'Speckle area', unit: 'px', pixels: true },
-    { key: 'traceUpscale', label: 'Trace upscale', unit: '×', pixels: true },
-    { key: 'smoothing', label: 'Smoothing tolerance', unit: 'px', pixels: true },
-    { key: 'corner', label: 'Corner threshold', unit: '°', pixels: true },
-    { key: 'curveTolerance', label: 'Curve tolerance (mesh only)', unit: 'mm', pixels: false },
+    { key: 'detectedColours', label: 'Detected colours (max)', unit: '', imageOnly: true },
+    { key: 'outputColours', label: 'Output colours', unit: '', imageOnly: true },
+    { key: 'speckleArea', label: 'Speckle area', unit: 'px', imageOnly: true },
+    { key: 'traceUpscale', label: 'Trace upscale', unit: '×', imageOnly: true },
+    { key: 'smoothing', label: 'Smoothing tolerance', unit: 'px', imageOnly: true },
+    { key: 'corner', label: 'Corner threshold', unit: '°', imageOnly: true },
+    { key: 'curveTolerance', label: 'Curve tolerance (mesh only)', unit: 'mm', imageOnly: false },
   ];
 
-  const shown = $derived(controls.vector ? fields.filter((f) => !f.pixels) : fields);
+  const shown = $derived(controls.vector ? fields.filter((f) => !f.imageOnly) : fields);
 </script>
 
 <details>

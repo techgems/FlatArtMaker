@@ -3,8 +3,8 @@
 use super::{fixtures, ok};
 use crate::ColourMapper;
 use flatart_domain::{
-    Detection, DropReason, EditLog, EditOp, GroupId, Label, MAX_OUTPUT_COLOURS, MappedColours,
-    Oklab, OutputColourId, Paint, PxPoint, Rgb,
+    Detection, DropReason, EditLog, EditOp, GroupId, Label, MappedColours, Oklab, OutputColourId,
+    Paint, PxPoint, Rgb,
 };
 
 fn log(ops: Vec<EditOp>) -> EditLog {
@@ -31,7 +31,7 @@ fn report(mapped: &MappedColours) -> Vec<(usize, DropReason)> {
 /// Runs every check on `mapper`, using [`fixtures::detection`].
 pub fn run(mapper: &dyn ColourMapper) {
     let detection = fixtures::detection();
-    let map = |edits: &EditLog, target: u8, case: &str| {
+    let map = |edits: &EditLog, target: u16, case: &str| {
         let settings = fixtures::mapping_settings(target);
         let mapped = ok(mapper.map(&detection, edits, &settings), case);
         check(&detection, edits, &mapped, case);
@@ -138,7 +138,7 @@ pub fn run(mapper: &dyn ColourMapper) {
         "delete: its paints must move to the target"
     );
 
-    // Add up to the limit, then the next one is dropped.
+    // Add past 16: there's no colour limit.
     let first = OutputColourId::FIRST_ADDED.0;
     let adds = (0..14u16)
         .map(|i| EditOp::AddOutput {
@@ -151,16 +151,8 @@ pub fn run(mapper: &dyn ColourMapper) {
         })
         .collect();
     let m = map(&log(adds), 3, "add");
-    assert_eq!(
-        m.palette.colours().len(),
-        MAX_OUTPUT_COLOURS,
-        "add: 3 automatic + 13 added"
-    );
-    assert_eq!(
-        report(&m),
-        [(13, DropReason::TooManyOutputColours)],
-        "add: the 17th colour must be dropped"
-    );
+    assert_eq!(m.palette.colours().len(), 17, "add: 3 automatic + 14 added");
+    assert!(report(&m).is_empty(), "add: nothing may be dropped");
 
     // Set base.
     let edits = log(vec![EditOp::SetBase { id: Some(red) }]);
@@ -173,7 +165,7 @@ pub fn run(mapper: &dyn ColourMapper) {
 
 /// The automatic pass merges the most similar colours down to the target,
 /// following the similarity tree.
-fn automatic_pass(map: &impl Fn(&EditLog, u8, &str) -> MappedColours) {
+fn automatic_pass(map: &impl Fn(&EditLog, u16, &str) -> MappedColours) {
     let none = EditLog::new();
     let all = map(&none, 8, "target above the detected count");
     assert_eq!(
@@ -206,7 +198,7 @@ fn automatic_pass(map: &impl Fn(&EditLog, u8, &str) -> MappedColours) {
         "similarity: black and near-black must be the first merge"
     );
 
-    for target in 1..=4u8 {
+    for target in 1..=4u16 {
         let mapped = map(&none, target, "similarity");
         let groups = mapped.similarity.groups(usize::from(target));
         for a in 0..4u16 {
@@ -228,10 +220,6 @@ fn automatic_pass(map: &impl Fn(&EditLog, u8, &str) -> MappedColours) {
 /// Checks the contract clauses every result must meet.
 pub fn check(detection: &Detection, edits: &EditLog, mapped: &MappedColours, case: &str) {
     let palette = &mapped.palette;
-    assert!(
-        palette.colours().len() <= MAX_OUTPUT_COLOURS,
-        "{case}: more than {MAX_OUTPUT_COLOURS} output colours"
-    );
     assert_eq!(
         mapped.similarity.colours(),
         detection.palette.colours().len(),

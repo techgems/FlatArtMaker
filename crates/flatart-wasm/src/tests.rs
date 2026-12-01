@@ -67,7 +67,7 @@ fn an_svg_gives_the_clis_3mf_with_one_colour_per_fill() {
     let svg = std::fs::read(path).unwrap();
     let mut project = Project::new().unwrap();
     let info = project.load_svg(&svg).unwrap();
-    assert_eq!(info.settings.advanced.output_colours.get(), 13);
+    assert_eq!(project.mapped().unwrap().palette.colours().len(), 13);
     let longest = info.bounds.width.max(info.bounds.height);
     let (x, y) = info
         .settings

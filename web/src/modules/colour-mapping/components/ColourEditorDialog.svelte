@@ -66,7 +66,10 @@
       <aside class="panel">
         {#if preview}
           <ColoursInUse {editor} {rows} />
-          <ColourCount {editor} mapped={preview.mapped} />
+          <!-- An SVG's colours are its output colours: there's no count to set. -->
+          {#if session.source === 'image'}
+            <ColourCount {editor} mapped={preview.mapped} />
+          {/if}
           <MappingGrid
             {editor}
             mapped={preview.mapped}

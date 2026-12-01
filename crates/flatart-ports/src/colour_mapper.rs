@@ -5,8 +5,8 @@ use flatart_domain::{Detection, EditLog, MappedColours, Result};
 /// the edit log's active operations in order (Pipeline step 3).
 ///
 /// # Contract
-/// - **Palette:** at most `MAX_OUTPUT_COLOURS` (16) output colours, in slot
-///   order. Colours nothing maps or paints to are kept (the editor shows them
+/// - **Palette:** the output colours, in slot order, with no limit on how
+///   many. Colours nothing maps or paints to are kept (the editor shows them
 ///   with a warning).
 /// - **Automatic pass:** first, when `settings.fold_edge_tones` is set,
 ///   each *edge tone* (a detected colour with no
@@ -34,7 +34,7 @@ use flatart_domain::{Detection, EditLog, MappedColours, Result};
 ///   applies to the nearest current detected colour within the adapter's ΔE
 ///   limit, so edits survive changes to detection.
 /// - **Dropped edits:** an active operation that can't apply (no matching
-///   detected colour, unknown output colour, a 17th colour, a taken name, …)
+///   detected colour, unknown output colour, a taken ID or name, …)
 ///   is skipped and reported with its log position, in log order. It never
 ///   fails the whole mapping.
 /// - **Undo and redo:** only `edits.active()` counts.

@@ -9,7 +9,8 @@ Everything in the [master spec](../SPEC.md) applies here: the shared constraints
 ## Scope and constraints
 - **Input:** one raster image (PNG, JPG or WebP), or a finished colour SVG (see **SVG import**). In an image, a transparent background marks "outside the piece".
 - **Supported art:** flat, vector-like art. The UI says this before upload; photos and gradients are out of scope.
-- **Colour count:** the user chooses how many output colours to print, from 1 up. There is **no upper limit**; printing constraints mean most pieces use few. The image can contain more colours: similar tones (two purples) are merged to reach the user's count, automatically and then by hand. The in-between tones that edge smoothing makes are folded into a neighbour and never use up the count. The hard limit of 16 was dropped by the user, 2026-11-28.
+- **Colour count (images):** the user chooses how many output colours to print, from 1 to a hard limit of **16**. Printing constraints mean most pieces use far fewer. The image can contain more colours: similar tones (two purples) are merged to reach the user's count, automatically and then by hand. The in-between tones that edge smoothing makes are folded into a neighbour and never use up the count.
+- **Colours of an SVG:** every colour the SVG shows is its own output colour, with no count to set and **no limit** (see **SVG import**). Set by the user, 2026-11-28.
 - **A colour is one colour, wherever it appears:** separate areas of the same colour, however far apart, are one output colour, one filament slot and one part. They never count as different colours.
 - **Outputs:**
   - a `.3mf` (primary) that opens as separate bodies, one per output colour, each on its colour's extruder (output colour slot *n* on extruder *n*). Slots count only the output colours that reach the model: an empty colour takes no slot, so the extruders run 1, 2, 3, … without gaps. It comes in two formats, picked at download: one for **PrusaSlicer**, and one for **Bambu Studio and Orca-based slicers**. Exact behaviour in every other slicer is out of scope.
@@ -105,11 +106,11 @@ Each stage caches its result, so a slider change only re-runs the stages after i
    - There can be many more of these than will be printed: up to 32, 24 by default.
    - Every pixel is assigned to its nearest detected colour, producing a *detected label map*.
    - **Eyedropper pins:** a colour picked with the eyedropper in the editor joins detection as a fixed centre that k-means can't move. This catches small details the automatic pass would blur into a neighbour, like a tongue inside a cheek.
-3. **Map colours (user-editable):** every detected colour is mapped to exactly one **output colour**, a numbered filament slot. Mapping is many-to-one.
+3. **Map colours (user-editable):** every detected colour is mapped to exactly one **output colour**, a numbered filament slot. Mapping is many-to-one, and an image has **16 output colours at most** (an SVG has no limit).
    - **Edge tones fold first:** a detected colour with no interior pixel (none whose 8 neighbours all share it) is an *edge tone*, an in-between colour made by edge smoothing. Each edge tone joins the group it shares the longest border with, among groups that have interior pixels. One that borders none joins the closest in OKLab. Edge tones never count as colours, so fewer than the user's count may remain. If no colour has an interior pixel, nothing folds.
    - **Automatic first pass (by count only):** then the closest pair of groups in OKLab (each group at its pixel-weighted mean colour) is merged until no more than the user's **"Output colours"** count remain. There is no ΔE threshold: the user's count is the only stop. Each group becomes one output colour, slots ordered by pixel count. This is only a starting point.
    - **Similarity map:** the merges continue past the user's count down to a single group, and the full merge order (which two groups joined, and how far apart they were in ΔE) is returned as a `SimilarityTree`. The merge order starts with the edge-tone folds. From it the editor can show which tones are similar at any count, and which two groups merge next if the count drops by one. Edits never change it: it describes the detected colours only.
-   - **User control:** in the colour-mapping editor (see **UI**), the user can point any detected colour at any output colour. Colours the user adds don't count toward their "Output colours" count.
+   - **User control:** in the colour-mapping editor (see **UI**), the user can point any detected colour at any output colour. Colours the user adds count toward the 16 limit, not toward their "Output colours" count.
    - **Result:** an *output label map*.
 4. **Clean up:** on the output label map, with 4-connected areas (as in tracing):
    - Run a mode filter to remove the in-between colours that edge smoothing creates. Each pixel takes the most common colour in its 3×3 block, counting only non-outside pixels, and changes only when another colour is strictly more common than its own. Outside never changes. This rounds colour-to-colour corners by about a pixel.
@@ -124,7 +125,7 @@ Each stage caches its result, so a slider change only re-runs the stages after i
    |---|---|
    | **Map** | Sets which output colour a detected colour maps to. |
    | **Paint region** | Gives the area at a clicked point a different output colour. |
-   | **Add output colour** | Adds a colour with a picker, hex input or eyedropper. |
+   | **Add output colour** | Adds a colour with a picker, hex input or eyedropper. Can only be added while there are fewer than 16. |
    | **Change output colour** | Changes the colour shown and exported (the 3MF colour list, SVG fills and previews). The mapping and areas stay the same. |
    | **Delete output colour** | The detected colours and painted areas that used it move to an output colour the user picks. |
    | **Rename** | Output colours get an automatic name from the nearest common colour name (e.g. `Black`, `OrangeYellow`). Names must be unique and use only letters and digits. They name the 3MF parts, the STEP bodies and the SVG layer IDs. |
@@ -142,8 +143,8 @@ Each stage caches its result, so a slider change only re-runs the stages after i
    **How edits are stored:** as an ordered **edit log**. It's saved with the project, replayed on load, and gives **undo/redo** for free (step back and forward through the log).
    - **Stable IDs:**
      - Detected colours are identified by their OKLab colour.
-     - Output colours get a generated ID, so changing their colour never breaks a reference. Automatic colours and colours the user adds use separate ID ranges, so changing the count never makes them collide, however many colours there are.
-     - Projects saved while the limit was 16 (automatic IDs 0–15, added colours from 16) still open with the same colours.
+     - Output colours get a generated ID, so changing their colour never breaks a reference. Automatic colours and colours the user adds use separate ID ranges, so they never collide, however many automatic colours there are (an SVG can have more than 16).
+     - Projects saved before 2026-11-28 (automatic IDs 0–15, added colours from 16) still open with the same colours.
      - Painted areas are stored as the **clicked point in source-image pixels** plus the output colour ID, never as an area number. Area numbers change whenever settings change; a point always lands in a well-defined area.
    - **If an Advanced setting changes detection:** each stored detected colour is matched to the nearest new one within 10 ΔE. Operations that no longer match are dropped, and the user is told which ones.
 6. **Printability (still on pixels):** the X/Y size gives the pixels-per-mm.
@@ -202,7 +203,7 @@ A project can start from a finished colour SVG instead of an image, such as one 
 - anything not displayed (`display="none"`, `visibility="hidden"`, opacity 0)
 - shapes with zero area
 
-Ignored shapes leave no trace: no faces, no colour (so they don't use up the colour count), and no effect on the art's bounds.
+Ignored shapes leave no trace: no faces, no colour, and no effect on the art's bounds.
 
 **What an SVG may contain:**
 - **Supported:**
@@ -222,18 +223,20 @@ Ignored shapes leave no trace: no faces, no colour (so they don't use up the col
 2. **Flatten:** keep only the visible parts and build the shared-border map from them, keeping the SVG's curves. Each face carries its fill.
    - Neighbouring shapes in an export rarely share their edges exactly: in the reference file, they're up to 0.002 px apart. Any face thinner than **0.05 px** is a sliver and joins the neighbour it shares the most border with, so these leave no gaps or slivers.
 3. **Detect colours:** fills that look the same are **one detected colour**. The shapes are rasterised to a detected label map, so the colour editor works as for an image.
-   - **The rule:** two visible fills within **5 ΔE** of each other are the same colour, and so is any chain of such fills. Only the colour decides: the fills don't need to touch.
+   - **Near black:** a fill whose red, green and blue are all at most `0x20` counts as pure black, the rule colour detection already applies to image pixels. OKLab spreads the darkest tones far apart: `#020101` is 7 ΔE from `#000000`.
+   - **The rule:** then two visible fills within **2.5 ΔE** of each other are the same colour, and so is any chain of such fills. Only the colour decides: the fills don't need to touch.
    - **The detected colour** is its fills' mean colour, weighted by visible area.
-   - **Why:** auto-traced SVGs leave each real colour as many fills a few units apart; in the reference files, up to 4.5 ΔE apart within one colour, the most among near-blacks. A deliberate palette keeps its colours: in `fixtures/dragonite/dragonite-colored.svg` the closest two fills are 8.7 ΔE apart. The app must handle such files; it doesn't require a cleaned-up SVG. Set by the user, 2026-11-28. Earlier, each distinct fill was a detected colour.
-4. **Map colours:** as Pipeline step 3, with two differences:
+   - **Why:** auto-traced SVGs leave each real colour as many fills a few units apart, and the app must handle such files without a cleaned-up SVG. In the reference files (Charmander, Gyarados), the fills of one colour chain together within 1.5 ΔE, apart from the near blacks, while the closest two different colours (two greens) are 3.5 ΔE apart. A deliberate palette keeps its colours: in `fixtures/dragonite/dragonite-colored.svg` the closest two fills are 8.7 ΔE apart. Set by the user, 2026-11-28. Earlier, each distinct fill was a detected colour.
+4. **Map colours:** detected colours and output colours are **one and the same**. Set by the user, 2026-11-28.
+   - Each detected colour starts as its own output colour, slots ordered by pixel count. There is no colour count, no merging by similarity and **no limit** on how many colours there are.
    - There are no edge tones: every detected colour is deliberate, so none folds into a neighbour.
-   - The colour count starts at the number of detected colours. A lower count merges by similarity, as for an image.
+   - The user can still merge colours by hand (Map a detected colour onto another output colour) and use every other edit, as for an image.
 5. **Recolour:** each face takes its fill's output colour. Paints then apply in order: each one recolours the connected area of faces under its point that share its current colour. Neighbouring faces of the same colour then merge.
 6. Steps 8 and 9 (mesh and exports) run unchanged.
 
 **Edits and settings:**
-- **As for an image:** map, add, change, delete, base, reorder, reset, the colour count, and painting.
-- **Hidden:** the eyedropper pin, and the settings for pixels and tracing: the outside threshold and background colour, detected colours, speckle area, trace upscale, smoothing, corner threshold, and the thin-feature fix. There are no thin-feature warnings.
+- **As for an image:** map, add, change, delete, base, reorder, reset, and painting. Adding colours has no limit.
+- **Hidden:** the colour count (the Advanced "Output colours" and the editor's "Colour count", with its merge preview), the eyedropper pin, and the settings for pixels and tracing: the outside threshold and background colour, detected colours, speckle area, trace upscale, smoothing, corner threshold, and the thin-feature fix. There are no thin-feature warnings.
 - **Preview tabs:** only **Original** and **3D**. **Mapped colours** and **Vector (SVG)** are hidden: the vector view would only repeat the uploaded file, and the mapped view only shows the rasterised copy made for the colour editor. The project opens on **3D**. Set by the user, 2026-11-24.
 
 **Saved projects:** the SVG is stored like an image, as its bytes plus the MIME type `image/svg+xml`. The MIME type says how to open it, so the project format is unchanged.
@@ -257,15 +260,15 @@ Its layout follows MakerWorld's lightbox-maker "Edit Color Details" dialog: a la
   - Hovering a row in the Mapping list highlights that detected colour's pixels on the canvas.
 - **Colour panel (right):**
   - **"Colours in use":** a row of **numbered chips**, one per output colour. The number is the filament slot, and the chip's fill and number colour match the colour. An empty colour's chip shows its warning instead of a number, and the chips after it number on without a gap.
-    - **Header actions:** **+** adds an output colour. The **brush** icon toggles paint mode.
+    - **Header actions:** **+** adds an output colour (up to 16 for an image). The **brush** icon toggles paint mode.
     - **Clicking a chip** opens its details: a colour picker with hex input and an eyedropper, the name, a "base" option, and delete. Delete asks where its colours should go.
     - **Dragging chips** reorders them, and so the filament slots.
-    - The number of colours in use sits next to the chips.
-  - **"Colour count":** the user's "Output colours" count (from 1 to the number of detected colours), editable here. Changing it re-runs the automatic mapping.
+    - An "n / 16" counter sits next to the chips; for an SVG, just the number of colours.
+  - **"Colour count":** the user's "Output colours" count (1–16), editable here. Changing it re-runs the automatic mapping.
     - Detected colours are grouped by the similarity map, so similar tones sit together.
     - The editor previews which two groups would merge next if the count dropped by one. When the count is above the number of colours that aren't edge tones, dropping it changes nothing, so there is no preview.
   - **"Mapping":** a two-column grid with one cell per detected colour, sorted by coverage. Each cell shows the detected colour as a **circle → the output chip** it maps to.
-    - Clicking the target chip opens a picker of the output colours, plus "+ New colour".
+    - Clicking the target chip opens a picker of the output colours, plus "+ New colour" (disabled at 16 for an image).
     - **"Reset mapping"** sits in the section header.
     - Below the grid, an **eyedropper "Pin a missed colour"** action handles details the detection merged away (Pipeline step 2).
   - **Paint mode (brush on):**
@@ -279,6 +282,7 @@ Its layout follows MakerWorld's lightbox-maker "Edit Color Details" dialog: a la
 - **Warnings shown inline:**
   - an output colour has nothing mapped or painted to it
   - a mapping or paint stroke would create a feature thinner than the threshold (only when the thin-feature fix is on)
+  - the 16-colour limit has been reached (images only)
 
 **Primary sliders:** both are **Z-axis** heights. The piece is printed lying flat on the bed, so in STEP each height is the **length of the extrusions**. These are the only two Z values the user controls: every colour shares the same layer height.
 
@@ -308,7 +312,7 @@ Its layout follows MakerWorld's lightbox-maker "Edit Color Details" dialog: a la
 | Control | Default | Range |
 |---|---|---|
 | Detected colours (max) | 24 | 2–32 |
-| Output colours (the user's count for the automatic mapping; also set in the colour-mapping editor) | 8 | 1 to the number of detected colours |
+| Output colours (the user's count for the automatic mapping; also set in the colour-mapping editor; images only) | 8 | 1–16 |
 | Speckle area | 16 px | 0–500 px |
 | Trace upscale | 2× | 1–4× |
 | Smoothing tolerance | 0.5 px | 0.1–2 px |

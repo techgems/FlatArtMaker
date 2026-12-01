@@ -3,8 +3,8 @@
 use crate::auto::Auto;
 use crate::rematch;
 use flatart_domain::{
-    ColourName, DetectedPalette, DropReason, DroppedEdit, EditLog, EditOp, MAX_OUTPUT_COLOURS,
-    OutputColourId, Paint, Rgb,
+    ColourName, DetectedPalette, DropReason, DroppedEdit, EditLog, EditOp, OutputColourId, Paint,
+    Rgb,
 };
 
 /// One output colour while replaying. Unnamed colours get an automatic
@@ -102,9 +102,6 @@ impl Replayed {
                 self.paints.push(*paint);
             }
             EditOp::AddOutput { id, display } => {
-                if self.outputs.len() >= MAX_OUTPUT_COLOURS {
-                    return Err(DropReason::TooManyOutputColours);
-                }
                 if *id < OutputColourId::FIRST_ADDED || self.has(*id) {
                     return Err(DropReason::OutputIdUnavailable);
                 }
@@ -140,7 +137,7 @@ impl Replayed {
             EditOp::Reorder { order } => self.reorder(order)?,
             // Detection already used the pin as a fixed centre.
             EditOp::PinDetected { .. } => {}
-            EditOp::ResetMapping { clear_paint } => self.reset(cx.auto, *clear_paint)?,
+            EditOp::ResetMapping { clear_paint } => self.reset(cx.auto, *clear_paint),
         }
         Ok(())
     }
@@ -187,21 +184,17 @@ impl Replayed {
 
     /// Back to the automatic mapping. Automatic colours that were deleted
     /// come back at the end; everything else about the colours is kept.
-    fn reset(&mut self, auto: &Auto, clear_paint: bool) -> Applied {
+    fn reset(&mut self, auto: &Auto, clear_paint: bool) {
         let missing: Vec<Output> = auto
             .outputs
             .iter()
             .filter(|a| !self.has(a.id))
             .map(auto_output)
             .collect();
-        if self.outputs.len() + missing.len() > MAX_OUTPUT_COLOURS {
-            return Err(DropReason::TooManyOutputColours);
-        }
         self.outputs.extend(missing);
         self.targets.clone_from(&auto.targets);
         if clear_paint {
             self.paints.clear();
         }
-        Ok(())
     }
 }

@@ -1,7 +1,7 @@
 import type { EditLog, EditOp, Oklab, OutputColourId } from '../../engine';
 
-/** IDs below this are the automatic colours (SPEC "Stable IDs"). */
-export const FIRST_ADDED_ID = 16;
+/** IDs below this are the automatic colours (SPEC "Stable IDs"); as Rust's `OutputColourId::FIRST_ADDED`. */
+export const FIRST_ADDED_ID = 0x8000;
 
 export const EMPTY_LOG: EditLog = { ops: [], position: 0 };
 

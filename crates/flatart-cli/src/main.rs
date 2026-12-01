@@ -41,9 +41,10 @@ struct Args {
     /// Also write the model as a STEP file here, for CAD.
     #[arg(long)]
     step: Option<PathBuf>,
-    /// How many output colours (filaments) to start with, 1–16.
+    /// How many output colours (filaments) to start with, 1–16. Images only:
+    /// every colour of an SVG is its own output colour.
     #[arg(long = "output-colors")]
-    output_colours: Option<u8>,
+    output_colours: Option<u16>,
     /// Base height B in mm. 0 means no base.
     #[arg(long, default_value_t = 3.4)]
     base: f64,

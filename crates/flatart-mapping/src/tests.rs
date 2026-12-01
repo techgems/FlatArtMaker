@@ -6,7 +6,7 @@
 use crate::MergeMapper;
 use flatart_domain::{
     ColourName, DetectedColour, DetectedPalette, Detection, DropReason, EditLog, EditOp, Label,
-    MAX_OUTPUT_COLOURS, MappedColours, Oklab, OutputColourId, Paint, PxPoint, Rgb,
+    MappedColours, Oklab, OutputColourId, Paint, PxPoint, Rgb,
 };
 use flatart_ports::ColourMapper;
 use flatart_ports::testkit::{colour_mapper, fixtures};
@@ -300,7 +300,7 @@ fn reset_mapping_restores_the_automatic_mapping() {
 }
 
 #[test]
-fn reset_is_dropped_when_restoring_would_pass_the_limit() {
+fn reset_brings_back_deleted_colours_past_sixteen() {
     let mut ops = vec![EditOp::DeleteOutput {
         id: WHITE,
         reassign_to: BLACK,
@@ -308,23 +308,26 @@ fn reset_is_dropped_when_restoring_would_pass_the_limit() {
     ops.extend((0..14).map(|i| add(OutputColourId(ADDED.0 + i), BLUE)));
     ops.push(EditOp::ResetMapping { clear_paint: false });
     let m = map(ops);
-    assert_eq!(m.palette.colours().len(), MAX_OUTPUT_COLOURS);
-    assert_eq!(report(&m), [(15, DropReason::TooManyOutputColours)]);
+    let automatic = map(Vec::new()).palette.colours().len();
+    assert_eq!(m.palette.colours().len(), automatic + 14);
+    assert!(m.palette.get(WHITE).is_some(), "the deleted colour is back");
+    assert!(m.dropped_edits.is_empty());
 }
 
 #[test]
-fn sixteen_colours_at_most() {
-    let ops = (0..16).map(|i| add(OutputColourId(ADDED.0 + i), BLUE));
+fn there_is_no_colour_limit() {
+    let ops = (0..20).map(|i| add(OutputColourId(ADDED.0 + i), BLUE));
     let m = map(ops);
-    assert_eq!(m.palette.colours().len(), MAX_OUTPUT_COLOURS);
-    assert_eq!(m.dropped_edits.len(), 3);
+    let automatic = map(Vec::new()).palette.colours().len();
+    assert_eq!(m.palette.colours().len(), automatic + 20);
+    assert!(m.dropped_edits.is_empty());
     let names: std::collections::HashSet<String> = m
         .palette
         .colours()
         .iter()
         .map(|c| c.name.as_str().to_ascii_lowercase())
         .collect();
-    assert_eq!(names.len(), MAX_OUTPUT_COLOURS, "names are unique");
+    assert_eq!(names.len(), m.palette.colours().len(), "names are unique");
     assert_eq!(name(&m, OutputColourId(ADDED.0 + 1)), "Blue2");
 }
 

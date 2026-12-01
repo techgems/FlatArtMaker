@@ -2,6 +2,7 @@
 //! shared-border map into watertight parts (Pipeline step 8).
 //!
 //! - `flatten`: each border into one polyline in mm, once.
+//! - `crossings`: which flattened stretches cross or nearly touch.
 //! - `regions`: the areas to fill, as rings of those points: each face,
 //!   plus the outside areas the art encloses (for filling the base).
 //! - `triangulate`: fills each region through the injected `Triangulator`.
@@ -11,6 +12,7 @@
 //! No geometry library is used here: triangulation goes only through the port.
 
 mod builder;
+mod crossings;
 mod flatten;
 mod regions;
 mod solid;

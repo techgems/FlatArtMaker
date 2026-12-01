@@ -39,9 +39,18 @@ fn span(c: &CubicBezier) -> f64 {
     d(c.from, c.ctrl1) + d(c.ctrl1, c.ctrl2) + d(c.ctrl2, c.to)
 }
 
+/// `p` moved by `to - from`.
+fn shifted(p: PxPoint, from: PxPoint, to: PxPoint) -> PxPoint {
+    PxPoint::new(p.x.0 + to.x.0 - from.x.0, p.y.0 + to.y.0 - from.y.0)
+}
+
 /// Folds curves shorter than `min` into a neighbour, which takes over the
-/// gap, so a border never has a curve a mesh would see as a point. The
-/// border's ends don't move; a border shorter than `min` keeps one curve.
+/// gap, so a border never has a curve a mesh would see as a point. Where
+/// shapes share an edge, the sweep cuts it into such specks, and one can
+/// run backwards: a spike of no width, which no mesh can fill. A moved end
+/// takes its control point along, so the curve leaves in the same
+/// direction. The border's ends don't move; a border shorter than `min`
+/// keeps one curve.
 fn without_specks(curves: Vec<CubicBezier>, min: f64) -> Vec<CubicBezier> {
     let Some(end) = curves.last().map(|c| c.to) else {
         return curves;
@@ -51,6 +60,7 @@ fn without_specks(curves: Vec<CubicBezier>, min: f64) -> Vec<CubicBezier> {
     let mut carry: Option<PxPoint> = None;
     for mut c in curves {
         if let Some(from) = carry.take() {
+            c.ctrl1 = shifted(c.ctrl1, c.from, from);
             c.from = from;
         }
         if span(&c) < min {
@@ -62,7 +72,10 @@ fn without_specks(curves: Vec<CubicBezier>, min: f64) -> Vec<CubicBezier> {
     if let Some(from) = carry {
         // The last curves were specks: the previous curve reaches the end.
         match out.last_mut() {
-            Some(last) => last.to = end,
+            Some(last) => {
+                last.ctrl2 = shifted(last.ctrl2, last.to, end);
+                last.to = end;
+            }
             None => out.push(CubicBezier::line(from, end)),
         }
     }

@@ -37,7 +37,9 @@
 <section class="in-use" aria-labelledby="in-use-heading">
   <header>
     <h3 id="in-use-heading">Colours in use</h3>
-    <span class={['counter', editor.atLimit && 'full']}>{colours.length} / {MAX_COLOURS}</span>
+    <span class={['counter', editor.atLimit && 'full']}
+      >{colours.length}{editor.limited ? ` / ${MAX_COLOURS}` : ''}</span
+    >
     <span class="anchor">
       <button
         type="button"

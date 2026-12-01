@@ -7,6 +7,7 @@ import type {
   Rgb,
   Settings,
 } from '../engine';
+import type { SessionSource } from '../session';
 import type { Cell } from './canvas-view.svelte';
 import { toOklab } from './utils/colour';
 import {
@@ -21,12 +22,14 @@ import {
 } from './utils/edit-log';
 import { applyLocally } from './utils/optimistic';
 
-/** The most output colours there can be (SPEC "Colour count"). */
+/** The most output colours an image can have (SPEC "Colour count"). An SVG has no limit. */
 export const MAX_COLOURS = 16;
 
 /** What the editor reads from and commits to: the session. */
 export interface EditorSource {
   readonly client: EngineClient;
+  /** What the project starts from: an SVG's colours have no limit and no count. */
+  readonly source: SessionSource;
   readonly settings: Settings | null;
   readonly edits: EditLog;
   /** The latest colour mapping, without tracing. */
@@ -119,8 +122,13 @@ export class ColourEditor {
     return this.preview?.mapped.palette ?? null;
   }
 
+  /** Whether the 16-colour limit applies: only to an image. */
+  get limited(): boolean {
+    return this.#source.source === 'image';
+  }
+
   get atLimit(): boolean {
-    return (this.palette?.colours.length ?? 0) >= MAX_COLOURS;
+    return this.limited && (this.palette?.colours.length ?? 0) >= MAX_COLOURS;
   }
 
   /** B = 0: there is no base colour to set. */

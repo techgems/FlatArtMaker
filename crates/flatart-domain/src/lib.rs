@@ -31,8 +31,8 @@ pub use geometry::{CubicBezier, MmPoint, MmPoint3, PolygonWithHoles, PxPoint};
 pub use image::{Label, LabelMap, RgbaImage};
 pub use models::{ExportOptions, Mesh, MeshModel, MeshPart, PackageFile, PartKind, VectorModel};
 pub use palette::{
-    BASE_NAME, ColourMapping, ColourName, DetectedColour, DetectedPalette, MAX_OUTPUT_COLOURS,
-    OutputColour, OutputColourId, OutputPalette, Slot,
+    BASE_NAME, ColourMapping, ColourName, DetectedColour, DetectedPalette, OutputColour,
+    OutputColourId, OutputPalette, Slot,
 };
 pub use settings::Settings;
 pub use similarity::{GroupId, Merge, SimilarityTree};

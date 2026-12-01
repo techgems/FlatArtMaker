@@ -59,7 +59,6 @@ describe('Session', () => {
     expect(loadSvg).toHaveBeenCalledOnce();
     expect(decoder).not.toHaveBeenCalled();
     expect(session.source).toBe('svg');
-    expect(session.settings?.advanced.outputColours).toBe(2);
     expect(session.previews?.mapped.palette.colours).toHaveLength(2);
 
     session.close();

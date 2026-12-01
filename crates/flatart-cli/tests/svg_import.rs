@@ -12,6 +12,7 @@
 use flatart_cli::{Job, Pipeline, read_png};
 use flatart_domain::settings::FlattenSettings;
 use flatart_domain::{Error, ExportOptions, MeshModel, PartKind, Rgb};
+use flatart_ports::SAME_COLOUR_MAX;
 use flatart_ports::testkit::border_map::face_area;
 use flatart_ports::testkit::mesh::{assert_model_watertight, signed_volume};
 use flatart_ports::testkit::shape_flattener;
@@ -328,4 +329,153 @@ fn content_that_cant_be_printed_is_refused() {
             result.err()
         );
     }
+}
+
+/// Each mesh part's colour and slot, in palette order, and that the slots
+/// run 1, 2, 3, … over the colour parts.
+fn colour_slots(model: &MeshModel) -> Vec<u16> {
+    model
+        .parts
+        .iter()
+        .filter(|p| p.kind == PartKind::Colour)
+        .map(|p| model.slot(p).unwrap().get())
+        .collect()
+}
+
+/// Two traced SVGs, imperfect on purpose (task 25): each real colour is many
+/// fills a few units apart, and Charmander has a lens of no area pinched off
+/// a wide face. Both build, with one output colour per real colour.
+#[test]
+fn traced_svgs_give_one_colour_per_real_colour() {
+    for (name, colours) in [("charmander", 14), ("gyarados", 9)] {
+        let path = format!("{FIXTURES}/{name}/{name}.svg");
+        let mut pipeline = Job::svg(std::fs::read(&path).expect(&path))
+            .pipeline()
+            .unwrap();
+        let art = pipeline.vector_art().unwrap().clone();
+        shape_flattener::check(&art, &FlattenSettings::SVG, name);
+        let detected = pipeline.detection().unwrap().palette.clone();
+        assert_eq!(
+            detected.colours().len(),
+            colours,
+            "{name}: detected colours"
+        );
+        for (i, a) in detected.colours().iter().enumerate() {
+            for b in &detected.colours()[i + 1..] {
+                let d = a.colour.delta_e(b.colour).0;
+                assert!(d > SAME_COLOUR_MAX, "{name}: two colours only {d} ΔE apart");
+            }
+        }
+        let black = detected
+            .colours()
+            .iter()
+            .filter(|c| c.colour.l() == 0.0)
+            .count();
+        assert_eq!(black, 1, "{name}: every near black is one black");
+        assert_eq!(
+            pipeline.mapped().unwrap().palette.colours().len(),
+            colours,
+            "{name}: detected colours are the output colours"
+        );
+        let model = pipeline.mesh().unwrap().clone();
+        assert_model_watertight(&model);
+        assert_eq!(
+            colour_slots(&model),
+            (1..=colours as u16).collect::<Vec<_>>()
+        );
+        let (summary, files) = summarise(name, &mut pipeline);
+        let (_, step) = files.iter().find(|(e, _)| e == "step").unwrap();
+        check_step(&mut pipeline, name, step);
+        check_golden(name, "defaults", &summary, &files);
+    }
+}
+
+/// Magikarp's outline and fill share a curve, drawn in opposite directions.
+/// Cutting it left specks of curve, one running backwards: a spike of no
+/// width, which the mesh couldn't fill.
+#[test]
+fn shared_edges_leave_no_spikes() {
+    let path = format!("{FIXTURES}/magikarp/magikarp.svg");
+    let mut pipeline = Job::svg(std::fs::read(&path).expect(&path))
+        .pipeline()
+        .unwrap();
+    let art = pipeline.vector_art().unwrap().clone();
+    shape_flattener::check(&art, &FlattenSettings::SVG, "magikarp");
+    assert_model_watertight(pipeline.mesh().unwrap());
+}
+
+/// An SVG has no colour limit, and its colour count setting is ignored.
+#[test]
+fn an_svg_can_have_more_than_16_colours() {
+    // 20 squares in a row, each a clearly different colour.
+    let body: String = (0..20)
+        .map(|i| {
+            let (r, g, b) = match i % 4 {
+                0 => (255 - 12 * i, 20 * (i / 4), 0),
+                1 => (0, 255 - 12 * i, 20 * (i / 4)),
+                2 => (20 * (i / 4), 0, 255 - 12 * i),
+                _ => (12 * i, 12 * i, 12 * i),
+            };
+            format!(
+                r#"<rect x="{}" y="0" width="5" height="5" fill="rgb({r},{g},{b})"/>"#,
+                5 * i
+            )
+        })
+        .collect();
+    let job = Job {
+        output_colours: Some(2),
+        ..svg(&body)
+    };
+    let mut pipeline = job.pipeline().unwrap();
+    assert_eq!(pipeline.vector_art().unwrap().fills.len(), 20);
+    assert_eq!(pipeline.mapped().unwrap().palette.colours().len(), 20);
+    let model = pipeline.mesh().unwrap().clone();
+    assert_model_watertight(&model);
+    assert_eq!(colour_slots(&model), (1..=20).collect::<Vec<_>>());
+    let options = options("twenty", &mut pipeline);
+    for id in ["3mf-prusa", "3mf-bambu", "svg"] {
+        pipeline.export(id, &options).unwrap();
+    }
+    let step = pipeline.export("step", &options).unwrap();
+    check_step(&mut pipeline, "twenty", &step);
+}
+
+/// Fills that look the same are one colour wherever they are; close but
+/// different colours stay apart.
+#[test]
+fn separate_areas_of_one_colour_are_one_colour() {
+    let job = svg(r##"
+        <rect x="0" y="0" width="20" height="20" fill="#3a86be"/>
+        <rect x="40" y="0" width="20" height="20" fill="#ff0000"/>
+        <rect x="80" y="0" width="20" height="20" fill="#3b87bf"/>
+        <rect x="0" y="40" width="20" height="20" fill="#000000"/>
+        <rect x="40" y="40" width="20" height="20" fill="#070402"/>
+        <rect x="0" y="80" width="20" height="20" fill="#616c3b"/>
+        <rect x="40" y="80" width="20" height="20" fill="#496f4f"/>
+    "##);
+    let mut pipeline = job.pipeline().unwrap();
+    assert_eq!(pipeline.vector_art().unwrap().fills.len(), 7);
+    // Blue, red, black, olive and green.
+    let palette = pipeline.mapped().unwrap().palette.clone();
+    assert_eq!(palette.colours().len(), 5, "{palette:?}");
+    let model = pipeline.mesh().unwrap().clone();
+    assert_model_watertight(&model);
+    let colour_parts = model
+        .parts
+        .iter()
+        .filter(|p| p.kind == PartKind::Colour)
+        .count();
+    assert_eq!(colour_parts, 5, "one part per colour");
+    let map = pipeline.border_map().unwrap().clone();
+    let mut faces: Vec<usize> = palette
+        .colours()
+        .iter()
+        .map(|c| map.faces.iter().filter(|f| f.colour == c.id).count())
+        .collect();
+    faces.sort_unstable();
+    assert_eq!(
+        faces,
+        [1, 1, 1, 2, 2],
+        "the two blues and the two blacks are one colour each"
+    );
 }

@@ -51,8 +51,9 @@ pub enum Source {
 #[derive(Debug, Clone)]
 pub struct Job {
     pub source: Source,
-    /// `None`: 8 for an image, every visible fill (up to 16) for an SVG.
-    pub output_colours: Option<u8>,
+    /// `None`: 8. Images only: every detected colour of an SVG is an output
+    /// colour.
+    pub output_colours: Option<u16>,
     /// B in mm; 0 means no base.
     pub base: f64,
     /// C in mm.
@@ -88,13 +89,11 @@ impl Job {
         }
     }
 
-    fn settings(&self, scale: PrintScale, fills: usize) -> Result<Settings> {
+    fn settings(&self, scale: PrintScale) -> Result<Settings> {
         let mut settings = Settings::with_defaults(scale);
-        let count = self.output_colours.unwrap_or(match self.source {
-            Source::Image(_) => 8,
-            Source::Svg(_) => fills.clamp(1, 16) as u8,
-        });
-        settings.advanced.output_colours = OutputColourTarget::new(count)?;
+        if let Some(count) = self.output_colours {
+            settings.advanced.output_colours = OutputColourTarget::new(count)?;
+        }
         settings.base_height = LayerHeight::optional(Mm(self.base))?;
         settings.colour_height = LayerHeight::new(Mm(self.layer))?;
         settings.min_feature = match self.thin_fix {
@@ -119,14 +118,10 @@ impl Job {
             Source::Svg(svg) => pipeline.set_svg(svg.clone()),
         }
         pipeline.set_edits(self.edits.clone());
-        pipeline.set_settings(self.settings(PrintScale::new(MmPerPx(1.0))?, 0)?);
+        pipeline.set_settings(self.settings(PrintScale::new(MmPerPx(1.0))?)?);
         let width = pipeline.bounds()?.width;
-        let fills = match self.source {
-            Source::Image(_) => 0,
-            Source::Svg(_) => pipeline.vector_art()?.fills.len(),
-        };
         let scale = PrintScale::new(MmPerPx(self.size_x / f64::from(width)))?;
-        pipeline.set_settings(self.settings(scale, fills)?);
+        pipeline.set_settings(self.settings(scale)?);
         Ok(pipeline)
     }
 }

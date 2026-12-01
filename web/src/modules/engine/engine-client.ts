@@ -27,8 +27,9 @@ export interface EngineClient {
   loadImage(pixels: RgbaPixels): Promise<LoadedImageInfo>;
   /**
    * Starts over on an SVG file's bytes (SPEC "SVG import"): no edits, and
-   * the defaults sized to 100 mm, with one output colour per visible fill
-   * (up to 16). Rejects an SVG that can't be printed, saying why. `svg` may
+   * the defaults sized to 100 mm. Each detected colour (fills that look
+   * the same count once) is its own output colour, with no limit, whatever
+   * the colour count setting says. Rejects an SVG that can't be printed, saying why. `svg` may
    * be transferred to the engine.
    */
   loadSvg(svg: Uint8Array): Promise<LoadedImageInfo>;

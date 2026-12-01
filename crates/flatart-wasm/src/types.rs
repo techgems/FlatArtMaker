@@ -58,7 +58,7 @@ pub struct MeshPartInfo {
     pub display: Rgb,
     /// The filament slot (and extruder). `undefined` only if the part's
     /// colour isn't in the palette.
-    pub slot: Option<u8>,
+    pub slot: Option<u16>,
 }
 
 /// Which slicer a 3MF is for.

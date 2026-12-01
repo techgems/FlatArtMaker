@@ -1,0 +1,19 @@
+3mf-prusa     844652 bytes  fnv1a ded96f4d08669130
+3mf-bambu     835556 bytes  fnv1a 1d894c99132c3367
+svg           107027 bytes  fnv1a aa3b4a78be9e9006
+step         2647291 bytes  fnv1a 035b2d0397173eef
+base   Base           slot  1    28392 triangles     26687.432 mm³
+colour Black          slot  1    28664 triangles      3094.958 mm³
+colour Coral          slot  2     2456 triangles      1824.675 mm³
+colour SkyBlue        slot  3     3256 triangles       759.747 mm³
+colour Salmon         slot  4     4404 triangles       713.413 mm³
+colour Tan            slot  5     3572 triangles       348.379 mm³
+colour Gold           slot  6     1036 triangles       282.371 mm³
+colour Olive          slot  7     3900 triangles       277.686 mm³
+colour Cream          slot  8     3348 triangles       248.704 mm³
+colour Teal           slot  9     2336 triangles       156.553 mm³
+colour DarkRed        slot 10      804 triangles        49.573 mm³
+colour Pink           slot 11      408 triangles        35.351 mm³
+colour Olive2         slot 12      764 triangles        34.661 mm³
+colour LightGrey      slot 13      360 triangles        16.077 mm³
+colour Orange         slot 14       96 triangles         7.097 mm³

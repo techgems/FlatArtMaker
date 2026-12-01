@@ -70,7 +70,6 @@ export function engineClientContract(
 
     it('loads an SVG: one colour per fill, at 1024 px across, sized to 100 mm', async () => {
       const { bounds, settings } = await client.loadSvg(sampleSvg());
-      expect(settings.advanced.outputColours).toBe(2);
       expect([bounds.width, bounds.height]).toEqual([853, 427]);
       expect(settings.scale * Math.max(bounds.width, bounds.height)).toBeCloseTo(100, 9);
       const { mapped } = await client.previews();

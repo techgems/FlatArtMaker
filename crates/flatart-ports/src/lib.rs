@@ -36,4 +36,4 @@ pub use shape_flattener::ShapeFlattener;
 pub use shape_reader::ShapeReader;
 pub use slicer_dialect::{MODEL_PATH, SlicerDialect};
 pub use triangulator::Triangulator;
-pub use vector_stages::VectorStages;
+pub use vector_stages::{SAME_COLOUR_MAX, VectorStages};

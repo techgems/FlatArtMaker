@@ -1,20 +1,32 @@
 use flatart_domain::{BorderMap, ColourMapping, Detection, Paint, Result, VectorArt};
 
+/// Fills at most this far apart (ΔE), directly or through a chain of
+/// fills, are one detected colour (SPEC "SVG import", step 3).
+pub const SAME_COLOUR_MAX: f64 = 2.5;
+
 /// The vector stages of SVG import (SPEC "SVG import", steps 3 and 5).
 ///
 /// # Contract
 /// Every method is deterministic.
 ///
+/// - **Near black:** a fill whose red, green and blue are all at most
+///   [`NEAR_BLACK_MAX`](crate::NEAR_BLACK_MAX) counts as exactly black
+///   (OKLab 0, 0, 0), as in colour detection for images.
+/// - **Groups:** fills whose colours (after the near-black rule) are within
+///   [`SAME_COLOUR_MAX`] ΔE of each other, directly or through a chain of
+///   fills, form one group, whether or not their faces touch. Groups are
+///   numbered in the order of their first fill.
 /// - **`rasterize`:**
 ///   - The detected label map has one cell per source pixel: the art's
 ///     width and height rounded up, upscale 1. A cell whose centre lies in a
-///     face takes the face's fill as its label; every other cell is
-///     outside.
-///   - The palette has one detected colour per fill, in fill order: the
-///     fill in OKLab, with its cell count (at least 1, so even a fill too
-///     small to cover a cell centre keeps a weight).
+///     face takes the group of the face's fill as its label; every other
+///     cell is outside.
+///   - The palette has one detected colour per group, in group order: the
+///     mean of its fills in OKLab, weighted by their faces' area, with its
+///     cell count (at least 1, so even a group too small to cover a cell
+///     centre keeps a weight).
 /// - **`recolour`:**
-///   - Each face takes its fill's target in `mapping`.
+///   - Each face takes the target of its fill's group in `mapping`.
 ///   - Then, in order, each paint recolours the face under its point and
 ///     every face joined to it, through borders, by faces of that same
 ///     colour. A paint whose point is on no face does nothing.

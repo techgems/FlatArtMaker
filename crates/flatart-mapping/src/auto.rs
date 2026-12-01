@@ -230,7 +230,7 @@ mod tests {
         auto.targets.iter().map(|t| t.0).collect()
     }
 
-    fn auto(p: &DetectedPalette, target: u8) -> Auto {
+    fn auto(p: &DetectedPalette, target: u16) -> Auto {
         auto_map(p, &Layout::default(), &mapping_settings(target)).unwrap()
     }
 
@@ -292,7 +292,7 @@ mod tests {
         }
     }
 
-    fn auto_in(p: &DetectedPalette, l: &Layout, target: u8) -> Auto {
+    fn auto_in(p: &DetectedPalette, l: &Layout, target: u16) -> Auto {
         auto_map(p, l, &mapping_settings(target)).unwrap()
     }
 

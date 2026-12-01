@@ -24,10 +24,11 @@ describe('edit log', () => {
     expect(canUndo(EMPTY_LOG)).toBe(false);
   });
 
-  it('gives added colours IDs from 16, past every one ever added', () => {
-    expect(nextOutputId(EMPTY_LOG)).toBe(16);
-    const added = push(EMPTY_LOG, { op: 'addOutput', id: 20, display: { r: 0, g: 0, b: 0 } });
-    expect(nextOutputId(undo(added))).toBe(21);
+  it('gives added colours IDs from 0x8000, past every one ever added', () => {
+    expect(nextOutputId(EMPTY_LOG)).toBe(0x8000);
+    const id = 0x8000 + 4;
+    const added = push(EMPTY_LOG, { op: 'addOutput', id, display: { r: 0, g: 0, b: 0 } });
+    expect(nextOutputId(undo(added))).toBe(id + 1);
   });
 
   it('lists only active pins', () => {
