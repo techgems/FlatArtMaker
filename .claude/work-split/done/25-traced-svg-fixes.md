@@ -1,6 +1,8 @@
 # 25: Bug fixes for traced SVGs
 
-**Depends on:** 22 · **Spec:** [`specs/flat-art.md`](../../specs/flat-art.md): Scope (Colour count), Pipeline step 3 (map colours, stable IDs), Pipeline step 8 (mesh), SVG import (Pipeline 3–4), UI (colour-mapping editor, Advanced)
+**Completed:** 2026-11-30 · commit 740d578
+
+**Depends on:** 22 · **Spec:** [`specs/flat-art.md`](../../../specs/flat-art.md): Scope (Colour count), Pipeline step 3 (map colours, stable IDs), Pipeline step 8 (mesh), SVG import (Pipeline 3–4), UI (colour-mapping editor, Advanced)
 
 ## Goal
 Two SVGs that the user exported from Affinity, after auto-tracing, don't give a usable preview or 3MF:
@@ -17,7 +19,7 @@ The files are in `C:\Users\Carlos\Desktop\Card Shows and Merch\Pokelids\Vectors\
 Reproduced with the CLI: `flatart --slicer prusa <file>.svg out.3mf --svg out.svg`.
 
 ### 1. Charmander: the mesh stage fails
-- The CLI stops with `invalid input: a ring needs at least 3 points, got 2`. The error is raised in [`flatart-tri-itriangle/src/triangulator.rs`](../../crates/flatart-tri-itriangle/src/triangulator.rs), so the web app gets no 3D preview and no 3MF either.
+- The CLI stops with `invalid input: a ring needs at least 3 points, got 2`. The error is raised in [`flatart-tri-itriangle/src/triangulator.rs`](../../../crates/flatart-tri-itriangle/src/triangulator.rs), so the web app gets no 3D preview and no 3MF either.
 - The earlier stages pass. `cargo run --release -p flatart-cli --example svg_check -- <file>` reports flatten with 67 fills, 101 faces, 104 borders and 2 junctions, then recolour with 95 faces and 98 borders.
 - **Likely cause, to be confirmed:** a thin, lens-shaped face bounded by two curves between the same two points.
   - Flattening its curves at the mesh's curve tolerance (0.02 mm, `AdvancedSettings::curve_tolerance`) can reduce each curve to its chord, which leaves a ring of 2 points.
@@ -55,7 +57,7 @@ Charmander's green face had a lobe of no area pinched off at two junctions 0.001
 - **One colour, wherever it appears:** separate areas of the same colour are one output colour, one filament slot and one part.
 - **Stable IDs:** automatic and added output colours use separate ID ranges, whatever the count. Projects saved under the old scheme (automatic 0–15, added from 16) still open with the same colours.
 
-## Done (uncommitted at the time of writing)
+## Done
 - **Finding 1:** the flattener's sliver rule also measures each part of a face pinched off at a vertex (`flatart-flatten-linesweeper/src/graph.rs`). The `ShapeFlattener` contract and testkit check it too; the check fails on the old flattener.
 - **Grouping:** `flatart-vector/src/groups.rs`; rasterize and recolour use it. The `VectorStages` contract says so, with `SAME_COLOUR_MAX` (2.5) in `flatart-ports`.
 - **Detected = output for SVGs:** the pipeline sets an SVG's mapping target to its detected colour count; the wiring crates no longer set a count for SVGs.

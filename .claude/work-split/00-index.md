@@ -33,7 +33,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 22 | [SVG import](done/22-svg-import.md) | 16, 17, 18 | Later (v2) | 2026-11-18 · 1831559 |
 | - [ ] 23 | [SEO and discoverability](23-seo-and-discoverability.md) | 20 | 5 | – |
 | - [ ] 24 | [Preview tabs for SVG projects](24-svg-preview-tabs.md) | 22 | Later (v2) | – |
-| - [ ] 25 | [Bug fixes for traced SVGs](25-traced-svg-fixes.md) | 22 | Later (v2) | – |
+| - [x] 25 | [Bug fixes for traced SVGs](done/25-traced-svg-fixes.md) | 22 | Later (v2) | 2026-11-30 · 740d578 |
 
 ## Tasks that can run in parallel
 
