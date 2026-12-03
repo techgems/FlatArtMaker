@@ -2,7 +2,7 @@
 
 **Completed:** 2026-11-11 · commit c0a55ad
 
-**Depends on:** 08 · **Spec:** Pipeline step 9 (SVG) · **Crate:** `flatart-svg`
+**Depends on:** 08 · **Spec:** Pipeline step 9 (SVG) · **Crate:** `step-studio-svg`
 
 ## Goal
 Implement `Exporter<VectorModel>` for SVG.

@@ -2,7 +2,7 @@
 
 **Completed:** 2026-11-11 · commit c0a55ad
 
-**Depends on:** 02, 10 · **Spec:** Pipeline step 9 (3MF) · **Crate:** `flatart-3mf`
+**Depends on:** 02, 10 · **Spec:** Pipeline step 9 (3MF) · **Crate:** `step-studio-3mf`
 
 ## Goal
 Implement `Exporter<MeshModel>` for 3MF, plus the `prusa` and `bambu` `SlicerDialect` adapters, following [spikes/3mf/FINDINGS.md](../../spikes/3mf/FINDINGS.md).

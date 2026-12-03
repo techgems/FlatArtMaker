@@ -1,0 +1,17 @@
+[package]
+name = "step-studio-ports"
+description = "Interfaces (traits) between the pipeline and its swappable adapters."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# The conformance suites. Adapters enable it in their dev-dependencies.
+testkit = []
+
+[dependencies]
+step-studio-domain.workspace = true
+
+[lints]
+workspace = true

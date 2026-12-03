@@ -1,4 +1,4 @@
-import type { Engine } from '../../generated/flatart-wasm/flatart_wasm';
+import type { Engine } from '../../generated/step-studio-wasm/step_studio_wasm';
 import type { EngineClient } from './engine-client';
 import type {
   ColourPreview,

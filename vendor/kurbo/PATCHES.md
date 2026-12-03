@@ -3,7 +3,7 @@
 This is the crates.io release of kurbo 0.13.1 (upstream commit
 `838b69ef35f3381cefc007d86aa8364f5a6dc673`). The workspace uses it in place
 of the registry crate through `[patch.crates-io]` in the root `Cargo.toml`.
-Only `flatart-fit-kurbo` depends on kurbo.
+Only `step-studio-fit-kurbo` depends on kurbo.
 
 Drop this copy, and the `[patch]` entry, once a kurbo release fixes the bug.
 
@@ -20,7 +20,7 @@ Drop this copy, and the `[patch]` entry, once a kurbo release fixes the bug.
    2e13, that is 5e-23, finer than f64 can resolve in `0..1`.
 4. The root finder's loop could never end.
 
-The regression tests are in `crates/flatart-fit-kurbo/src/tests.rs`
+The regression tests are in `crates/step-studio-fit-kurbo/src/tests.rs`
 (`kurbo_fit_finishes_on_a_long_candidate` and the others next to it).
 
 ## Changes

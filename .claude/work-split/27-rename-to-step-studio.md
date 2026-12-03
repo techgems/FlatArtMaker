@@ -22,9 +22,16 @@ These are outward-facing or break saved data. List them with a recommendation; c
 - the `.flatart` project-file extension in the spec's v2 idea
 - the repository and folder name
 
+## Decisions (the user, 2026-12-03)
+- **StepStudio is the outward-facing name.** The page title and header say StepStudio, and a STEP file's originating system is `StepStudio` (was `FlatArtMaker`). That header line is the one deliberate change to the CLI's output; the 3MF and SVG are unchanged, and the parts keep their names.
+- **The CLI binary is `stepstudio`.**
+- **Kept:** the `flatart:` `localStorage` prefix and the `flatart` IndexedDB, so saved projects open without a migration; the Pages project `flatartmaker` and its URL, for now.
+- **The repository and folder:** the user renames them later.
+- **The `.flatart` extension:** nothing to do. The spec had already dropped it (commit `5e54016`).
+
 ## Acceptance
 - `./ci.ps1` passes.
 - `cargo metadata` lists no package named `flatart-*`.
 - No spec names a `flatart-*` crate, and the master spec's **IMPORTANT** section is gone.
-- The CLI's golden outputs are byte-identical to before the rename.
+- The CLI's golden outputs are byte-identical to before the rename (apart from the STEP originating system, per **Decisions**).
 - In the built-in browser, a project saved before the rename still opens.

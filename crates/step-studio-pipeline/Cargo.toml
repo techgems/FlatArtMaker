@@ -1,0 +1,17 @@
+[package]
+name = "step-studio-pipeline"
+description = "Runs the stages through port traits and caches each result. Knows no concrete adapter."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+step-studio-domain.workspace = true
+step-studio-ports.workspace = true
+
+[dev-dependencies]
+step-studio-ports = { workspace = true, features = ["testkit"] }
+
+[lints]
+workspace = true

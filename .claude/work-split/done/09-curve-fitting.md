@@ -2,7 +2,7 @@
 
 **Completed:** 2026-11-10 · commit a5a3c65
 
-**Depends on:** 04 · **Spec:** Pipeline step 7 · **Crate:** `flatart-fit-kurbo`
+**Depends on:** 04 · **Spec:** Pipeline step 7 · **Crate:** `step-studio-fit-kurbo`
 
 ## Goal
 Implement `CurveFitter`: fit cubic Béziers to a polyline with its end points fixed.

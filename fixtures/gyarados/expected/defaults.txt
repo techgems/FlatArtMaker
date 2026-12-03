@@ -1,7 +1,7 @@
 3mf-prusa     964373 bytes  fnv1a bc40bb05ac8913ef
 3mf-bambu     952262 bytes  fnv1a 056ebbe51479a03b
 svg           124069 bytes  fnv1a 90056b177c49e690
-step         3178768 bytes  fnv1a 0128817b290ed7c8
+step         3178766 bytes  fnv1a eda33b2d27357968
 base   Base           slot  1    32324 triangles     26634.494 mm³
 colour Black          slot  1    32800 triangles      3697.467 mm³
 colour LightGrey      slot  2     2536 triangles      1579.194 mm³

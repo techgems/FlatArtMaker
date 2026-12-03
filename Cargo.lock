@@ -513,225 +513,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
-name = "flatart-3mf"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
- "png",
- "quick-xml",
- "zip",
-]
-
-[[package]]
-name = "flatart-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "flatart-3mf",
- "flatart-domain",
- "flatart-flatten-linesweeper",
- "flatart-mapping",
- "flatart-mesh",
- "flatart-pipeline",
- "flatart-ports",
- "flatart-raster",
- "flatart-read-usvg",
- "flatart-step-truck",
- "flatart-svg",
- "flatart-tri-itriangle",
- "flatart-vector",
- "png",
- "proptest",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "flatart-domain"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tsify",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "flatart-fit-kurbo"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-fit-support",
- "flatart-ports",
- "kurbo",
-]
-
-[[package]]
-name = "flatart-fit-support"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
-]
-
-[[package]]
-name = "flatart-fit-visioncortex"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-fit-support",
- "flatart-ports",
- "visioncortex",
-]
-
-[[package]]
-name = "flatart-flatten-linesweeper"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
- "kurbo",
- "linesweeper",
-]
-
-[[package]]
-name = "flatart-mapping"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
-]
-
-[[package]]
-name = "flatart-mesh"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-fit-kurbo",
- "flatart-ports",
- "flatart-trace-graph",
- "flatart-tri-itriangle",
- "proptest",
-]
-
-[[package]]
-name = "flatart-pipeline"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
-]
-
-[[package]]
-name = "flatart-ports"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
-]
-
-[[package]]
-name = "flatart-raster"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
-]
-
-[[package]]
-name = "flatart-read-usvg"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
- "usvg",
-]
-
-[[package]]
-name = "flatart-step-truck"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
- "flatart-step-truck",
- "truck-assembly",
- "truck-modeling",
- "truck-stepio",
- "truck-topology",
-]
-
-[[package]]
-name = "flatart-svg"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
-]
-
-[[package]]
-name = "flatart-trace-graph"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-fit-kurbo",
- "flatart-ports",
- "proptest",
-]
-
-[[package]]
-name = "flatart-tri-itriangle"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
- "i_triangle",
-]
-
-[[package]]
-name = "flatart-vector"
-version = "0.1.0"
-dependencies = [
- "flatart-domain",
- "flatart-ports",
-]
-
-[[package]]
-name = "flatart-wasm"
-version = "0.1.0"
-dependencies = [
- "console_error_panic_hook",
- "flatart-3mf",
- "flatart-cli",
- "flatart-domain",
- "flatart-flatten-linesweeper",
- "flatart-mapping",
- "flatart-mesh",
- "flatart-pipeline",
- "flatart-raster",
- "flatart-read-usvg",
- "flatart-svg",
- "flatart-tri-itriangle",
- "flatart-vector",
- "serde",
- "serde-wasm-bindgen",
- "tsify",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "flatart-wasm-step"
-version = "0.1.0"
-dependencies = [
- "console_error_panic_hook",
- "flatart-domain",
- "flatart-ports",
- "flatart-step-truck",
- "serde-wasm-bindgen",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1586,6 +1367,225 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "149309498a5f7334b12ddae0cad8aba81ce785fe91755068867e017cf98fee46"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "step-studio-3mf"
+version = "0.1.0"
+dependencies = [
+ "png",
+ "quick-xml",
+ "step-studio-domain",
+ "step-studio-ports",
+ "zip",
+]
+
+[[package]]
+name = "step-studio-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "png",
+ "proptest",
+ "serde_json",
+ "step-studio-3mf",
+ "step-studio-domain",
+ "step-studio-flatten-linesweeper",
+ "step-studio-mapping",
+ "step-studio-mesh",
+ "step-studio-pipeline",
+ "step-studio-ports",
+ "step-studio-raster",
+ "step-studio-read-usvg",
+ "step-studio-step-truck",
+ "step-studio-svg",
+ "step-studio-tri-itriangle",
+ "step-studio-vector",
+ "zip",
+]
+
+[[package]]
+name = "step-studio-domain"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tsify",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "step-studio-fit-kurbo"
+version = "0.1.0"
+dependencies = [
+ "kurbo",
+ "step-studio-domain",
+ "step-studio-fit-support",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-fit-support"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+]
+
+[[package]]
+name = "step-studio-fit-visioncortex"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-fit-support",
+ "step-studio-ports",
+ "visioncortex",
+]
+
+[[package]]
+name = "step-studio-flatten-linesweeper"
+version = "0.1.0"
+dependencies = [
+ "kurbo",
+ "linesweeper",
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-mapping"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-mesh"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "step-studio-domain",
+ "step-studio-fit-kurbo",
+ "step-studio-ports",
+ "step-studio-trace-graph",
+ "step-studio-tri-itriangle",
+]
+
+[[package]]
+name = "step-studio-pipeline"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-ports"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+]
+
+[[package]]
+name = "step-studio-raster"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-read-usvg"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-ports",
+ "usvg",
+]
+
+[[package]]
+name = "step-studio-step-truck"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-ports",
+ "step-studio-step-truck",
+ "truck-assembly",
+ "truck-modeling",
+ "truck-stepio",
+ "truck-topology",
+]
+
+[[package]]
+name = "step-studio-svg"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-trace-graph"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "step-studio-domain",
+ "step-studio-fit-kurbo",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-tri-itriangle"
+version = "0.1.0"
+dependencies = [
+ "i_triangle",
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-vector"
+version = "0.1.0"
+dependencies = [
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-wasm"
+version = "0.1.0"
+dependencies = [
+ "console_error_panic_hook",
+ "serde",
+ "serde-wasm-bindgen",
+ "step-studio-3mf",
+ "step-studio-cli",
+ "step-studio-domain",
+ "step-studio-flatten-linesweeper",
+ "step-studio-mapping",
+ "step-studio-mesh",
+ "step-studio-pipeline",
+ "step-studio-raster",
+ "step-studio-read-usvg",
+ "step-studio-svg",
+ "step-studio-tri-itriangle",
+ "step-studio-vector",
+ "tsify",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "step-studio-wasm-step"
+version = "0.1.0"
+dependencies = [
+ "console_error_panic_hook",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "step-studio-domain",
+ "step-studio-ports",
+ "step-studio-step-truck",
+ "wasm-bindgen",
 ]
 
 [[package]]

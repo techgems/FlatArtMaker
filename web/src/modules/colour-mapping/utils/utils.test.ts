@@ -32,7 +32,7 @@ describe('edit log', () => {
   });
 });
 
-describe('similarity (as in flatart-domain)', () => {
+describe('similarity (as in step-studio-domain)', () => {
   const merge = (a: number, b: number, distance: number) => ({
     joined: [a, b] as [number, number],
     distance,

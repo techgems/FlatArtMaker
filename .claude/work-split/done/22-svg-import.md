@@ -43,9 +43,9 @@ Set by the user (2026-11-18). This is expected behaviour, not an error or a warn
 ## Decisions (settled with the user, 2026-11-18)
 1. **Spec:** written by Claude, in SPEC.md **SVG import** (plus the scope line, workspace layout and interface table).
 2. **Architecture:** approved. Three ports:
-   - **`ShapeReader`** (`flatart-read-usvg`): bytes → `FilledShapes`, the filled shapes in paint order, in image space (longest side 1024 px).
-   - **`ShapeFlattener`** (`flatart-flatten-linesweeper`): `FilledShapes` → `VectorArt`, only the visible parts as a shared-border map labelled by fill. Faces thinner than 0.05 px join a neighbour.
-   - **`VectorStages`** (`flatart-vector`, in house): `rasterize` to a `Detection` for the colour editor, and `recolour` faces by the mapping and paints, merging neighbours of one colour.
+   - **`ShapeReader`** (`step-studio-read-usvg`): bytes → `FilledShapes`, the filled shapes in paint order, in image space (longest side 1024 px).
+   - **`ShapeFlattener`** (`step-studio-flatten-linesweeper`): `FilledShapes` → `VectorArt`, only the visible parts as a shared-border map labelled by fill. Faces thinner than 0.05 px join a neighbour.
+   - **`VectorStages`** (`step-studio-vector`, in house): `rasterize` to a `Detection` for the colour editor, and `recolour` faces by the mapping and paints, merging neighbours of one colour.
    - **Pipeline:** a second input, an SVG, that replaces steps 1, 2, 4, 6 and 7.
    - **Mapping:** `MappingSettings` gains `fold_edge_tones` (off for SVGs).
 3. **Libraries:** `usvg` and `linesweeper`. The user first approved `i_overlay`, then approved the switch: `i_overlay` loses which shape each edge came from, so a multi-colour tiling would need hand-written snap rounding. `linesweeper`'s `Topology` gives per-shape winding numbers on both sides of every edge. A prototype on Dragonite took 0.1 s and gave 13 colours, with the hidden red reduced to slivers at most 0.007 px wide.
@@ -117,8 +117,8 @@ Set by the user (2026-11-18). This is expected behaviour, not an error or a warn
   - The engine `.wasm` grew from 707,917 to 1,381,900 B (583,448 B gzip); see `NOTES.md`.
 - **Checked:**
   - conformance suites for the three ports
-  - CLI tests in `crates/flatart-cli/tests/svg_import.rs`: Dragonite (golden), the app's own SVG export, overlaps with holes and transforms, hidden content, refused content
-  - property tests in `crates/flatart-cli/tests/svg_props.rs`: random overlapping rectangles, circles and rings with holes, rotated; the map's structure, watertight parts and the same file twice (32 cases per run; 1,000 passed once)
+  - CLI tests in `crates/step-studio-cli/tests/svg_import.rs`: Dragonite (golden), the app's own SVG export, overlaps with holes and transforms, hidden content, refused content
+  - property tests in `crates/step-studio-cli/tests/svg_props.rs`: random overlapping rectangles, circles and rings with holes, rotated; the map's structure, watertight parts and the same file twice (32 cases per run; 1,000 passed once)
   - the WASM project gives the CLI's 3MF byte for byte
   - Vitest, including the real engine's contract for `loadSvg`
   - in the browser: upload Dragonite, paint an area, remap Grey to Black, confirm, reload, reopen with the edits, then produce the 3MF and STEP (captured in the page, not saved)

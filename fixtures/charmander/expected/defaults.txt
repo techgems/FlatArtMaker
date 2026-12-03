@@ -1,7 +1,7 @@
 3mf-prusa     844652 bytes  fnv1a ded96f4d08669130
 3mf-bambu     835556 bytes  fnv1a 1d894c99132c3367
 svg           107027 bytes  fnv1a aa3b4a78be9e9006
-step         2647291 bytes  fnv1a 035b2d0397173eef
+step         2647289 bytes  fnv1a c7c3241b4dd51223
 base   Base           slot  1    28392 triangles     26687.432 mm³
 colour Black          slot  1    28664 triangles      3094.958 mm³
 colour Coral          slot  2     2456 triangles      1824.675 mm³

@@ -48,4 +48,4 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 ## Shared conventions
 - **Architecture and style:** `.claude/CLAUDE.md`.
 - **Every adapter task** adds its crate to the workspace, implements exactly one port, and runs that port's `testkit` suite.
-- **Only these files may change in the wiring:** `flatart-cli`, `flatart-wasm*`.
+- **Only these files may change in the wiring:** `step-studio-cli`, `step-studio-wasm*`.

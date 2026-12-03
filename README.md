@@ -1,4 +1,4 @@
-# FlatArtMaker
+# StepStudio
 
 Turns a finished colour SVG (from a drawing app, or an image vectorised with Affinity's Image Trace or Inkscape's Trace Bitmap) into a colour-separated 3MF for multi-material printing, plus a STEP file for CAD and an SVG of the result. Everything runs in the browser; the app is a static site. This is the first applet; more are planned. [SPEC.md](SPEC.md) is the master specification, and each applet has its own spec in [`specs/`](specs/), starting with [flat art](specs/flat-art.md).
 

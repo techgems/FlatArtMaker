@@ -15,12 +15,12 @@ Implement `Exporter<VectorModel>` for STEP with `truck`, grouping bodies into on
   - patch `FILE_SCHEMA` to AP214 (`AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }`)
   - set the header `time_stamp` explicitly, so output stays deterministic
   - `truck-stepio`'s reader feature needs `derive` enabled; use it in tests only
-- **`flatart-step-truck`:**
+- **`step-studio-step-truck`:**
   - one solid per island, plus `Base` when B > 0
   - one component per output colour, named after the colour; body names inside follow `Colour`, `Colour-1`, …, numbered by area (largest first), with ties broken top-to-bottom then left-to-right
   - flat top and bottom faces with B-spline edges, and straight vertical side walls
   - solids only: no surfaces and no mesh bodies
-- **`flatart-wasm-step`:** a separate WASM module. `web/` loads it on the first "Download STEP" click, with a spinner meanwhile.
+- **`step-studio-wasm-step`:** a separate WASM module. `web/` loads it on the first "Download STEP" click, with a spinner meanwhile.
 - **CLI:** a `--step out.step` flag.
 
 ## Acceptance

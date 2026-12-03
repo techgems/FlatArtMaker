@@ -2,7 +2,7 @@
 
 **Completed:** 2026-11-10 · commit a5a3c65
 
-**Depends on:** 04, 09 · **Spec:** Core data model, Pipeline step 7 · **Crate:** `flatart-trace-graph`
+**Depends on:** 04, 09 · **Spec:** Core data model, Pipeline step 7 · **Crate:** `step-studio-trace-graph`
 
 ## Goal
 Implement `BorderTracer`: turn a label map into the shared-border map.

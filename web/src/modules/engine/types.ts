@@ -7,7 +7,7 @@ import type {
   MeshPartInfo,
   Report,
   VectorModel,
-} from '../../generated/flatart-wasm/flatart_wasm';
+} from '../../generated/step-studio-wasm/step_studio_wasm';
 
 export type {
   Advanced,
@@ -37,7 +37,7 @@ export type {
   SimilarityTree,
   Slicer,
   VectorModel,
-} from '../../generated/flatart-wasm/flatart_wasm';
+} from '../../generated/step-studio-wasm/step_studio_wasm';
 
 /**
  * A decoded image: 4 bytes per pixel (RGBA, straight alpha), row by row.

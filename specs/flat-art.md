@@ -21,45 +21,45 @@ Third-party crates, one per job. Each one is used **only inside its own adapter 
 
 | Job (interface) | First implementation | Dependency | Swap-in candidates |
 |---|---|---|---|
-| Reading the SVG (`ShapeReader`) | `flatart-read-usvg` | `usvg` (no text, so no fonts and no file system) | – |
-| Flattening the shapes (`ShapeFlattener`) | `flatart-flatten-linesweeper` | `linesweeper`, `kurbo` | – |
-| Triangulating faces (`Triangulator`) | `flatart-tri-itriangle` | `i_triangle` | `lyon_tessellation`, `earcutr` |
-| SVG output (`Exporter<VectorModel>`) | `flatart-svg` | none (string writer) | `svg` crate |
-| 3MF output (`Exporter<MeshModel>`) | `flatart-3mf` | `zip`, `quick-xml` | `threemf` crate |
-| STEP output (`Exporter<VectorModel>`) | `flatart-step-truck` | `truck` (`truck-modeling` + `truck-stepio` + `truck-assembly`), pinned to a git commit (see the master spec's STEP library policy) | 1. `flatart-step-monstertruck` (`monstertruck` 0.4.x from crates.io); 2. `flatart-step-native`, a hand-written AP214 writer |
+| Reading the SVG (`ShapeReader`) | `step-studio-read-usvg` | `usvg` (no text, so no fonts and no file system) | – |
+| Flattening the shapes (`ShapeFlattener`) | `step-studio-flatten-linesweeper` | `linesweeper`, `kurbo` | – |
+| Triangulating faces (`Triangulator`) | `step-studio-tri-itriangle` | `i_triangle` | `lyon_tessellation`, `earcutr` |
+| SVG output (`Exporter<VectorModel>`) | `step-studio-svg` | none (string writer) | `svg` crate |
+| 3MF output (`Exporter<MeshModel>`) | `step-studio-3mf` | `zip`, `quick-xml` | `threemf` crate |
+| STEP output (`Exporter<VectorModel>`) | `step-studio-step-truck` | `truck` (`truck-modeling` + `truck-stepio` + `truck-assembly`), pinned to a git commit (see the master spec's STEP library policy) | 1. `step-studio-step-monstertruck` (`monstertruck` 0.4.x from crates.io); 2. `step-studio-step-native`, a hand-written AP214 writer |
 
-**In the workspace, not used by flat art:** the crates that served flat art's image input until 2026-11-28 stay, as shared crates (see the master spec's **Crates**), built and tested, with no wiring using them: `flatart-raster`'s other stages (load, speckle merging, printability), `flatart-trace-graph` (`BorderTracer`), `flatart-fit-kurbo`, `flatart-fit-visioncortex` and `flatart-fit-support` (`CurveFitter`), the CLI's PNG reader and the web app's image decoding. Flat art still uses one pixel stage, `paint` (see **Interfaces**).
+**In the workspace, not used by flat art:** the crates that served flat art's image input until 2026-11-28 stay, as shared crates (see the master spec's **Crates**), built and tested, with no wiring using them: `step-studio-raster`'s other stages (load, speckle merging, printability), `step-studio-trace-graph` (`BorderTracer`), `step-studio-fit-kurbo`, `step-studio-fit-visioncortex` and `step-studio-fit-support` (`CurveFitter`), the CLI's PNG reader and the web app's image decoding. Flat art still uses one pixel stage, `paint` (see **Interfaces**).
 
 ## Engine layout
 ### Workspace layout
 ```
 crates/
-  flatart-domain/          data types only: Rgba, DetectedPalette, OutputPalette, ColourMapping, SimilarityTree, EditLog, LabelMap, BorderMap (Junction, Border, Face),
+  step-studio-domain/          data types only: Rgba, DetectedPalette, OutputPalette, ColourMapping, SimilarityTree, EditLog, LabelMap, BorderMap (Junction, Border, Face),
                            VectorModel, MeshModel, Settings, units (Mm, Px), errors. No third-party deps except serde.
-  flatart-ports/           the interfaces (traits) and their documented contracts, plus `testkit`,
+  step-studio-ports/           the interfaces (traits) and their documented contracts, plus `testkit`,
                            the shared conformance tests every adapter must pass
-  flatart-pipeline/        runs the stages and caches each result; depends only on domain + ports
-  flatart-read-usvg/       adapter: ShapeReader
-  flatart-flatten-linesweeper/  adapter: ShapeFlattener
-  flatart-vector/          in-house vector stages (rasterise, recolour): implements VectorStages
-  flatart-mapping/         in-house colour mapping (edit-log replay): implements ColourMapper
-  flatart-raster/          in-house pixel stages: implements RasterStages. Flat art uses only paint
-  flatart-trace-graph/     adapter: BorderTracer (not used by flat art)
-  flatart-fit-*/           adapters: CurveFitter (not used by flat art)
-  flatart-tri-itriangle/   adapter: Triangulator
-  flatart-mesh/            implements MeshBuilder: builds MeshModel from VectorModel through the Triangulator interface
-  flatart-svg/             adapter: Exporter<VectorModel>
-  flatart-3mf/             adapter: Exporter<MeshModel>, plus SlicerDialect adapters (prusa, bambu)
-  flatart-step-truck/      adapter: Exporter<VectorModel> (primary)
-  flatart-step-monstertruck/  adapter: Exporter<VectorModel> (fallback, created only when needed)
-  flatart-cli/             wiring for native use
-  flatart-wasm/            wiring for the browser (main engine)
-  flatart-wasm-step/       wiring for the browser (STEP only)
+  step-studio-pipeline/        runs the stages and caches each result; depends only on domain + ports
+  step-studio-read-usvg/       adapter: ShapeReader
+  step-studio-flatten-linesweeper/  adapter: ShapeFlattener
+  step-studio-vector/          in-house vector stages (rasterise, recolour): implements VectorStages
+  step-studio-mapping/         in-house colour mapping (edit-log replay): implements ColourMapper
+  step-studio-raster/          in-house pixel stages: implements RasterStages. Flat art uses only paint
+  step-studio-trace-graph/     adapter: BorderTracer (not used by flat art)
+  step-studio-fit-*/           adapters: CurveFitter (not used by flat art)
+  step-studio-tri-itriangle/   adapter: Triangulator
+  step-studio-mesh/            implements MeshBuilder: builds MeshModel from VectorModel through the Triangulator interface
+  step-studio-svg/             adapter: Exporter<VectorModel>
+  step-studio-3mf/             adapter: Exporter<MeshModel>, plus SlicerDialect adapters (prusa, bambu)
+  step-studio-step-truck/      adapter: Exporter<VectorModel> (primary)
+  step-studio-step-monstertruck/  adapter: Exporter<VectorModel> (fallback, created only when needed)
+  step-studio-cli/             wiring for native use
+  step-studio-wasm/            wiring for the browser (main engine)
+  step-studio-wasm-step/       wiring for the browser (STEP only)
 web/                       Svelte app
 fixtures/                  test SVGs and golden outputs
 ```
 
-### Interfaces (traits in `flatart-ports`)
+### Interfaces (traits in `step-studio-ports`)
 | Interface | Signature (simplified) |
 |---|---|
 | `ShapeReader` | `(&[u8], &ReadSettings) -> FilledShapes`: the SVG's filled shapes in paint order, in image space (Pipeline step 1) |
@@ -296,12 +296,12 @@ Derived data is **not** stored: the label map, border map, meshes and exports. I
        - Fusion ignores names on solids, and one component per body was too cluttered.
        - Details: `spikes/step/FINDINGS.md`.
 1. **Native engine and CLI:**
-   - Set up the workspace: `flatart-domain`, `flatart-ports` with `testkit` conformance suites, and `flatart-pipeline`.
-   - Write the first adapters, and `flatart in.png out.3mf --slicer prusa|bambu --output-colors 8 ...` running stages 1–9 (3MF + SVG).
+   - Set up the workspace: `step-studio-domain`, `step-studio-ports` with `testkit` conformance suites, and `step-studio-pipeline`.
+   - Write the first adapters, and `stepstudio in.png out.3mf --slicer prusa|bambu --output-colors 8 ...` running stages 1–9 (3MF + SVG).
    - Conformance tests run in CI from day one. Golden test: Jolteon PNG → no gaps between colours, each dialect opens in its slicer as separate parts on the right extruders, about 100 mm, no repair warnings, and much smaller than the 10.8 MB reference. A second golden test with B = 0 checks that there is no base part, and that the colours start at z=0 and still meet with no gaps.
 2. WASM build and worker, plus a minimal Svelte UI with the 2D tabs and download.
 3. three.js preview, the colour-mapping editor (mapping, output colours, paint mode, eyedropper pins, undo/redo), the X/Y size control and saved projects.
-4. **STEP export:** `flatart-step-truck` (or the fallback adapter, if milestone 0 forced a switch), `flatart-wasm-step` loaded on demand, plus a `--step` flag on the CLI. Golden test: Jolteon STEP opens with one named component per output colour (plus `Base`), one solid per island inside it, and no repair needed.
+4. **STEP export:** `step-studio-step-truck` (or the fallback adapter, if milestone 0 forced a switch), `step-studio-wasm-step` loaded on demand, plus a `--step` flag on the CLI. Golden test: Jolteon STEP opens with one named component per output colour (plus `Base`), one solid per island inside it, and no repair needed.
 5. Polish: the SVG download, and deploying the static site.
 6. **After v1:** outline mode became a separate applet, since redefined as [acrylic flat to paint](acrylic-flat-to-paint.md).
 7. **Image input dropped (2026-11-28, set by the user):** flat art takes SVGs only. The in-app colour vectoriser traced poorly, and better vectorisers exist outside the app (Affinity, Inkscape). Its colour detection (k-means), edge tones, the eyedropper (pins included) and the vectorisation settings were removed; the tracing, fitting and pixel crates stay in the workspace as shared crates. The colour count, until then image-only, applies to SVGs (2026-12-03). The milestones above describe the app as it was built, images included.

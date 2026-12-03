@@ -1,0 +1,41 @@
+[package]
+name = "step-studio-wasm"
+description = "Browser wiring: picks concrete adapters and exposes the pipeline through wasm-bindgen."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+step-studio-domain = { workspace = true, features = ["tsify"] }
+step-studio-pipeline.workspace = true
+wasm-bindgen.workspace = true
+console_error_panic_hook.workspace = true
+serde.workspace = true
+serde-wasm-bindgen.workspace = true
+tsify.workspace = true
+
+# The concrete adapters, the same as the CLI's. Only the wiring crates name these.
+step-studio-raster = { path = "../step-studio-raster" }
+step-studio-mapping = { path = "../step-studio-mapping" }
+step-studio-mesh = { path = "../step-studio-mesh" }
+step-studio-tri-itriangle = { path = "../step-studio-tri-itriangle" }
+step-studio-svg = { path = "../step-studio-svg" }
+step-studio-3mf = { path = "../step-studio-3mf" }
+step-studio-read-usvg = { path = "../step-studio-read-usvg" }
+step-studio-flatten-linesweeper = { path = "../step-studio-flatten-linesweeper" }
+step-studio-vector = { path = "../step-studio-vector" }
+
+# Not `workspace = true`: wasm-bindgen generates unsafe glue, so this crate
+# relaxes `unsafe_code` from forbid to deny (SPEC.md, Coding standards).
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[dev-dependencies]
+step-studio-cli = { path = "../step-studio-cli" }

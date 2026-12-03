@@ -12,9 +12,9 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
-flatart-domain = { path = "crates/flatart-domain" }
-flatart-ports = { path = "crates/flatart-ports" }
-flatart-pipeline = { path = "crates/flatart-pipeline" }
+step-studio-domain = { path = "crates/step-studio-domain" }
+step-studio-ports = { path = "crates/step-studio-ports" }
+step-studio-pipeline = { path = "crates/step-studio-pipeline" }
 
 # External crates (each one is used only inside its own adapter or wiring crate)
 thiserror = "2"
@@ -43,7 +43,7 @@ all = { level = "warn", priority = -1 }
 # object files something links to. In a dev build each module is its own
 # object file, so a module of plain data types (stages.rs) lost its
 # declarations from `wasm-pack --dev` output. One codegen unit keeps them.
-[profile.dev.package.flatart-domain]
+[profile.dev.package.step-studio-domain]
 codegen-units = 1
 
 [profile.release]

@@ -5,7 +5,7 @@ export type Merge = SimilarityTree['merges'][number];
 
 /**
  * The groups left after merging down to `count` (at least 1), as detected
- * labels. Mirrors `SimilarityTree::groups` in `flatart-domain`.
+ * labels. Mirrors `SimilarityTree::groups` in `step-studio-domain`.
  */
 export function groups(tree: SimilarityTree, count: number): number[][] {
   const steps = Math.max(tree.colours - Math.max(count, 1), 0);

@@ -5,13 +5,13 @@ Researched 2026-11-11. Read-only: no repo code changed, nothing committed. No de
 **Short answer:** no mature crate meets any of the six port contracts as it stands. The nearest hits are `quantette` (colour detection) and `vtracer` 1.0 alpha (border tracing). Both miss a contract point or are too young to take. Keep all six. Two small, optional follow-ups are listed at the end.
 
 ## How this was checked
-- **Port contracts and testkit:** read `crates/flatart-ports/src/*.rs` and `testkit/`, plus each adapter's source and `Cargo.toml`.
+- **Port contracts and testkit:** read `crates/step-studio-ports/src/*.rs` and `testkit/`, plus each adapter's source and `Cargo.toml`.
 - **Metadata:** crates.io API (versions, dates, licence, downloads, dependency trees, features).
 - **Docs and source:** docs.rs, GitHub READMEs, and the downloaded crate sources (`vtracer`, `quantette`, `flo_curves`).
 - **WASM builds and sizes:** probes in a scratch cargo workspace *outside the repo* (`…\scratchpad\probe`).
   - `cargo check --target wasm32-unknown-unknown`, then `cargo build --release` (`opt-level = "s"`, LTO, panic abort).
   - Sizes are raw `.wasm` bytes, no `wasm-opt`, for one small exported function that calls the crate. An empty probe is 324 B.
-  - For context, `flatart-wasm` is 707,917 B raw / 299,555 B gzip ([NOTES.md](NOTES.md)).
+  - For context, `step-studio-wasm` is 707,917 B raw / 299,555 B gzip ([NOTES.md](NOTES.md)).
 - **Not checked:**
   - open-issue counts, except where stated
   - output quality on the Jolteon fixtures
@@ -57,7 +57,7 @@ The adapter is about 430 lines of Rust: histogram, weighted k-means++ with a fix
 
 ---
 
-## 2. Colour mapping and merging: `flatart-mapping` (`ColourMapper`)
+## 2. Colour mapping and merging: `step-studio-mapping` (`ColourMapper`)
 
 About 1,100 lines plus a 485-line test file. It covers:
 - edge-tone folding
@@ -78,7 +78,7 @@ About 1,100 lines plus a 485-line test file. It covers:
 
 ---
 
-## 3. Clean-up and thin-feature stages: `flatart-raster` (`RasterStages`)
+## 3. Clean-up and thin-feature stages: `step-studio-raster` (`RasterStages`)
 
 The relevant parts are `clean_up.rs` (mode filter and speckle merge), `thin.rs` (opening by a disc, then reassignment) and `grid.rs`.
 
@@ -101,7 +101,7 @@ The relevant parts are `clean_up.rs` (mode filter and speckle merge), `thin.rs` 
 
 ---
 
-## 4. Border tracing: `flatart-trace-graph` (`BorderTracer`)
+## 4. Border tracing: `step-studio-trace-graph` (`BorderTracer`)
 
 About 900 lines: pixel-edge graph, chains split at junctions, staircase simplification, fitting through the injected `CurveFitter`, crossing detection with tighter refits, and face assembly.
 
@@ -125,7 +125,7 @@ About 900 lines: pixel-edge graph, chains split at junctions, staircase simplifi
 
 ---
 
-## 5. Curve fitting: `flatart-fit-kurbo` (`CurveFitter`)
+## 5. Curve fitting: `step-studio-fit-kurbo` (`CurveFitter`)
 
 About 650 lines including tests. It splits at corners, builds a Catmull-Rom spline through each run, then calls `kurbo::fit_to_bezpath`. It works around kurbo's behaviour on exactly straight and closed sources, and checks the tolerance itself.
 
@@ -141,11 +141,11 @@ About 650 lines including tests. It splits at corners, builds a Catmull-Rom spli
 - Source read: `fit_curve(points, max_error) -> Option<Vec<Curve>>` is a Schneider-style fit straight to a polyline, and there's a `fit_curve_loop` variant for closed runs. That's the shape of our port, so it might remove the Catmull-Rom pre-step and the closed-halves and straight-run workarounds in `kurbo_fit.rs` (160 lines).
 - **Unknown:** whether it holds the tolerance in both directions, keeps ends exact, and keeps collinear control points on the line. `deviation.rs` and the testkit would catch those, but the fitted curves would differ, so the goldens move. Its `max_error` is also approximate, like kurbo's.
 
-**Recommendation: keep kurbo.** The adapter is thin and working. Optional, low-risk experiment: a `flatart-fit-flo` adapter (new crate, one wiring line) to compare curve count and runtime on Jolteon. It needs the user's approval for the dependency, and the Apache-2.0-only licence is acceptable under the MIT/Apache rule.
+**Recommendation: keep kurbo.** The adapter is thin and working. Optional, low-risk experiment: a `step-studio-fit-flo` adapter (new crate, one wiring line) to compare curve count and runtime on Jolteon. It needs the user's approval for the dependency, and the Apache-2.0-only licence is acceptable under the MIT/Apache rule.
 
 ---
 
-## 6. Mesh extrusion: `flatart-mesh` (`MeshBuilder`)
+## 6. Mesh extrusion: `step-studio-mesh` (`MeshBuilder`)
 
 About 850 lines. It flattens each border once, builds regions (faces plus enclosed outside areas), triangulates through the injected `Triangulator`, and stitches watertight prisms. The key contract point is that parts meeting along a border use identical edge points.
 
@@ -165,11 +165,11 @@ About 850 lines. It flattens each border once, builds regions (faces plus enclos
 | # | Adapter | Verdict | Next best option |
 |---|---|---|---|
 | 1 | `flatart-quant-kmeans` | **Keep** | `quantette` 0.6.0, only if pinned centres are dropped from the SPEC |
-| 2 | `flatart-mapping` | **Keep** | none; optionally use `palette` (already a dependency) for OKLab |
-| 3 | `flatart-raster` | **Keep** | `imageproc` for connected components only, not worth it |
-| 4 | `flatart-trace-graph` | **Keep** | `vtracer` 1.0 `mosaic`, once stable |
-| 5 | `flatart-fit-kurbo` | **Keep** | `flo_curves::fit_curve` as an experiment (a new adapter, so it can run alongside) |
-| 6 | `flatart-mesh` | **Keep** | none |
+| 2 | `step-studio-mapping` | **Keep** | none; optionally use `palette` (already a dependency) for OKLab |
+| 3 | `step-studio-raster` | **Keep** | `imageproc` for connected components only, not worth it |
+| 4 | `step-studio-trace-graph` | **Keep** | `vtracer` 1.0 `mosaic`, once stable |
+| 5 | `step-studio-fit-kurbo` | **Keep** | `flo_curves::fit_curve` as an experiment (a new adapter, so it can run alongside) |
+| 6 | `step-studio-mesh` | **Keep** | none |
 
 ## SVG import (task 22, 2026-11-18)
 Both approved by the user. Sizes are raw / gzip `.wasm` for a probe calling the crate alone.
@@ -181,6 +181,6 @@ Both approved by the user. Sizes are raw / gzip `.wasm` for a probe calling the 
 | `i_overlay` | 9.2.0 | rejected | 237,521 / 71,749 B | First choice, then dropped with the user's approval: two-way booleans only, and the result doesn't say which shape an edge came from. |
 
 ## Follow-ups that need the user's say-so
-1. **Use `palette` in `flatart-mapping`.** No new dependency. Removes about 40 hand-written lines; the goldens need a re-check.
+1. **Use `palette` in `step-studio-mapping`.** No new dependency. Removes about 40 hand-written lines; the goldens need a re-check.
 2. **`flo_curves` fitter experiment.** New dependency (Apache-2.0). Only worth it if the 160-line workaround file in `kurbo_fit.rs` is a maintenance burden.
 3. **Update the SPEC adapter table.** The `vtracer` row predates mosaic mode, and the `kmeans_colors` row could cite `quantette` as the checked alternative. SPEC is not edited here.

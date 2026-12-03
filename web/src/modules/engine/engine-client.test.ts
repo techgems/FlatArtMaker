@@ -10,20 +10,23 @@ engineClientContract('fake', createFakeEngineClient);
 // The real engines, in-process. They need the generated packages (`npm run
 // wasm` or `npm run wasm:dev`), so they are skipped on a checkout that hasn't
 // built them.
-const wasmFile = new URL('../../generated/flatart-wasm/flatart_wasm_bg.wasm', import.meta.url);
+const wasmFile = new URL(
+  '../../generated/step-studio-wasm/step_studio_wasm_bg.wasm',
+  import.meta.url,
+);
 const stepFile = new URL(
-  '../../generated/flatart-wasm-step/flatart_wasm_step_bg.wasm',
+  '../../generated/step-studio-wasm-step/step_studio_wasm_step_bg.wasm',
   import.meta.url,
 );
 
 describe.skipIf(!existsSync(wasmFile) || !existsSync(stepFile))('the WASM engine', () => {
   engineClientContract('WASM engine host', async () => {
-    const wasm = await import('../../generated/flatart-wasm/flatart_wasm');
+    const wasm = await import('../../generated/step-studio-wasm/step_studio_wasm');
     await wasm.default({ module_or_path: readFileSync(wasmFile) });
     const host = createEngineHost(
       Promise.resolve({ Engine: wasm.Engine, engineVersion: wasm.engineVersion }),
       async () => {
-        const step = await import('../../generated/flatart-wasm-step/flatart_wasm_step');
+        const step = await import('../../generated/step-studio-wasm-step/step_studio_wasm_step');
         await step.default({ module_or_path: readFileSync(stepFile) });
         return { exportStep: step.exportStep };
       },

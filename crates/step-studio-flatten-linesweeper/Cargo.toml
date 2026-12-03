@@ -1,0 +1,19 @@
+[package]
+name = "step-studio-flatten-linesweeper"
+description = "ShapeFlattener: keeps an SVG's visible parts as a shared-border map, with linesweeper."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+step-studio-domain.workspace = true
+step-studio-ports.workspace = true
+linesweeper = { version = "0.5.0", default-features = false }
+kurbo = { version = "0.13.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+step-studio-ports = { workspace = true, features = ["testkit"] }
+
+[lints]
+workspace = true

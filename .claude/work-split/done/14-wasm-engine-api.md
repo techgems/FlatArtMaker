@@ -8,7 +8,7 @@
 Expose the full pipeline to the browser through the worker, with types generated from Rust.
 
 ## Deliverables
-- **`flatart-wasm`:** wires the same adapters as the CLI and keeps one `Pipeline` per project in the worker, so stage caching works across calls.
+- **`step-studio-wasm`:** wires the same adapters as the CLI and keeps one `Pipeline` per project in the worker, so stage caching works across calls.
 - **Exports:**
   - `loadImage(rgba, w, h)`
   - `setSettings(settings)`

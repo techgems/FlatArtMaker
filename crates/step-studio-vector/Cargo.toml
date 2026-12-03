@@ -1,0 +1,17 @@
+[package]
+name = "step-studio-vector"
+description = "VectorStages: the in-house vector stages of SVG input (rasterise, recolour). No third-party deps."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+step-studio-domain.workspace = true
+step-studio-ports.workspace = true
+
+[dev-dependencies]
+step-studio-ports = { workspace = true, features = ["testkit"] }
+
+[lints]
+workspace = true

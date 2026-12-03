@@ -19,8 +19,8 @@ The files are in `C:\Users\Carlos\Desktop\Card Shows and Merch\Pokelids\Vectors\
 Reproduced with the CLI: `flatart --slicer prusa <file>.svg out.3mf --svg out.svg`.
 
 ### 1. Charmander: the mesh stage fails
-- The CLI stops with `invalid input: a ring needs at least 3 points, got 2`. The error is raised in [`flatart-tri-itriangle/src/triangulator.rs`](../../../crates/flatart-tri-itriangle/src/triangulator.rs), so the web app gets no 3D preview and no 3MF either.
-- The earlier stages pass. `cargo run --release -p flatart-cli --example svg_check -- <file>` reports flatten with 67 fills, 101 faces, 104 borders and 2 junctions, then recolour with 95 faces and 98 borders.
+- The CLI stops with `invalid input: a ring needs at least 3 points, got 2`. The error is raised in [`step-studio-tri-itriangle/src/triangulator.rs`](../../../crates/step-studio-tri-itriangle/src/triangulator.rs), so the web app gets no 3D preview and no 3MF either.
+- The earlier stages pass. `cargo run --release -p step-studio-cli --example svg_check -- <file>` reports flatten with 67 fills, 101 faces, 104 borders and 2 junctions, then recolour with 95 faces and 98 borders.
 - **Likely cause, to be confirmed:** a thin, lens-shaped face bounded by two curves between the same two points.
   - Flattening its curves at the mesh's curve tolerance (0.02 mm, `AdvancedSettings::curve_tolerance`) can reduce each curve to its chord, which leaves a ring of 2 points.
   - The sliver rule only removes faces thinner than 0.05 px, about 0.005 mm at a 100 mm print, so a face between about 0.005 and 0.04 mm thick reaches the mesh.
@@ -35,7 +35,7 @@ Reproduced with the CLI: `flatart --slicer prusa <file>.svg out.3mf --svg out.sv
 - Charmander has the same problem once finding 1 is fixed.
 
 ### Fill clustering (scratch analysis, 2026-11-28)
-Single-linkage merging of the distinct fills by ΔE (100 × OKLab distance, as `flatart-mapping` uses):
+Single-linkage merging of the distinct fills by ΔE (100 × OKLab distance, as `step-studio-mapping` uses):
 
 | File | Fills | ≤ 3 ΔE | ≤ 5 ΔE | ≤ 8 ΔE |
 |---|---|---|---|---|
@@ -58,15 +58,15 @@ Charmander's green face had a lobe of no area pinched off at two junctions 0.001
 - **Stable IDs:** automatic and added output colours use separate ID ranges, whatever the count. Projects saved under the old scheme (automatic 0–15, added from 16) still open with the same colours.
 
 ## Done
-- **Finding 1:** the flattener's sliver rule also measures each part of a face pinched off at a vertex (`flatart-flatten-linesweeper/src/graph.rs`). The `ShapeFlattener` contract and testkit check it too; the check fails on the old flattener.
-- **Grouping:** `flatart-vector/src/groups.rs`; rasterize and recolour use it. The `VectorStages` contract says so, with `SAME_COLOUR_MAX` (2.5) in `flatart-ports`.
+- **Finding 1:** the flattener's sliver rule also measures each part of a face pinched off at a vertex (`step-studio-flatten-linesweeper/src/graph.rs`). The `ShapeFlattener` contract and testkit check it too; the check fails on the old flattener.
+- **Grouping:** `step-studio-vector/src/groups.rs`; rasterize and recolour use it. The `VectorStages` contract says so, with `SAME_COLOUR_MAX` (2.5) in `step-studio-ports`.
 - **Detected = output for SVGs:** the pipeline sets an SVG's mapping target to its detected colour count; the wiring crates no longer set a count for SVGs.
 - **No engine limit:** `MAX_OUTPUT_COLOURS` and `TooManyOutputColours` are gone, `OutputColourTarget` runs to 0x7fff, `Slot` is `u16`, and `OutputColourId::FIRST_ADDED` is 0x8000. The image limit of 16 is kept in the UI (Advanced range, editor count, add buttons, warning).
 - **Saved projects:** schema version 2; migration `projects/utils/move-added-ids.ts` moves added IDs from 16 to 0x8000. `fixtures/jolteon/edits.json` uses the new IDs.
 - **Web:** for an SVG, the editor's "Colour count" and the Advanced "Output colours" are hidden, and the counter, **+** and "+ New colour" have no limit.
 - **Tests:** both files build 3MF and STEP with closed volumes, 9 and 14 colours, one black, no two colours within 2.5 ΔE (goldens in `fixtures/{charmander,gyarados}/expected/`); 20 colours end to end with the count setting ignored; separate same-colour areas as one colour and part; near blacks, chains and the two greens in unit tests; the v1 → v2 migration; the controls and editor limits.
 - **Magikarp** (`Coaster - Niigata - Magikarp.svg`, 2026-11-30): its outline and fill share a curve drawn in opposite directions; cutting it left specks of curve 0.002 px long, one running backwards, a spike of no width the triangulator rejected. The flattener now folds curves shorter than the sliver width (0.05 px, was 0.001) into a neighbour, moving the neighbour's control point with its end. The `ShapeFlattener` contract and testkit check it; `fixtures/magikarp/magikarp.svg` fails the check on the old flattener.
-- **Lugia** (`Awaji - Hyogo - Lugia.svg`, found while checking all 36 files in the folder): a needle 22 px long and at most 0.08 px wide, whose sides crossed once flattened at the 0.02 mm tolerance. The mesh now splits curves finer wherever flattened stretches cross or come within a thousandth of the tolerance (`flatart-mesh/src/crossings.rs`). The `MeshBuilder` contract says so; its testkit has the needle as a case, which fails without the fix.
+- **Lugia** (`Awaji - Hyogo - Lugia.svg`, found while checking all 36 files in the folder): a needle 22 px long and at most 0.08 px wide, whose sides crossed once flattened at the 0.02 mm tolerance. The mesh now splits curves finer wherever flattened stretches cross or come within a thousandth of the tolerance (`step-studio-mesh/src/crossings.rs`). The `MeshBuilder` contract says so; its testkit has the needle as a case, which fails without the fix.
 - **All 36 SVGs** in the user's Vectors folder build a 3MF and a STEP, at most 1 s each.
 - **Goldens:** Dragonite and Charmander re-recorded after the speck change: same colours and slots, volumes within 0.008 mm³, fewer triangles. Gyarados and the image fixtures are unchanged.
 - **Names:** Gyarados has `SkyBlue` and `SkyBlue2`, and Charmander `Olive` and `Olive2`: different colours whose nearest common name is the same, not near-duplicates.

@@ -27,7 +27,7 @@
 | Web tests (from `web/`) | `npm test` (Vitest) |
 | Whole CI pipeline (repo root) | `./ci.ps1`: every check, test and the production build; stops at the first failure. `-Install` reinstalls the web dependencies with `npm ci` first |
 
-- **How the builds combine:** `wasm-pack` (an npm dev dependency) compiles `crates/flatart-wasm` into `web/src/generated/flatart-wasm/`. That folder is generated and git-ignored; never edit it. `web/src/modules/engine/engine.worker.ts` imports it, and Vite bundles the worker and the `.wasm` file.
+- **How the builds combine:** `wasm-pack` (an npm dev dependency) compiles `crates/step-studio-wasm` into `web/src/generated/step-studio-wasm/`. That folder is generated and git-ignored; never edit it. `web/src/modules/engine/engine.worker.ts` imports it, and Vite bundles the worker and the `.wasm` file.
 - **Prerequisites:**
   - MSVC C++ build tools (the host linker, needed for proc macros even when targeting WASM)
   - the `wasm32-unknown-unknown` target, installed automatically by `rust-toolchain.toml`
@@ -53,13 +53,13 @@ Modularity is imperative. Every unit has one clear job and a narrow public surfa
 ## Rust
 - **Modularity is 100% paramount.** Single responsibility at every level: crate, module, type, function.
 - **Consumers and providers are separate:**
-  - **Consumers** (`flatart-pipeline`, wiring crates) depend only on **capability interfaces** in `flatart-ports`, named for what they do: `ShapeReader` (read the SVG), `BorderTracer` (vectorise), `CurveFitter`, `Triangulator`, `Exporter<VectorModel>` (SVG, STEP), `Exporter<MeshModel>` (3MF), `SlicerDialect`.
+  - **Consumers** (`step-studio-pipeline`, wiring crates) depend only on **capability interfaces** in `step-studio-ports`, named for what they do: `ShapeReader` (read the SVG), `BorderTracer` (vectorise), `CurveFitter`, `Triangulator`, `Exporter<VectorModel>` (SVG, STEP), `Exporter<MeshModel>` (3MF), `SlicerDialect`.
   - **Providers** (adapter crates) implement one interface each. The third-party library is a private implementation detail of that crate.
 - **Swapping a dependency touches only its adapter crate plus one line in the wiring crates.** Examples: the in-house tracer → vtracer, `truck` → `monstertruck`.
   - If a change would alter a port signature, a domain type or the pipeline flow, stop and flag it to the user.
-- **No third-party types in the public API** of `flatart-domain`, `flatart-ports` or `flatart-pipeline`. Adapters convert at their edge.
-- **Every port** has a documented contract and a conformance suite in `flatart-ports::testkit`. Every adapter runs that suite.
-- **Only wiring crates name concrete adapters** (`flatart-cli`, `flatart-wasm*`). Everything else takes `Box<dyn Trait>`.
+- **No third-party types in the public API** of `step-studio-domain`, `step-studio-ports` or `step-studio-pipeline`. Adapters convert at their edge.
+- **Every port** has a documented contract and a conformance suite in `step-studio-ports::testkit`. Every adapter runs that suite.
+- **Only wiring crates name concrete adapters** (`step-studio-cli`, `step-studio-wasm*`). Everything else takes `Box<dyn Trait>`.
 - **Stages:**
   - pure: input plus settings in, output out
   - deterministic: no I/O, no clocks, seeded randomness
@@ -67,8 +67,8 @@ Modularity is imperative. Every unit has one clear job and a narrow public surfa
 - **Types:**
   - units are newtypes (`Mm`, `Px`)
   - invalid values can't be constructed (`LayerHeight`, `MinFeatureWidth`, `PrintScale`)
-- **Errors:** `thiserror` per crate, mapped to `flatart_domain::Error`. Nothing panics across the WASM boundary.
-- **Safety:** `unsafe_code` is forbidden everywhere except `flatart-wasm*`, where it is `deny`.
+- **Errors:** `thiserror` per crate, mapped to `step_studio_domain::Error`. Nothing panics across the WASM boundary.
+- **Safety:** `unsafe_code` is forbidden everywhere except `step-studio-wasm*`, where it is `deny`.
 
 ## Front end (Svelte 5 + TypeScript, Vite, no SvelteKit)
 - **Skills:**

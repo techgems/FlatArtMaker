@@ -1,5 +1,5 @@
 import * as Comlink from 'comlink';
-import init, { Engine, engineVersion } from '../../generated/flatart-wasm/flatart_wasm';
+import init, { Engine, engineVersion } from '../../generated/step-studio-wasm/step_studio_wasm';
 import { createEngineHost } from './engine-host';
 import type { EditLog, Settings, Slicer } from './types';
 import { bufferOf, meshBuffers, previewBuffers } from './utils/transfer';
@@ -9,7 +9,7 @@ import { bufferOf, meshBuffers, previewBuffers } from './utils/transfer';
 const host = createEngineHost(
   init().then(() => ({ Engine, engineVersion })),
   async () => {
-    const step = await import('../../generated/flatart-wasm-step/flatart_wasm_step');
+    const step = await import('../../generated/step-studio-wasm-step/step_studio_wasm_step');
     await step.default();
     return { exportStep: step.exportStep };
   },

@@ -1,0 +1,44 @@
+[package]
+name = "step-studio-cli"
+description = "Native wiring: picks concrete adapters and runs the pipeline from the command line."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "step_studio_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "stepstudio"
+path = "src/main.rs"
+
+[dependencies]
+step-studio-domain.workspace = true
+step-studio-pipeline.workspace = true
+step-studio-ports.workspace = true
+serde_json.workspace = true
+clap = { version = "4.6.7", features = ["derive"] }
+png = "0.18.1"
+
+# The concrete adapters. Only the wiring crates name these.
+step-studio-raster = { path = "../step-studio-raster" }
+step-studio-mapping = { path = "../step-studio-mapping" }
+step-studio-mesh = { path = "../step-studio-mesh" }
+step-studio-tri-itriangle = { path = "../step-studio-tri-itriangle" }
+step-studio-svg = { path = "../step-studio-svg" }
+step-studio-step-truck = { path = "../step-studio-step-truck" }
+step-studio-3mf = { path = "../step-studio-3mf" }
+step-studio-read-usvg = { path = "../step-studio-read-usvg" }
+step-studio-flatten-linesweeper = { path = "../step-studio-flatten-linesweeper" }
+step-studio-vector = { path = "../step-studio-vector" }
+
+[dev-dependencies]
+step-studio-ports = { workspace = true, features = ["testkit"] }
+step-studio-step-truck = { path = "../step-studio-step-truck", features = ["check"] }
+proptest.workspace = true
+zip = { version = "9.5.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[lints]
+workspace = true

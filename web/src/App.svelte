@@ -88,7 +88,7 @@
 
 <div class="app">
   <header>
-    <h1>FlatArtMaker</h1>
+    <h1>StepStudio</h1>
     {#if session.phase === 'ready'}
       <button type="button" class="back" onclick={backToProjects}>← My projects</button>
       <span class="file">{session.name}</span>

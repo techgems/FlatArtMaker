@@ -29,7 +29,7 @@ Measure each one on Jolteon (size, export time) before choosing. They combine.
 3. **Compact text.** Drop the indentation and write numbers with only the precision needed (for example 1e-6 mm), keeping vertices exactly on their curves.
 4. **Fewer curves from the fitter.** The visioncortex fitter gives about 40% fewer curves than kurbo. This is a fitter choice, not a STEP change, so it's for comparison only.
 
-Approaches 2 and 3 can be done as a post-processing pass on truck's text, or by writing the entities ourselves; record which and why. Anything that changes how truck builds the geometry stays inside `flatart-step-truck`.
+Approaches 2 and 3 can be done as a post-processing pass on truck's text, or by writing the entities ourselves; record which and why. Anything that changes how truck builds the geometry stays inside `step-studio-step-truck`.
 
 ## Acceptance
 - Jolteon's STEP is at most a quarter of its current size (≤ 8.5 MB), or the task records why that isn't reachable and what was reached.
