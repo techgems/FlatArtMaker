@@ -1,6 +1,8 @@
 # 27: Rename the crates to `step-studio-*`
 
-**Scope:** sitewide (every crate and the code that names them) · **Depends on:** 26 · **Spec:** [`SPEC.md`](../../SPEC.md) ("Crates")
+**Completed:** 2026-12-03 · commit 11c50c3
+
+**Scope:** sitewide (every crate and the code that names them) · **Depends on:** 26 · **Spec:** [`SPEC.md`](../../../SPEC.md) ("Crates")
 
 ## Goal
 The app is called **StepStudio** (set by the user, 2026-12-03). Every crate is renamed from `flatart-<job>` to `step-studio-<job>`, as the master spec's **Crates** says. Behaviour doesn't change.
