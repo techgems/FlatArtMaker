@@ -34,7 +34,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [ ] 23 | [SEO and discoverability](23-seo-and-discoverability.md) | 20 | 5 | – |
 | - [x] 24 | [Preview tabs for SVG projects](done/24-svg-preview-tabs.md) | 22 | Later (v2) | superseded by 26 |
 | - [x] 25 | [Bug fixes for traced SVGs](done/25-traced-svg-fixes.md) | 22 | Later (v2) | 2026-11-30 · 740d578 |
-| - [ ] 26 | [Drop image input (SVG only)](26-drop-image-input.md) | 25 | Later (v2) | – |
+| - [x] 26 | [Drop image input (SVG only)](done/26-drop-image-input.md) | 25 | Later (v2) | 2026-12-03 · 30e88c6 |
 | - [ ] 27 | [Rename the crates to `step-studio-*`](27-rename-to-step-studio.md) | 26 | sitewide | – |
 
 ## Tasks that can run in parallel

@@ -1,13 +1,15 @@
 # 26: Drop image input (SVG only)
 
-**Depends on:** 25 · **Spec:** [`SPEC.md`](../../SPEC.md), [`specs/flat-art.md`](../../specs/flat-art.md), [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md)
+**Completed:** 2026-12-03 · commit 30e88c6
+
+**Depends on:** 25 · **Spec:** [`SPEC.md`](../../../SPEC.md), [`specs/flat-art.md`](../../../specs/flat-art.md), [`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md)
 
 ## Goal
 The flat-art applet takes **SVG uploads only**. Raster images (PNG, JPG, WebP) and the colour vectoriser behind them leave the app: the in-app tracing quality is low, and better external vectorisers exist. Set by the user, 2026-11-28.
 
 This one task holds **all** of it: the spec change and every code, test, fixture and doc change. Nothing of it lands elsewhere.
 
-**Keep what brightness tracing can reuse.** The acrylic applet ([`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md), "From an image") may still trace black-and-white images by a brightness threshold. Code that serves that path stays in the workspace, compiled and tested, even when no wiring uses it. What goes is the **colour** vectoriser: colour detection, edge-tone handling, colour clean-up and the image flow around them.
+**Keep what brightness tracing can reuse.** The acrylic applet ([`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md), "From an image") may still trace black-and-white images by a brightness threshold. Code that serves that path stays in the workspace, compiled and tested, even when no wiring uses it. What goes is the **colour** vectoriser: colour detection, edge-tone handling, colour clean-up and the image flow around them.
 
 ## Why after 25
 Task 25 changes the same code: `flatart-mapping`, the output-colour ID scheme, the colour editor and the goldens. Doing this first would make 25 rework moved code. The uncommitted flattening work in the tree (`flatart-flatten-linesweeper`, the `ShapeFlattener` port and testkit) belongs to 25.
@@ -67,11 +69,11 @@ Set by the user, 2026-11-28: the settings that only control colour vectorising g
 - **Old saved projects** that carry these values still open; the values are dropped on load.
 
 ### Record what's gone
-In [`NOTES.md`](NOTES.md), a short "Removed in task 26" entry naming what was removed (the k-means crate, the mode filter, edge tones, pins, the vectorisation settings), with the commit to find them in.
+In [`NOTES.md`](../NOTES.md), a short "Removed in task 26" entry naming what was removed (the k-means crate, the mode filter, edge tones, pins, the vectorisation settings), with the commit to find them in.
 
 ## Spec change
 Draft it first, show the user the wording, and write it only once approved (index rule: specs are never edited silently). It covers:
-- **Master spec ([`SPEC.md`](../../SPEC.md)):** the Applets row ("a flat-colour image or SVG" → SVG); the Playwright smoke test ("load an image" → "load an SVG"); **Not decided yet → Shared crates** notes that the tracing, fitting and pixel crates are kept for the acrylic applet.
+- **Master spec ([`SPEC.md`](../../../SPEC.md)):** the Applets row ("a flat-colour image or SVG" → SVG); the Playwright smoke test ("load an image" → "load an SVG"); **Not decided yet → Shared crates** notes that the tracing, fitting and pixel crates are kept for the acrylic applet.
 - **Flat-art spec:**
   - Scope: input is one colour SVG; "Supported art" and the colour-count text lose everything about images, edge smoothing and edge tones.
   - Crates, Engine layout and Interfaces: remove `ColorQuantizer` and `flatart-quant-kmeans`; move `BorderTracer`, `CurveFitter`, `RasterStages` (except `paint`) and their crates to the acrylic spec (or a shared section), and the image-decoding row with them.
@@ -98,10 +100,10 @@ Draft it first, show the user the wording, and write it only once approved (inde
 
 ## Deliverables
 - The approved spec change, written.
-- Every removal in **Removed**, with the code, tests, docs (crate docs, [`README.md`](../../README.md), `00-index.md` intro if needed) and comments citing removed SPEC sections updated.
+- Every removal in **Removed**, with the code, tests, docs (crate docs, [`README.md`](../../../README.md), `00-index.md` intro if needed) and comments citing removed SPEC sections updated.
 - Every item in **Kept** still builds and passes its own unit and conformance tests, with no consumer.
 - No port or domain type changes beyond the removals listed. Any other change to a kept port's signature: stop and flag.
-- The WASM size before and after, in [`NOTES.md`](NOTES.md)'s size table.
+- The WASM size before and after, in [`NOTES.md`](../NOTES.md)'s size table.
 - Svelte and TypeScript rules from `.claude/CLAUDE.md` (skills, autofixer) for every web file touched.
 
 ## Acceptance
