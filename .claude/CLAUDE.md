@@ -53,9 +53,9 @@ Modularity is imperative. Every unit has one clear job and a narrow public surfa
 ## Rust
 - **Modularity is 100% paramount.** Single responsibility at every level: crate, module, type, function.
 - **Consumers and providers are separate:**
-  - **Consumers** (`flatart-pipeline`, wiring crates) depend only on **capability interfaces** in `flatart-ports`, named for what they do: `ColorQuantizer` (detect colours), `BorderTracer` (vectorise), `CurveFitter`, `Triangulator`, `Exporter<VectorModel>` (SVG, STEP), `Exporter<MeshModel>` (3MF), `SlicerDialect`.
+  - **Consumers** (`flatart-pipeline`, wiring crates) depend only on **capability interfaces** in `flatart-ports`, named for what they do: `ShapeReader` (read the SVG), `BorderTracer` (vectorise), `CurveFitter`, `Triangulator`, `Exporter<VectorModel>` (SVG, STEP), `Exporter<MeshModel>` (3MF), `SlicerDialect`.
   - **Providers** (adapter crates) implement one interface each. The third-party library is a private implementation detail of that crate.
-- **Swapping a dependency touches only its adapter crate plus one line in the wiring crates.** Examples: k-means → median cut, the in-house tracer → vtracer, `truck` → `monstertruck`.
+- **Swapping a dependency touches only its adapter crate plus one line in the wiring crates.** Examples: the in-house tracer → vtracer, `truck` → `monstertruck`.
   - If a change would alter a port signature, a domain type or the pipeline flow, stop and flag it to the user.
 - **No third-party types in the public API** of `flatart-domain`, `flatart-ports` or `flatart-pipeline`. Adapters convert at their edge.
 - **Every port** has a documented contract and a conformance suite in `flatart-ports::testkit`. Every adapter runs that suite.
