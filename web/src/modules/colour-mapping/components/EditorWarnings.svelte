@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ColourCoverage } from '../../colours';
   import type { DroppedEdit } from '../../engine';
-  import { MAX_COLOURS, type ColourEditor } from '../editor.svelte';
+  import type { ColourEditor } from '../editor.svelte';
 
   interface Props {
     editor: ColourEditor;
@@ -18,9 +18,6 @@
   {#each empty as name (name)}
     <li>{name} has nothing mapped or painted to it, so it’s left out of the files.</li>
   {/each}
-  {#if editor.atLimit}
-    <li>All {MAX_COLOURS} output colours are in use.</li>
-  {/if}
   {#if droppedEdits.length > 0}
     <li>
       {droppedEdits.length === 1 ? '1 edit' : `${droppedEdits.length} edits`} couldn’t be applied and

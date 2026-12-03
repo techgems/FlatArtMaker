@@ -1,41 +1,14 @@
-//! Stage 4: the mode filter, then speckle merging.
+//! Clean-up: speckle merging.
 
-use crate::grid::{Grid, areas, most_common, tally};
+use crate::grid::{Grid, areas};
 use flatart_domain::settings::CleanUpSettings;
 use flatart_domain::{Label, LabelMap, Result};
 
 pub fn clean_up(map: &LabelMap, settings: &CleanUpSettings) -> Result<LabelMap> {
     let grid = Grid::new(map.width(), map.height());
-    let mut labels = mode_filter(grid, map.labels());
+    let mut labels = map.labels().to_vec();
     merge_speckles(grid, &mut labels, settings.speckle_area.get() as usize);
     LabelMap::new(map.width(), map.height(), map.upscale(), labels)
-}
-
-/// Each inside cell takes the most common inside label in its 3 × 3 block,
-/// keeping its own on a tie. Removes the stray in-between colours that edge
-/// smoothing leaves.
-pub fn mode_filter(grid: Grid, labels: &[Label]) -> Vec<Label> {
-    let mut counts = Vec::with_capacity(9);
-    (0..grid.len())
-        .map(|i| {
-            let own = labels[i];
-            if own.is_outside() {
-                return own;
-            }
-            counts.clear();
-            tally(&mut counts, own);
-            for n in grid.ring(i) {
-                if !labels[n].is_outside() {
-                    tally(&mut counts, labels[n]);
-                }
-            }
-            let own_count = counts[0].1;
-            match most_common(&counts) {
-                Some(best) if counts.iter().any(|&(l, n)| l == best && n > own_count) => best,
-                _ => own,
-            }
-        })
-        .collect()
 }
 
 /// Merges each connected area smaller than `min_cells` into the neighbouring

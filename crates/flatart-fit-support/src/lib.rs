@@ -1,6 +1,10 @@
 //! What every [`CurveFitter`] adapter shares, whichever library fits the
-//! curves (Pipeline step 7). An adapter supplies only the function that fits
-//! one corner-free run, and calls [`fit`].
+//! curves. An adapter supplies only the function that fits one corner-free
+//! run, and calls [`fit`].
+//!
+//! Kept for the acrylic applet's brightness tracing
+//! (`specs/acrylic-flat-to-paint.md`, "From an image"). Flat art takes SVG
+//! only, so no wiring uses this crate yet.
 //!
 //! - `fit`: validates the input, splits at corners, and fits each run,
 //!   checking every fit and fitting tighter or splitting when one fails.

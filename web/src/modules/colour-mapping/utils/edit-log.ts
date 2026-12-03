@@ -1,4 +1,4 @@
-import type { EditLog, EditOp, Oklab, OutputColourId } from '../../engine';
+import type { EditLog, EditOp, OutputColourId } from '../../engine';
 
 /** IDs below this are the automatic colours (SPEC "Stable IDs"); as Rust's `OutputColourId::FIRST_ADDED`. */
 export const FIRST_ADDED_ID = 0x8000;
@@ -36,11 +36,4 @@ export function nextOutputId(log: EditLog): OutputColourId {
     0,
   );
   return Math.max(highest, FIRST_ADDED_ID);
-}
-
-/** The active eyedropper pins: detection depends on them. */
-export function pins(log: EditLog): Oklab[] {
-  return log.ops
-    .slice(0, log.position)
-    .flatMap((op) => (op.op === 'pinDetected' ? [op.colour] : []));
 }

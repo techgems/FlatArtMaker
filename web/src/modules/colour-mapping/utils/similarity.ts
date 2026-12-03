@@ -5,11 +5,10 @@ export type Merge = SimilarityTree['merges'][number];
 
 /**
  * The groups left after merging down to `count` (at least 1), as detected
- * labels. Edge tones always fold, so fewer groups may remain. Mirrors
- * `SimilarityTree::groups` in `flatart-domain`.
+ * labels. Mirrors `SimilarityTree::groups` in `flatart-domain`.
  */
 export function groups(tree: SimilarityTree, count: number): number[][] {
-  const steps = Math.max(tree.colours - Math.max(count, 1), tree.edgeTones, 0);
+  const steps = Math.max(tree.colours - Math.max(count, 1), 0);
   const members: number[][] = Array.from({ length: tree.colours }, (_, i) => [i]);
   for (const merge of tree.merges.slice(0, steps)) {
     const joined = merge.joined.flatMap((g) => {
@@ -23,14 +22,13 @@ export function groups(tree: SimilarityTree, count: number): number[][] {
 }
 
 /**
- * The merge that takes `count` groups down to `count - 1`, if any.
- * `undefined` while `count` is above the colours that aren't edge tones,
- * since lowering it there changes nothing. Mirrors `SimilarityTree::next_merge`.
+ * The merge that takes `count` groups down to `count - 1`, if any: none at
+ * a count of 1, or above the number of colours. Mirrors
+ * `SimilarityTree::next_merge`.
  */
 export function nextMerge(tree: SimilarityTree, count: number): Merge | undefined {
   const step = tree.colours - count;
-  if (step < 0 || step < tree.edgeTones) return undefined;
-  return tree.merges[step];
+  return step < 0 ? undefined : tree.merges[step];
 }
 
 /** The detected labels in `group` (a label, or `colours + i` for merge `i`). */

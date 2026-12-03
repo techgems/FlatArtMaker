@@ -1,5 +1,5 @@
-//! The colour-mapping edit log (SPEC Pipeline steps 2–5). `flatart-mapping`
-//! replays it.
+//! The colour-mapping edit log (SPEC "Pipeline", steps 4 and 5).
+//! `flatart-mapping` replays it.
 
 use crate::{ColourName, Error, Oklab, OutputColourId, PxPoint, Result, Rgb};
 use serde::{Deserialize, Serialize};
@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct Paint {
-    /// The clicked point, in source-image pixels.
+    /// The clicked point, in image-space pixels (SPEC "SVG input").
     pub at: PxPoint,
     pub colour: OutputColourId,
 }
@@ -51,10 +51,6 @@ pub enum EditOp {
     /// The new slot order.
     Reorder {
         order: Vec<OutputColourId>,
-    },
-    /// A colour from the eyedropper, used as a fixed centre in detection.
-    PinDetected {
-        colour: Oklab,
     },
     ResetMapping {
         clear_paint: bool,
@@ -139,17 +135,6 @@ impl EditLog {
             .unwrap_or(0);
         OutputColourId(highest.max(OutputColourId::FIRST_ADDED.0))
     }
-
-    /// The active eyedropper pins, which detection needs before mapping runs.
-    pub fn pins(&self) -> Vec<Oklab> {
-        self.active()
-            .iter()
-            .filter_map(|op| match op {
-                EditOp::PinDetected { colour } => Some(*colour),
-                _ => None,
-            })
-            .collect()
-    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -180,9 +165,9 @@ impl From<EditLog> for EditLogRepr {
 mod tests {
     use super::*;
 
-    fn pin(l: f64) -> EditOp {
-        EditOp::PinDetected {
-            colour: Oklab::new(l, 0.0, 0.0).unwrap(),
+    fn base(n: u16) -> EditOp {
+        EditOp::SetBase {
+            id: Some(OutputColourId(n)),
         }
     }
 
@@ -190,8 +175,8 @@ mod tests {
     fn undo_and_redo_move_the_position() {
         let mut log = EditLog::new();
         assert!(!log.undo());
-        log.push(pin(0.1));
-        log.push(pin(0.2));
+        log.push(base(1));
+        log.push(base(2));
         assert!(log.undo());
         assert_eq!(log.active().len(), 1);
         assert!(log.redo());
@@ -202,21 +187,20 @@ mod tests {
     #[test]
     fn push_after_undo_drops_the_redo_tail() {
         let mut log = EditLog::new();
-        log.push(pin(0.1));
-        log.push(pin(0.2));
+        log.push(base(1));
+        log.push(base(2));
         log.undo();
-        log.push(pin(0.3));
-        assert_eq!(log.all().len(), 2);
-        assert_eq!(log.all()[0], pin(0.1));
-        assert_eq!(log.pins()[1].l(), 0.3);
+        log.push(base(3));
+        assert_eq!(log.all(), [base(1), base(3)]);
     }
 
     #[test]
-    fn pins_only_counts_active_operations() {
+    fn only_operations_before_the_position_are_active() {
         let mut log = EditLog::new();
-        log.push(pin(0.1));
+        log.push(base(1));
         log.undo();
-        assert!(log.pins().is_empty());
+        assert!(log.active().is_empty());
+        assert_eq!(log.all().len(), 1);
     }
 
     #[test]
@@ -235,7 +219,7 @@ mod tests {
 
     #[test]
     fn position_past_the_end_is_rejected() {
-        assert!(EditLog::from_parts(vec![pin(0.1)], 2).is_err());
+        assert!(EditLog::from_parts(vec![base(1)], 2).is_err());
         let json = r#"{"ops":[],"position":1}"#;
         assert!(serde_json::from_str::<EditLog>(json).is_err());
     }
@@ -243,7 +227,7 @@ mod tests {
     #[test]
     fn round_trips_through_json() {
         let mut log = EditLog::new();
-        log.push(pin(0.1));
+        log.push(base(1));
         log.push(EditOp::Rename {
             id: OutputColourId(1),
             name: ColourName::new("Black").unwrap(),

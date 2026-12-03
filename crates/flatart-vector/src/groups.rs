@@ -1,4 +1,4 @@
-//! Step 3 of SVG import: fills that look the same are one detected colour.
+//! Pipeline step 3: fills that look the same are one detected colour.
 
 use crate::oklab::oklab;
 use flatart_domain::{Oklab, Result, Rgb};

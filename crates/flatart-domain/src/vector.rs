@@ -1,4 +1,4 @@
-//! Vector art from an imported SVG (SPEC "SVG import"), in image space.
+//! Vector art from an imported SVG (SPEC "SVG input"), in image space.
 
 use crate::{BorderMap, CubicBezier, Error, Px, Result, Rgb};
 

@@ -31,7 +31,7 @@ function withPalette(
 /**
  * `preview` with `op` applied as far as it can be without the engine, so an
  * edit shows at once. The engine's own result replaces it a moment later;
- * pins and resets, which need detection or the automatic mapping, wait for it.
+ * a reset, which needs the automatic mapping, waits for it.
  * `detected` is the detected label map, for remapping a detected colour.
  */
 export function applyLocally(
@@ -107,7 +107,6 @@ export function applyLocally(
       const rest = colours.filter((c) => !op.order.includes(c.id));
       return next(withPalette(mapped, [...ordered, ...rest]));
     }
-    case 'pinDetected':
     case 'resetMapping':
       return preview;
     default: {

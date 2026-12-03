@@ -65,6 +65,7 @@ macro_rules! bounded_f64 {
 
             /// For constants known to be valid (defaults). Not every type has one.
             #[allow(dead_code)]
+            #[allow(dead_code, reason = "only types with a constant default use it")]
             pub(crate) const fn new_unchecked(value: f64) -> Self {
                 Self(value)
             }
@@ -119,6 +120,7 @@ macro_rules! bounded_int {
             }
 
             /// For constants known to be valid (defaults).
+            #[allow(dead_code, reason = "only types with a constant default use it")]
             pub(crate) const fn new_unchecked(value: $int) -> Self {
                 Self(value)
             }

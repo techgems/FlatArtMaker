@@ -1,17 +1,22 @@
 use flatart_domain::{BorderMap, ColourMapping, Detection, Paint, Result, VectorArt};
 
+/// The brightest channel value still read as black. A fill whose red, green
+/// and blue are all at most this (`#202020` and darker) is pure black, so
+/// near-black tones a vectoriser leaves don't become colours of their own
+/// (SPEC "Pipeline", step 3).
+pub const NEAR_BLACK_MAX: u8 = 0x20;
+
 /// Fills at most this far apart (ΔE), directly or through a chain of
-/// fills, are one detected colour (SPEC "SVG import", step 3).
+/// fills, are one detected colour (SPEC "Pipeline", step 3).
 pub const SAME_COLOUR_MAX: f64 = 2.5;
 
-/// The vector stages of SVG import (SPEC "SVG import", steps 3 and 5).
+/// The vector stages (SPEC "Pipeline", steps 3 and 5).
 ///
 /// # Contract
 /// Every method is deterministic.
 ///
 /// - **Near black:** a fill whose red, green and blue are all at most
-///   [`NEAR_BLACK_MAX`](crate::NEAR_BLACK_MAX) counts as exactly black
-///   (OKLab 0, 0, 0), as in colour detection for images.
+///   [`NEAR_BLACK_MAX`] counts as exactly black (OKLab 0, 0, 0).
 /// - **Groups:** fills whose colours (after the near-black rule) are within
 ///   [`SAME_COLOUR_MAX`] ΔE of each other, directly or through a chain of
 ///   fills, form one group, whether or not their faces touch. Groups are

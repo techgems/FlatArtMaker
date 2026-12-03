@@ -14,7 +14,11 @@ function memoryStorage(): SlicerStorage {
 
 async function loadedClient(): Promise<EngineClient> {
   const client = createFakeEngineClient();
-  await client.loadImage({ width: 1, height: 1, data: new Uint8Array([9, 9, 9, 255]) });
+  await client.loadSvg(
+    new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#090909"/></svg>',
+    ),
+  );
   return client;
 }
 
@@ -44,7 +48,7 @@ describe('Downloads', () => {
     expect(downloads.slicer).toBe('bambu');
   });
 
-  it('saves the 3MF for the chosen slicer, named after the image', async () => {
+  it('saves the 3MF for the chosen slicer, named after the file', async () => {
     const save = vi.fn();
     const client = await loadedClient();
     const downloads = new Downloads({ client, name: 'jolteon' }, { storage: null, save });

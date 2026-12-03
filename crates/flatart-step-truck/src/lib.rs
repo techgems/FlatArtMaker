@@ -1,5 +1,5 @@
 //! [`Exporter<VectorModel>`](flatart_ports::Exporter) for STEP (AP214), the
-//! file people edit in CAD (Pipeline step 9).
+//! file people edit in CAD (Pipeline step 7).
 //!
 //! - `place`: the borders' Béziers in model space (mm, y up), placed like
 //!   the 3MF.

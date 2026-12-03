@@ -1,6 +1,6 @@
 <script lang="ts">
   import { UploadZone } from '../upload-zone.svelte';
-  import { ACCEPTED_TYPES } from '../utils/accepted';
+  import { SVG_TYPE } from '../utils/accepted';
 
   interface Props {
     onfile: (file: File) => void;
@@ -26,14 +26,14 @@
 >
   <span class="plus" aria-hidden="true">+</span>
   <span class="title">New project</span>
-  <span class="hint">Click to choose an image or SVG, or drop one here</span>
+  <span class="hint">Click to choose an SVG, or drop one here</span>
   {#if zone.rejected}
     <span class="error" role="alert">{zone.rejected}</span>
   {/if}
   <input
     type="file"
-    aria-label="New project: choose a PNG, JPG or WebP image, or an SVG"
-    accept={ACCEPTED_TYPES.join(',')}
+    aria-label="New project: choose an SVG"
+    accept="{SVG_TYPE},.svg"
     onchange={(event) => {
       zone.take(event.currentTarget.files);
       event.currentTarget.value = '';

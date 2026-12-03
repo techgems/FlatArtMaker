@@ -1,4 +1,4 @@
-//! Step 5 of SVG import: faces take their output colours, paints apply,
+//! Pipeline step 5: faces take their output colours, paints apply,
 //! and neighbouring faces of one colour merge.
 
 use crate::geometry::{P, inside, ring, rings, signed_area, xy};

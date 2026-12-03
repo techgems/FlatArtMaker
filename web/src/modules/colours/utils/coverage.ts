@@ -11,9 +11,9 @@ export interface ColourCoverage {
 
 /**
  * Each output colour's slot and coverage. Slots count, in palette order,
- * only colours with a part in the model (any traced face), so they run
- * 1, 2, 3, … without gaps, as in the exports. Without `faces` (nothing
- * traced yet, as in the colour editor), a colour with any cell counts.
+ * only colours with a part in the model (any face of the border map), so
+ * they run 1, 2, 3, … without gaps, as in the exports. Without `faces` (no
+ * border map yet, as in the colour editor), a colour with any cell counts.
  */
 export function coverage(mapped: MappedPreview, faces?: readonly Face[]): ColourCoverage[] {
   const pixels = new Map<number, number>();

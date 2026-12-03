@@ -1,8 +1,10 @@
 use flatart_domain::settings::{CleanUpSettings, LoadSettings, PrintabilitySettings};
 use flatart_domain::{LabelMap, LoadedImage, Paint, Printable, Result, RgbaImage};
 
-/// The pixel stages: load (Pipeline step 1), clean up (4), region painting
-/// (5) and printability (6).
+/// The pixel stages. Flat art uses only `paint`, for the label map the
+/// colour editor shows (SPEC "Pipeline", step 5). `load`, `clean_up` and
+/// `printability` are kept for the acrylic applet's brightness tracing
+/// (SPEC "Crates").
 ///
 /// # Contract
 /// Every method is deterministic. Label maps keep their size, except that
@@ -17,9 +19,7 @@ use flatart_domain::{LabelMap, LoadedImage, Paint, Printable, Result, RgbaImage}
 ///   - `bounds` is the bounding box of the pixels that aren't outside.
 ///   - Fails with `InvalidInput` when every pixel is outside.
 /// - **`clean_up`:**
-///   - A mode filter: each cell takes the most common label in its 3 × 3
-///     neighbourhood, keeping its own label on a tie.
-///   - Then speckle merging: a connected area smaller than
+///   - Speckle merging: a connected area smaller than
 ///     `settings.speckle_area` cells takes the label it shares the longest
 ///     border with. An area that borders only the outside is kept.
 ///   - Outside cells never change, and no cell becomes outside. No label

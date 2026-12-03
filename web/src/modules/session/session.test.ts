@@ -1,22 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeEngineClient } from '../engine';
-import type { RgbaPixels, Settings } from '../engine';
+import type { Settings } from '../engine';
 import { Session, type SessionWork } from './session.svelte';
 
-/** Two opaque pixels, red and blue, whatever the file. */
-function decode(): Promise<RgbaPixels> {
-  return Promise.resolve({
-    width: 2,
-    height: 1,
-    data: new Uint8Array([255, 0, 0, 255, 0, 0, 255, 255]),
-  });
-}
+/** A red and a blue square side by side. */
+const file = new File(
+  [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2">' +
+      '<rect width="2" height="2" fill="#ff0000"/><rect x="2" width="2" height="2" fill="#0000ff"/></svg>',
+  ],
+  'dragonite.svg',
+  { type: 'image/svg+xml' },
+);
 
-const file = new File([new Uint8Array([1])], 'jolteon.png', { type: 'image/png' });
-
-/** An open session, with its background trace finished. */
+/** An open session, with its background results finished. */
 async function opened(): Promise<Session> {
-  const session = new Session(createFakeEngineClient(), { decode, delayMs: 100 });
+  const session = new Session(createFakeEngineClient(), { delayMs: 100 });
   await session.open(file);
   await vi.runAllTimersAsync();
   return session;
@@ -31,49 +30,31 @@ describe('Session', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('opens an image with its default settings and previews', async () => {
-    const session = await opened();
-    expect(session.phase).toBe('ready');
-    expect(session.name).toBe('jolteon');
-    expect(session.bounds).toEqual({ x: 0, y: 0, width: 2, height: 1 });
-    expect(session.settings?.colourHeight).toBe(1);
-    expect(session.previews?.mapped.palette.colours).toHaveLength(2);
-    expect(session.svgUrl).not.toBeNull();
-  });
-
-  it('opens an SVG through the engine, without the image decoder', async () => {
+  it('opens an SVG through the engine, with its default settings and previews', async () => {
     const client = createFakeEngineClient();
     const loadSvg = vi.spyOn(client, 'loadSvg');
-    const decoder = vi.fn(decode);
-    const session = new Session(client, { decode: decoder, delayMs: 100 });
-    const svg = new File(
-      [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2">' +
-          '<rect width="2" height="2" fill="#ff0000"/><rect x="2" width="2" height="2" fill="#0000ff"/></svg>',
-      ],
-      'dragonite.svg',
-      { type: 'image/svg+xml' },
-    );
-    await session.open(svg);
+    const session = new Session(client, { delayMs: 100 });
+    await session.open(file);
     await vi.runAllTimersAsync();
     expect(loadSvg).toHaveBeenCalledOnce();
-    expect(decoder).not.toHaveBeenCalled();
-    expect(session.source).toBe('svg');
+    expect(session.phase).toBe('ready');
+    expect(session.name).toBe('dragonite');
+    expect(session.bounds).toEqual({ x: 0, y: 0, width: 1024, height: 512 });
+    expect(session.settings?.colourHeight).toBe(1);
+    expect(session.settings?.advanced.outputColours).toBeUndefined();
     expect(session.previews?.mapped.palette.colours).toHaveLength(2);
-
-    session.close();
-    expect(session.source).toBe('image');
+    expect(session.originalUrl).not.toBeNull();
   });
 
-  it('is ready once the image is in; the colours, then the outputs follow', async () => {
+  it('is ready once the SVG is in; the colours, then the outputs follow', async () => {
     const client = createFakeEngineClient();
-    // The trace waits until the test lets it finish.
-    const trace = client.previews.bind(client);
-    let finishTrace = (): void => undefined;
+    // The full results wait until the test lets them finish.
+    const previews = client.previews.bind(client);
+    let finish = (): void => undefined;
     vi.spyOn(client, 'previews').mockImplementation(
-      () => new Promise((resolve) => (finishTrace = () => resolve(trace()))),
+      () => new Promise((resolve) => (finish = () => resolve(previews()))),
     );
-    const session = new Session(client, { decode, delayMs: 100 });
+    const session = new Session(client, { delayMs: 100 });
     await session.open(file);
     expect(session.phase).toBe('ready');
     expect(session.settings).not.toBeNull();
@@ -88,15 +69,14 @@ describe('Session', () => {
     expect(session.pending('outputs')).toBe(true);
     expect(session.previews).toBeNull();
 
-    finishTrace();
+    finish();
     await vi.runAllTimersAsync();
     expect(session.previews?.mapped).toBe(session.colours?.mapped);
-    expect(session.svgUrl).not.toBeNull();
     expect(session.progress).toBe('idle');
   });
 
-  it('drops the opening trace when a change comes first', async () => {
-    const session = new Session(createFakeEngineClient(), { decode, delayMs: 100 });
+  it('drops the opening results when a change comes first', async () => {
+    const session = new Session(createFakeEngineClient(), { delayMs: 100 });
     await session.open(file);
     session.update(withHeight(session.settings, 2));
     await vi.runAllTimersAsync();
@@ -128,19 +108,18 @@ describe('Session', () => {
     expect(session.phase).toBe('ready');
   });
 
-  it('fails with the reason when the image can’t be read', async () => {
-    const session = new Session(createFakeEngineClient(), {
-      decode: () => Promise.reject(new Error('not an image')),
-    });
-    await session.open(file);
+  it('fails with the reason when the SVG can’t be printed', async () => {
+    const session = new Session(createFakeEngineClient());
+    const text = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><text>Hi</text></svg>';
+    await session.open(new File([text], 'words.svg', { type: 'image/svg+xml' }));
     expect(session.phase).toBe('failed');
-    expect(session.error).toBe('not an image');
+    expect(session.error).toMatch(/text/);
   });
 
   it('reopens saved work: its settings and edits go to the engine', async () => {
     const client = createFakeEngineClient();
     const applyEdits = vi.spyOn(client, 'applyEdits');
-    const session = new Session(client, { decode });
+    const session = new Session(client);
     await session.open(file);
     const saved = {
       settings: withHeight(session.settings, 2.5),
@@ -164,7 +143,7 @@ describe('Session', () => {
 
   it('reports every change, settings or edits, for autosave', async () => {
     const onchange = vi.fn<(work: SessionWork) => void>();
-    const session = new Session(createFakeEngineClient(), { decode, delayMs: 100, onchange });
+    const session = new Session(createFakeEngineClient(), { delayMs: 100, onchange });
     await session.open(file);
     expect(onchange).not.toHaveBeenCalled();
     session.update(withHeight(session.settings, 2));
@@ -177,7 +156,7 @@ describe('Session', () => {
     const session = await opened();
     session.close();
     expect(session.phase).toBe('empty');
-    expect(session.imageUrl).toBeNull();
+    expect(session.originalUrl).toBeNull();
     expect(session.settings).toBeNull();
   });
 });

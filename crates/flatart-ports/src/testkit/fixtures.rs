@@ -1,8 +1,8 @@
 //! Small inputs shared by the suites and by adapter tests.
 
 use flatart_domain::settings::{
-    Advanced, CornerThreshold, Extrusion, FitSettings, LayerHeight, MappingSettings,
-    OutputColourTarget, PrintScale, SmoothingTolerance, TraceSettings, TraceUpscale,
+    CornerThreshold, Extrusion, FitSettings, LayerHeight, MappingSettings, OutputColourTarget,
+    PrintScale, SmoothingTolerance, TraceSettings, TraceUpscale,
 };
 use flatart_domain::{
     Border, BorderEnds, BorderId, BorderMap, ColourName, CubicBezier, Degrees, DetectedColour,
@@ -147,13 +147,9 @@ pub fn upscaled(map: &LabelMap, k: u8) -> LabelMap {
     LabelMap::new(w * k32, h * k32, upscale, cells).expect("sizes match by construction")
 }
 
-/// The default fit settings: 0.5 px tolerance, 60° corners.
+/// The fit settings flat art defaulted to: 0.5 px tolerance, 60° corners.
 pub fn fit_settings() -> FitSettings {
-    let advanced = Advanced::default();
-    FitSettings {
-        tolerance: advanced.smoothing,
-        corner: advanced.corner,
-    }
+    fit_settings_with(0.5, 60.0)
 }
 
 /// Fit settings with an explicit tolerance and corner angle.
@@ -200,7 +196,6 @@ pub fn detection() -> Detection {
 /// Mapping settings asking for `target` output colours.
 pub fn mapping_settings(target: u16) -> MappingSettings {
     MappingSettings {
-        fold_edge_tones: true,
         target: OutputColourTarget::new(target).expect("a valid colour count"),
     }
 }

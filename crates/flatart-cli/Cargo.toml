@@ -24,11 +24,7 @@ png = "0.18.1"
 
 # The concrete adapters. Only the wiring crates name these.
 flatart-raster = { path = "../flatart-raster" }
-flatart-quant-kmeans = { path = "../flatart-quant-kmeans" }
 flatart-mapping = { path = "../flatart-mapping" }
-flatart-trace-graph = { path = "../flatart-trace-graph" }
-flatart-fit-kurbo = { path = "../flatart-fit-kurbo" }
-flatart-fit-visioncortex = { path = "../flatart-fit-visioncortex" }
 flatart-mesh = { path = "../flatart-mesh" }
 flatart-tri-itriangle = { path = "../flatart-tri-itriangle" }
 flatart-svg = { path = "../flatart-svg" }

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { coverage } from '../../colours';
-  import { getSession } from '../../session';
   import { getColourEditor } from '../context';
   import ColourCount from './ColourCount.svelte';
   import ColoursInUse from './ColoursInUse.svelte';
@@ -9,10 +8,9 @@
   import MappingGrid from './MappingGrid.svelte';
 
   const editor = getColourEditor();
-  const session = getSession();
 
   const preview = $derived(editor.preview);
-  // Nothing is traced while editing, so a colour counts once any area uses it.
+  // No border map is built while editing, so a colour counts once any area uses it.
   const rows = $derived(preview ? coverage(preview.mapped) : []);
 
   function show(dialog: HTMLDialogElement): void {
@@ -47,7 +45,7 @@
     aria-labelledby="editor-heading"
     {onkeydown}
     oncancel={(event) => {
-      // Esc closes the area menu or the eyedropper first, then closes like Cancel.
+      // Esc closes the area menu or a colour popover first, then closes like Cancel.
       event.preventDefault();
       if (!editor.leaveTool()) void editor.cancel();
     }}
@@ -61,21 +59,12 @@
     </header>
 
     <div class="body">
-      <!-- An SVG has no pixels to pick from: no eyedropper. -->
-      <EditorCanvas {editor} imageUrl={session.source === 'svg' ? null : session.imageUrl} />
+      <EditorCanvas {editor} />
       <aside class="panel">
         {#if preview}
           <ColoursInUse {editor} {rows} />
-          <!-- An SVG's colours are its output colours: there's no count to set. -->
-          {#if session.source === 'image'}
-            <ColourCount {editor} mapped={preview.mapped} />
-          {/if}
-          <MappingGrid
-            {editor}
-            mapped={preview.mapped}
-            {rows}
-            pinnable={session.source === 'image'}
-          />
+          <ColourCount {editor} mapped={preview.mapped} />
+          <MappingGrid {editor} mapped={preview.mapped} {rows} />
           <EditorWarnings {editor} {rows} droppedEdits={preview.droppedEdits} />
         {/if}
       </aside>

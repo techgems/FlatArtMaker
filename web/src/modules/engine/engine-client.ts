@@ -1,18 +1,17 @@
 import type {
   ColourPreview,
   EditLog,
-  LoadedImageInfo,
+  LoadedSvgInfo,
   MeshBuffers,
   Previews,
-  RgbaPixels,
   Settings,
   Slicer,
 } from './types';
 
 /**
  * The UI's only way into the engine. It holds one open project: loading an
- * image or an SVG starts a new one. Every call except `version` rejects
- * until one is loaded.
+ * SVG starts a new one. Every call except `version` rejects until one is
+ * loaded.
  *
  * Implementations: `createWorkerEngineClient` (WASM in a worker), and
  * `createFakeEngineClient` for tests. `engineClientContract` checks both.
@@ -20,27 +19,22 @@ import type {
 export interface EngineClient {
   version(): Promise<string>;
   /**
-   * Starts over on `pixels`: no edits, and the default settings sized to
-   * 100 mm on the art's longest side, which it returns. `pixels.data` may be
-   * transferred to the engine, so don't use it afterwards.
+   * Starts over on an SVG file's bytes (SPEC "SVG input"): no edits, and
+   * the default settings sized to 100 mm on the art's longest side, which
+   * it returns. They set no colour count, so each detected colour (fills
+   * that look the same count once) is its own output colour. Rejects an SVG
+   * that can't be printed, saying why. `svg` may be transferred to the
+   * engine, so don't use it afterwards.
    */
-  loadImage(pixels: RgbaPixels): Promise<LoadedImageInfo>;
-  /**
-   * Starts over on an SVG file's bytes (SPEC "SVG import"): no edits, and
-   * the defaults sized to 100 mm. Each detected colour (fills that look
-   * the same count once) is its own output colour, with no limit, whatever
-   * the colour count setting says. Rejects an SVG that can't be printed, saying why. `svg` may
-   * be transferred to the engine.
-   */
-  loadSvg(svg: Uint8Array): Promise<LoadedImageInfo>;
+  loadSvg(svg: Uint8Array): Promise<LoadedSvgInfo>;
   /** Rejects settings out of range, leaving the current ones. */
   setSettings(settings: Settings): Promise<void>;
   /** Replaces the edit log. Operations that can't apply are listed in the report. */
   applyEdits(log: EditLog): Promise<void>;
   previews(): Promise<Previews>;
   /**
-   * The colour stages only, for the colour editor: much cheaper than
-   * `previews`, since nothing is traced.
+   * The colour stages only, for the colour editor: cheaper than
+   * `previews`, since no border map is built.
    */
   colourPreview(): Promise<ColourPreview>;
   /**

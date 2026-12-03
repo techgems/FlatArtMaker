@@ -1,5 +1,9 @@
-//! [`CurveFitter`](flatart_ports::CurveFitter) adapter: fits cubic Béziers to
-//! a polyline with kurbo (Pipeline step 7).
+//! [`CurveFitter`](flatart_ports::CurveFitter) adapter: fits cubic Béziers
+//! to a polyline with kurbo.
+//!
+//! Kept for the acrylic applet's brightness tracing
+//! (`specs/acrylic-flat-to-paint.md`, "From an image"). Flat art takes SVG
+//! only, so no wiring uses this crate yet.
 //!
 //! - `fitter`: the adapter. Corner splitting, the checks and the
 //!   fit-or-split loop come from `flatart-fit-support`.

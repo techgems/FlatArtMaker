@@ -3,10 +3,9 @@ import type { EngineClient } from './engine-client';
 import type {
   ColourPreview,
   EditLog,
-  LoadedImageInfo,
+  LoadedSvgInfo,
   MeshBuffers,
   Previews,
-  RgbaPixels,
   Settings,
   Slicer,
   VectorModel,
@@ -41,7 +40,7 @@ export function createEngineHost(
 
   async function open(): Promise<Engine> {
     await module;
-    if (project === null) throw new Error('No image is loaded');
+    if (project === null) throw new Error('No SVG is loaded');
     return project;
   }
 
@@ -50,21 +49,7 @@ export function createEngineHost(
       return (await module).engineVersion();
     },
 
-    async loadImage(pixels: RgbaPixels): Promise<LoadedImageInfo> {
-      const { Engine } = await module;
-      const next = new Engine();
-      try {
-        const info = next.loadImage(pixels.data, pixels.width, pixels.height);
-        project?.free();
-        project = next;
-        return info;
-      } catch (cause) {
-        next.free();
-        throw cause;
-      }
-    },
-
-    async loadSvg(svg: Uint8Array): Promise<LoadedImageInfo> {
+    async loadSvg(svg: Uint8Array): Promise<LoadedSvgInfo> {
       const { Engine } = await module;
       const next = new Engine();
       try {

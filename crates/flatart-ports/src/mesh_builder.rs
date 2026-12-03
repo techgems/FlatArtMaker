@@ -2,7 +2,7 @@ use crate::Triangulator;
 use flatart_domain::settings::MeshSettings;
 use flatart_domain::{MeshModel, Result, VectorModel};
 
-/// Builds the printable parts from the vector model (Pipeline step 8).
+/// Builds the printable parts from the vector model (Pipeline step 6).
 ///
 /// B is `model.extrusion.base` (`None` for no base) and C is
 /// `model.extrusion.colour`.

@@ -14,7 +14,6 @@
 
 pub mod border_map;
 pub mod border_tracer;
-pub mod color_quantizer;
 pub mod colour_mapper;
 pub mod curve_fitter;
 pub mod exporter;

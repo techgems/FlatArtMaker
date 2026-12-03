@@ -3,7 +3,7 @@ use flatart_domain::{MeshModel, PackageFile, Result};
 /// The 3MF model part, which every dialect writes.
 pub const MODEL_PATH: &str = "3D/3dmodel.model";
 
-/// The slicer-specific part of a 3MF (Pipeline step 9).
+/// The slicer-specific part of a 3MF (Pipeline step 7).
 ///
 /// A dialect writes the model part (its part layout and part names) and the
 /// slicer's config under `Metadata/` (the extruder per part). The 3MF

@@ -64,13 +64,8 @@
       oncancel={() => (editor.newColourIn = null)}
     />
   {:else}
-    <button
-      type="button"
-      class="new"
-      disabled={editor.atLimit}
-      onclick={() => (editor.newColourIn = 'menu')}
-    >
-      {editor.atLimit ? 'All 16 colours are in use' : '+ New colour…'}
+    <button type="button" class="new" onclick={() => (editor.newColourIn = 'menu')}>
+      + New colour…
     </button>
   {/if}
 </div>
@@ -143,10 +138,5 @@
     font-size: 0.85rem;
     border-top: 1px solid var(--color-border);
     border-radius: 0;
-  }
-
-  .new:disabled {
-    cursor: default;
-    color: var(--color-muted);
   }
 </style>

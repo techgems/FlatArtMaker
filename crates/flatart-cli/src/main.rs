@@ -1,8 +1,8 @@
-//! `flatart`: turns a flat-colour PNG into a colour-separated 3MF (and,
-//! optionally, an SVG).
+//! `flatart`: turns a finished colour SVG into a colour-separated 3MF (and,
+//! optionally, an SVG and a STEP file).
 
 use clap::{Parser, ValueEnum};
-use flatart_cli::{Fitter, Job, Slicer, ThinFix, read_png};
+use flatart_cli::{Job, Slicer};
 use flatart_domain::{EditLog, ExportOptions};
 use flatart_pipeline::THUMBNAIL_SIDE;
 use std::path::{Path, PathBuf};
@@ -16,19 +16,11 @@ enum SlicerArg {
     Bambu,
 }
 
-#[derive(Debug, Clone, Copy, ValueEnum)]
-enum FitterArg {
-    /// kurbo.
-    Kurbo,
-    /// visioncortex, the curve fitting behind vtracer.
-    Visioncortex,
-}
-
-/// Turns a flat-colour PNG into a colour-separated 3MF.
+/// Turns a finished colour SVG into a colour-separated 3MF.
 #[derive(Debug, Parser)]
 #[command(name = "flatart", version)]
 struct Args {
-    /// The input PNG.
+    /// The input SVG.
     input: PathBuf,
     /// The 3MF to write.
     output: PathBuf,
@@ -41,8 +33,8 @@ struct Args {
     /// Also write the model as a STEP file here, for CAD.
     #[arg(long)]
     step: Option<PathBuf>,
-    /// How many output colours (filaments) to start with, 1–16. Images only:
-    /// every colour of an SVG is its own output colour.
+    /// How many output colours (filaments) to merge the SVG's colours down
+    /// to, from 1 up to the number of colours it has. Default: every colour.
     #[arg(long = "output-colors")]
     output_colours: Option<u16>,
     /// Base height B in mm. 0 means no base.
@@ -54,15 +46,6 @@ struct Args {
     /// The art's width in mm. The height follows the aspect ratio.
     #[arg(long = "size-x", default_value_t = 100.0)]
     size_x: f64,
-    /// Turn the thin-feature fix off.
-    #[arg(long = "no-thin-fix", conflicts_with = "min_width")]
-    no_thin_fix: bool,
-    /// The thin-feature fix's smallest width in mm, 0.25–1.2.
-    #[arg(long = "min-width", default_value_t = 0.25)]
-    min_width: f64,
-    /// Which library fits the curves.
-    #[arg(long, value_enum, default_value_t = FitterArg::Kurbo)]
-    fitter: FitterArg,
     /// A saved edit log (JSON) to replay.
     #[arg(long)]
     edits: Option<PathBuf>,
@@ -90,17 +73,23 @@ fn report_written(paths: &[&Path]) {
     }
 }
 
-fn run(args: Args) -> Result<(), String> {
-    let is_svg = args
-        .input
+/// Only SVG input is accepted; an image has to be vectorised first.
+fn require_svg(path: &Path) -> Result<(), String> {
+    let is_svg = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
-    let bytes = read(&args.input)?;
-    let base_job = if is_svg {
-        Job::svg(bytes)
-    } else {
-        Job::new(read_png(&bytes).map_err(|e| e.to_string())?)
-    };
+    if is_svg {
+        return Ok(());
+    }
+    Err(format!(
+        "{} is not an SVG. Only SVG files are accepted: vectorise an image first, \
+         for example with Affinity's Image Trace or Inkscape's Trace Bitmap",
+        path.display()
+    ))
+}
+
+fn run(args: Args) -> Result<(), String> {
+    require_svg(&args.input)?;
     let edits = match &args.edits {
         Some(path) => serde_json::from_slice::<EditLog>(&read(path)?)
             .map_err(|e| format!("can't read the edit log {}: {e}", path.display()))?,
@@ -111,17 +100,8 @@ fn run(args: Args) -> Result<(), String> {
         base: args.base,
         layer: args.layer,
         size_x: args.size_x,
-        thin_fix: if args.no_thin_fix {
-            ThinFix::Off
-        } else {
-            ThinFix::MinWidth(args.min_width)
-        },
         edits,
-        fitter: match args.fitter {
-            FitterArg::Kurbo => Fitter::Kurbo,
-            FitterArg::Visioncortex => Fitter::VisionCortex,
-        },
-        ..base_job
+        ..Job::svg(read(&args.input)?)
     };
     let slicer = match args.slicer {
         SlicerArg::Prusa => Slicer::Prusa,
@@ -149,10 +129,6 @@ fn run(args: Args) -> Result<(), String> {
     if let Some(step) = &args.step {
         write(step, &pipeline.export("step", &options).map_err(fail)?)?;
         written.push(step);
-    }
-    let thin = pipeline.printable().map_err(fail)?.thin_features.len();
-    if thin > 0 {
-        eprintln!("warning: {thin} feature(s) are thinner than the minimum width");
     }
     for dropped in &pipeline.mapped().map_err(fail)?.dropped_edits {
         eprintln!("warning: an edit was dropped: {dropped:?}");

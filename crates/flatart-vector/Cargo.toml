@@ -1,6 +1,6 @@
 [package]
 name = "flatart-vector"
-description = "VectorStages: the in-house vector stages of SVG import (rasterise, recolour). No third-party deps."
+description = "VectorStages: the in-house vector stages of SVG input (rasterise, recolour). No third-party deps."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

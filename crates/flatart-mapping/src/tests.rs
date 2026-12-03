@@ -265,12 +265,6 @@ fn reorder_changes_slots_but_not_names() {
 }
 
 #[test]
-fn pin_detected_changes_nothing_here() {
-    let pin = Oklab::new(0.5, 0.1, 0.1).unwrap();
-    assert_eq!(map([EditOp::PinDetected { colour: pin }]), map([]));
-}
-
-#[test]
 fn reset_mapping_restores_the_automatic_mapping() {
     let edits = [
         EditOp::Map {
@@ -428,7 +422,7 @@ impl Rng {
 
     fn op(&mut self) -> EditOp {
         const NAMES: [&str; 5] = ["Black", "black", "Sun", "Moon", "White2"];
-        match self.below(10) {
+        match self.below(9) {
             0 => EditOp::Map {
                 detected: self.oklab(),
                 output: self.id(),
@@ -453,9 +447,6 @@ impl Rng {
             },
             7 => EditOp::Reorder {
                 order: (0..self.below(5)).map(|_| self.id()).collect(),
-            },
-            8 => EditOp::PinDetected {
-                colour: self.oklab(),
             },
             _ => EditOp::ResetMapping {
                 clear_paint: self.below(2) == 0,

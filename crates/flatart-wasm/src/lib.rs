@@ -1,6 +1,6 @@
 //! Browser entry point, loaded by `web/src/modules/engine/engine.worker.ts`.
 //!
-//! - `wiring`: the adapters the browser ships (the CLI's set).
+//! - `wiring`: the adapters the browser ships (the CLI's set, without STEP).
 //! - `project`: one project's pipeline, in plain Rust.
 //! - `types`: results that aren't domain types, with generated TypeScript.
 //!
@@ -60,16 +60,10 @@ impl Engine {
         })
     }
 
-    /// Starts over on a new image (RGBA, 4 bytes per pixel, straight
-    /// alpha): no edits, default settings sized to 100 mm on the longest side.
-    #[wasm_bindgen(js_name = loadImage, unchecked_return_type = "LoadedImageInfo")]
-    pub fn load_image(&mut self, rgba: &[u8], width: u32, height: u32) -> JsResult<JsValue> {
-        to_js(&self.project.load_image(rgba, width, height).map_err(fail)?)
-    }
-
-    /// Starts over on an SVG file's bytes (SPEC "SVG import"): no edits,
-    /// default settings sized to 100 mm, one colour per visible fill.
-    #[wasm_bindgen(js_name = loadSvg, unchecked_return_type = "LoadedImageInfo")]
+    /// Starts over on an SVG file's bytes (SPEC "SVG input" in
+    /// `specs/flat-art.md`): no edits, default settings sized to 100 mm, one
+    /// colour per visible fill until a colour count is set.
+    #[wasm_bindgen(js_name = loadSvg, unchecked_return_type = "LoadedSvgInfo")]
     pub fn load_svg(&mut self, svg: &[u8]) -> JsResult<JsValue> {
         to_js(&self.project.load_svg(svg).map_err(fail)?)
     }
@@ -98,7 +92,7 @@ impl Engine {
         to_js(&self.project.mapped().map_err(fail)?)
     }
 
-    /// The output label map, cleaned up and painted, one cell per source pixel.
+    /// The output label map, painted, one cell per source pixel.
     #[wasm_bindgen(js_name = outputLabels)]
     pub fn output_labels(&mut self) -> JsResult<Vec<u16>> {
         self.project.output_labels().map_err(fail)

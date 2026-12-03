@@ -2,7 +2,8 @@ use crate::CurveFitter;
 use flatart_domain::settings::TraceSettings;
 use flatart_domain::{BorderMap, LabelMap, Result};
 
-/// Builds the shared-border map from an output label map (Pipeline step 7).
+/// Builds the shared-border map from an output label map.
+/// Brightness tracing only; no flat-art step uses it.
 ///
 /// # Contract
 /// - **Coordinates:** source-image pixels. Cell edges of a map with upscale

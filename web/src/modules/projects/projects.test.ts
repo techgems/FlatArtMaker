@@ -8,26 +8,16 @@ import {
 import { StorageFullError, type ProjectWork } from './project-store';
 import { Projects } from './projects.svelte';
 import { memoryImageStore } from './utils/image-store';
+import { isSupportedOriginal, originalFileName } from './utils/original';
 import { migrate } from './utils/record';
 
 function settings(colourHeight = 1): Settings {
   return {
-    version: 1,
+    version: 2,
     colourHeight,
     baseHeight: undefined,
     scale: 0.25,
-    minFeature: 0.4,
-    load: { alphaThreshold: 128, background: { r: 255, g: 255, b: 255 } },
-    advanced: {
-      detectedColours: 20,
-      outputColours: 5,
-      speckleArea: 30,
-      traceUpscale: 3,
-      smoothing: 0.75,
-      corner: 45,
-      curveTolerance: 0.01,
-      fillBaseHoles: false,
-    },
+    advanced: { outputColours: 5, curveTolerance: 0.01, fillBaseHoles: false },
   };
 }
 
@@ -42,19 +32,21 @@ const edits: EditLog = {
 };
 
 const work = (colourHeight = 1): ProjectWork => ({ settings: settings(colourHeight), edits });
-const image = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+const image = new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' });
+/** An original from before flat art took SVGs only. */
+const png = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
 
 describe('project store', () => {
   it('loads exactly the settings and edits it saved, with the image', async () => {
     const store = createMemoryProjectStore();
-    const { id } = await store.create({ name: 'jolteon.png', image, ...work() });
+    const { id } = await store.create({ name: 'dragonite.svg', image, ...work() });
     await store.save(id, work(2.5));
     const loaded = await store.load(id);
     expect(loaded.settings).toEqual(settings(2.5));
     expect(loaded.edits).toEqual(edits);
-    expect(loaded.name).toBe('jolteon.png');
-    expect(loaded.image.type).toBe('image/png');
-    expect(loaded.image.size).toBe(4);
+    expect(loaded.name).toBe('dragonite.svg');
+    expect(loaded.image.type).toBe('image/svg+xml');
+    expect(loaded.image.size).toBe(image.size);
   });
 
   it('lists the most recently changed first, and renames and deletes', async () => {
@@ -170,7 +162,7 @@ describe('Projects', () => {
     const store = createMemoryProjectStore();
     const save = vi.spyOn(store, 'save');
     const projects = new Projects(store);
-    await projects.create('jolteon.png', image, work());
+    await projects.create('dragonite.svg', image, work());
     for (const height of [2, 3, 4]) projects.changed(work(height));
     await vi.advanceTimersByTimeAsync(499);
     expect(save).not.toHaveBeenCalled();
@@ -184,9 +176,9 @@ describe('Projects', () => {
     const storage = new MemoryStorage();
     const store = createMemoryProjectStore({ storage });
     const projects = new Projects(store);
-    await projects.create('old.png', image, work());
+    await projects.create('old.svg', image, work());
     const old = projects.currentId ?? '';
-    await projects.create('jolteon.png', image, work());
+    await projects.create('dragonite.svg', image, work());
     const current = projects.currentId ?? '';
 
     storage.full = true;
@@ -200,18 +192,71 @@ describe('Projects', () => {
     await projects.remove(old);
     expect(projects.notice).toBeNull();
     expect((await store.load(current)).settings.colourHeight).toBe(7);
-    expect(projects.recent.map((p) => p.name)).toEqual(['jolteon.png']);
+    expect(projects.recent.map((p) => p.name)).toEqual(['dragonite.svg']);
   });
 
   it('when storage is unavailable, says so and carries on without saving', async () => {
     const projects = new Projects(createMemoryProjectStore({ available: false }));
     expect(projects.notice).toBe('unavailable');
-    await projects.create('jolteon.png', image, work());
+    await projects.create('dragonite.svg', image, work());
     projects.changed(work(2));
     await vi.runAllTimersAsync();
     await projects.refresh();
     expect(projects.currentId).toBeNull();
     expect(projects.recent).toEqual([]);
     expect(projects.error).toBeNull();
+  });
+
+  it('keeps a project made from an image listed, but won’t open it, and says so', async () => {
+    const store = createMemoryProjectStore();
+    const old = await store.create({ name: 'jolteon.png', image: png, ...work() });
+    const svg = await store.create({ name: 'dragonite.svg', image, ...work() });
+    const projects = new Projects(store);
+    await projects.refresh();
+    expect(projects.recent.map((p) => p.id).sort()).toEqual([old.id, svg.id].sort());
+    expect(projects.isSupported(old.id)).toBe(false);
+    expect(projects.isSupported(svg.id)).toBe(true);
+
+    expect(await projects.load(old.id)).toBeNull();
+    expect(projects.unsupported).toBe(old.id);
+    expect(projects.error).toBeNull();
+    projects.dismissUnsupported();
+    expect(projects.unsupported).toBeNull();
+
+    expect((await projects.load(svg.id))?.name).toBe('dragonite.svg');
+    expect(projects.unsupported).toBeNull();
+    await projects.remove(old.id);
+    expect(projects.recent.map((p) => p.id)).toEqual([svg.id]);
+  });
+
+  it('hands saved settings from before the SVG-only change back unchanged, for the engine to migrate', async () => {
+    const store = createMemoryProjectStore();
+    const v1 = {
+      ...settings(),
+      version: 1,
+      retiredSetting: 0.4,
+      advanced: {
+        retiredCount: 20,
+        outputColours: 5,
+        curveTolerance: 0.01,
+        fillBaseHoles: false,
+      },
+    } as unknown as Settings;
+    const { id } = await store.create({ name: 'old.svg', image, settings: v1, edits });
+    expect((await new Projects(store).load(id))?.settings).toEqual(v1);
+  });
+});
+
+describe('original files', () => {
+  it('opens SVGs, typed or not, and no images', () => {
+    expect(isSupportedOriginal('image/svg+xml')).toBe(true);
+    expect(isSupportedOriginal('')).toBe(true);
+    expect(['image/png', 'image/jpeg', 'image/webp'].some(isSupportedOriginal)).toBe(false);
+  });
+
+  it('downloads under the project’s name, adding an extension only when it has none', () => {
+    expect(originalFileName('jolteon.png', 'image/png')).toBe('jolteon.png');
+    expect(originalFileName('Jolteon', 'image/jpeg')).toBe('Jolteon.jpg');
+    expect(originalFileName('Jolteon', 'application/octet-stream')).toBe('Jolteon');
   });
 });

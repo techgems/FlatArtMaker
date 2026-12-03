@@ -11,7 +11,7 @@
     setEngineClient,
     setEngineStatus,
   } from './modules/engine';
-  import { PreviewPanel, PreviewTabs, setPreviewTabs } from './modules/preview-2d';
+  import { PreviewPanel } from './modules/preview-2d';
   import {
     Projects,
     ProjectGrid,
@@ -26,12 +26,9 @@
   const status = setEngineStatus(new EngineStatus(client));
   const projects = setProjects(new Projects(createBrowserProjectStore()));
   const session = setSession(new Session(client, { onchange: (work) => projects.changed(work) }));
-  const tabs = setPreviewTabs(new PreviewTabs());
-  // After Confirm the outputs are rebuilt: show the original meanwhile, so
-  // no tab shows stale results as if they were new.
-  const editor = setColourEditor(
-    new ColourEditor(session, { onconfirm: () => tabs.showOriginal() }),
-  );
+  // After Confirm the outputs are rebuilt; the open tab marks its result as
+  // out of date until they arrive.
+  const editor = setColourEditor(new ColourEditor(session));
   void status.load();
   void projects.refresh();
 
@@ -43,7 +40,7 @@
     if (session.phase === 'ready') history.pushState(WORKSPACE, '');
   }
 
-  /** A new image starts a new project, named after the file. */
+  /** A new SVG starts a new project, named after the file. */
   async function openFile(file: File): Promise<void> {
     await projects.close();
     await session.open(file);
@@ -54,6 +51,7 @@
 
   async function reopen(id: string): Promise<void> {
     await projects.close();
+    // `null` also for a project made from an image: its card then says it no longer opens.
     const saved = await projects.load(id);
     if (saved === null) return;
     const file = new File([saved.image], saved.name, { type: saved.image.type });
@@ -62,7 +60,7 @@
     if (session.phase === 'ready') projects.resume(id);
   }
 
-  async function closeImage(): Promise<void> {
+  async function closeProject(): Promise<void> {
     // Back can leave while the colour editor is open; its draft is dropped.
     if (editor.isOpen) await editor.cancel();
     await projects.close();
@@ -72,7 +70,7 @@
   /** Back to the projects list, through the history entry if there is one. */
   function backToProjects(): void {
     if (history.state === WORKSPACE) history.back();
-    else void closeImage();
+    else void closeProject();
   }
 
   onDestroy(() => {
@@ -84,7 +82,7 @@
 <svelte:window
   onpagehide={() => void projects.flush()}
   onpopstate={() => {
-    if (session.phase !== 'empty') void closeImage();
+    if (session.phase !== 'empty') void closeProject();
   }}
 />
 

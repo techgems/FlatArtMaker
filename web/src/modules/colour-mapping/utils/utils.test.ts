@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EditOp, SimilarityTree } from '../../engine';
 import { fromHex, fromOklab, nearest, toHex, toOklab } from './colour';
-import { EMPTY_LOG, canRedo, canUndo, nextOutputId, pins, push, redo, undo } from './edit-log';
+import { EMPTY_LOG, canRedo, canUndo, nextOutputId, push, redo, undo } from './edit-log';
 import { outline, regionAt } from './region';
 import { groups, members, nextMerge } from './similarity';
 
@@ -30,13 +30,6 @@ describe('edit log', () => {
     const added = push(EMPTY_LOG, { op: 'addOutput', id, display: { r: 0, g: 0, b: 0 } });
     expect(nextOutputId(undo(added))).toBe(id + 1);
   });
-
-  it('lists only active pins', () => {
-    const pin: EditOp = { op: 'pinDetected', colour: { l: 0.5, a: 0, b: 0 } };
-    const log = push(EMPTY_LOG, pin);
-    expect(pins(log)).toEqual([{ l: 0.5, a: 0, b: 0 }]);
-    expect(pins(undo(log))).toEqual([]);
-  });
 });
 
 describe('similarity (as in flatart-domain)', () => {
@@ -47,14 +40,7 @@ describe('similarity (as in flatart-domain)', () => {
   /** 0 and 2 join first (group 4), then 1 and 3 (group 5), then both. */
   const tree: SimilarityTree = {
     colours: 4,
-    edgeTones: 0,
     merges: [merge(0, 2, 1), merge(1, 3, 5), merge(4, 5, 30)],
-  };
-  /** Like `tree`, but 2 and 3 are edge tones folded into 0 and 1. */
-  const folded: SimilarityTree = {
-    colours: 4,
-    edgeTones: 2,
-    merges: [merge(0, 2, 40), merge(1, 3, 35), merge(4, 5, 30)],
   };
 
   it('cuts at any count', () => {
@@ -69,18 +55,12 @@ describe('similarity (as in flatart-domain)', () => {
     expect(groups(tree, 9)).toHaveLength(4);
   });
 
-  it('previews the merge a lower count adds, never a fold', () => {
+  it('previews the merge a lower count adds', () => {
     expect(nextMerge(tree, 4)).toEqual(merge(0, 2, 1));
+    expect(nextMerge(tree, 3)).toEqual(merge(1, 3, 5));
     expect(nextMerge(tree, 2)).toEqual(merge(4, 5, 30));
     expect(nextMerge(tree, 1)).toBeUndefined();
     expect(nextMerge(tree, 9)).toBeUndefined();
-    expect(groups(folded, 9)).toEqual([
-      [0, 2],
-      [1, 3],
-    ]);
-    expect(nextMerge(folded, 4)).toBeUndefined();
-    expect(nextMerge(folded, 3)).toBeUndefined();
-    expect(nextMerge(folded, 2)).toEqual(merge(4, 5, 30));
   });
 
   it('lists the detected colours in a merged group', () => {

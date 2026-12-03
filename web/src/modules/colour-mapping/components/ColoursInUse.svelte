@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { ColourCoverage } from '../../colours';
-  import type { OutputColourId } from '../../engine';
-  import { MAX_COLOURS, type ColourEditor } from '../editor.svelte';
-  import type { Rgb } from '../../engine';
+  import type { OutputColourId, Rgb } from '../../engine';
+  import type { ColourEditor } from '../editor.svelte';
   import Chip from './Chip.svelte';
   import ChipDetails from './ChipDetails.svelte';
   import ColourForm from './ColourForm.svelte';
@@ -37,16 +36,13 @@
 <section class="in-use" aria-labelledby="in-use-heading">
   <header>
     <h3 id="in-use-heading">Colours in use</h3>
-    <span class={['counter', editor.atLimit && 'full']}
-      >{colours.length}{editor.limited ? ` / ${MAX_COLOURS}` : ''}</span
-    >
+    <span class="counter">{colours.length}</span>
     <span class="anchor">
       <button
         type="button"
         class="add"
         aria-label="Add a colour"
         aria-expanded={editor.newColourIn === 'panel'}
-        disabled={editor.atLimit}
         onclick={() => (editor.newColourIn = editor.newColourIn === 'panel' ? null : 'panel')}
       >
         +
@@ -133,10 +129,6 @@
     color: var(--color-muted);
   }
 
-  .full {
-    color: var(--color-warning);
-  }
-
   .anchor {
     display: inline-flex;
   }
@@ -156,11 +148,6 @@
 
   .add[aria-expanded='true'] {
     border-color: var(--color-accent);
-  }
-
-  .add:disabled {
-    cursor: default;
-    opacity: 0.5;
   }
 
   .chips {

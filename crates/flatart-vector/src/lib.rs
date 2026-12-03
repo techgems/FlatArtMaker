@@ -1,4 +1,4 @@
-//! The in-house vector stages of SVG import (SPEC "SVG import", steps 3
+//! The in-house vector stages of SVG input (SPEC "Pipeline", steps 3
 //! and 5): rasterise a flattened SVG for the colour editor, and recolour
 //! its faces by the mapping and paints.
 

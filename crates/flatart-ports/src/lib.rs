@@ -8,9 +8,12 @@
 //!
 //! Every method must be deterministic: no I/O, no clocks, seeded randomness.
 //! Errors are `flatart_domain::Error`; adapters map their own errors into it.
+//!
+//! `BorderTracer`, `CurveFitter` and `RasterStages` (apart from `paint`)
+//! serve pixel stages that flat art no longer uses. They're kept, with
+//! their suites, for the acrylic applet's brightness tracing (SPEC "Crates").
 
 mod border_tracer;
-mod color_quantizer;
 mod colour_mapper;
 mod curve_fitter;
 mod exporter;
@@ -26,7 +29,6 @@ mod vector_stages;
 pub mod testkit;
 
 pub use border_tracer::BorderTracer;
-pub use color_quantizer::{ColorQuantizer, NEAR_BLACK_MAX};
 pub use colour_mapper::ColourMapper;
 pub use curve_fitter::CurveFitter;
 pub use exporter::Exporter;
@@ -36,4 +38,4 @@ pub use shape_flattener::ShapeFlattener;
 pub use shape_reader::ShapeReader;
 pub use slicer_dialect::{MODEL_PATH, SlicerDialect};
 pub use triangulator::Triangulator;
-pub use vector_stages::{SAME_COLOUR_MAX, VectorStages};
+pub use vector_stages::{NEAR_BLACK_MAX, SAME_COLOUR_MAX, VectorStages};

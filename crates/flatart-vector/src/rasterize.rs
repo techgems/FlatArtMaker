@@ -1,4 +1,4 @@
-//! Step 3 of SVG import: a detected label map for the colour editor, with
+//! Pipeline step 3: a detected label map for the colour editor, with
 //! one detected colour per group of fills that look the same.
 
 use crate::geometry::{P, rings, signed_area};

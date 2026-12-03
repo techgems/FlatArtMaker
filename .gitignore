@@ -7,7 +7,6 @@
 
 # Only these fixtures are tracked; the rest of fixtures/ is local.
 /fixtures/*
-!/fixtures/jolteon/
 !/fixtures/dragonite/
 !/fixtures/charmander/
 !/fixtures/gyarados/

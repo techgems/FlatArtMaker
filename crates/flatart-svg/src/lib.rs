@@ -1,5 +1,5 @@
 //! [`Exporter<VectorModel>`](flatart_ports::Exporter) for SVG (Pipeline
-//! step 9).
+//! step 7).
 //!
 //! - `place`: where the art sits, in mm.
 //! - `path`: one face as path data, from the shared Béziers.

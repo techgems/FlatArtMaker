@@ -135,8 +135,6 @@ impl Replayed {
                 self.base = *id;
             }
             EditOp::Reorder { order } => self.reorder(order)?,
-            // Detection already used the pin as a fixed centre.
-            EditOp::PinDetected { .. } => {}
             EditOp::ResetMapping { clear_paint } => self.reset(cx.auto, *clear_paint),
         }
         Ok(())

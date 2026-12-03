@@ -1,21 +1,16 @@
 <script lang="ts">
   import { ModelView } from '../../preview-3d';
   import { getSession, type SessionStage } from '../../session';
-  import { getPreviewTabs } from '../context';
-  import { PREVIEW_TABS } from '../preview-tabs.svelte';
-  import MappedView from './MappedView.svelte';
+  import { PREVIEW_TABS, PreviewTabs } from '../preview-tabs.svelte';
 
   const session = getSession();
-  const tabs = getPreviewTabs();
+  // The panel shows only while a project is open, so each project opens on 3D.
+  const tabs = new PreviewTabs();
   const id = $props.id();
 
-  const thin = $derived(session.previews?.report.thinFeatures.length ?? 0);
   const busy = (shows: SessionStage | null): boolean => shows !== null && session.pending(shows);
-  // What the open tab is waiting for, while its result is out of date or not there yet.
-  const waiting = $derived.by(() => {
-    const shows = PREVIEW_TABS.find((t) => t.id === tabs.current)?.shows ?? null;
-    return busy(shows) ? shows : null;
-  });
+  // Whether the open tab's result is out of date or not there yet.
+  const waiting = $derived(busy(PREVIEW_TABS.find((t) => t.id === tabs.current)?.shows ?? null));
 </script>
 
 <div class="preview">
@@ -48,19 +43,15 @@
     id="{id}-panel"
     aria-labelledby="{id}-{tabs.current}"
   >
-    {#if tabs.current === 'original' && session.imageUrl}
-      <img src={session.imageUrl} alt="The uploaded original" />
-    {:else if tabs.current === 'mapped' && session.colours}
-      <MappedView mapped={session.colours.mapped} />
-    {:else if tabs.current === 'vector' && session.svgUrl}
-      <img src={session.svgUrl} alt="The traced vector art" />
+    {#if tabs.current === 'original' && session.originalUrl}
+      <img src={session.originalUrl} alt="The uploaded SVG" />
     {:else if tabs.current === '3d'}
       <ModelView />
     {/if}
     {#if waiting}
       <div class="processing">
         <span class="spinner large" aria-hidden="true"></span>
-        <span>{waiting === 'colours' ? 'Mapping colours…' : 'Generating outputs…'}</span>
+        <span>Generating outputs…</span>
       </div>
     {/if}
   </div>
@@ -68,18 +59,12 @@
   {#if session.error}
     <p class="message error" role="alert">{session.error}</p>
   {/if}
-  {#if thin > 0}
-    <p class="message warning">
-      {thin === 1 ? '1 feature is' : `${thin} features are`} thinner than the threshold and couldn’t be
-      fixed without changing the outline.
-    </p>
-  {/if}
 </div>
 
 <style>
   .preview {
     display: grid;
-    grid-template-rows: auto 1fr auto auto;
+    grid-template-rows: auto 1fr auto;
     gap: 0.5rem;
     height: 100%;
     min-height: 0;
@@ -190,9 +175,5 @@
 
   .error {
     color: var(--color-danger);
-  }
-
-  .warning {
-    color: var(--color-warning);
   }
 </style>

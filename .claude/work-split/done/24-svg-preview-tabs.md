@@ -1,5 +1,7 @@
 # 24: Preview tabs for SVG projects
 
+**Superseded by:** task 26 (2026-12-03). Flat art takes SVG only, so every project shows only Original and 3D, opening on 3D; the image-project rules below no longer apply.
+
 **Depends on:** 22 · **Spec:** [`specs/flat-art.md`](../../specs/flat-art.md): UI (Centre), SVG import (Edits and settings)
 
 ## Goal

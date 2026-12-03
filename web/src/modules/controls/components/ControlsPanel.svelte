@@ -4,7 +4,6 @@
   import { LIMITS } from '../utils/limits';
   import AdvancedSection from './AdvancedSection.svelte';
   import NumberField from './NumberField.svelte';
-  import PrintabilityGroup from './PrintabilityGroup.svelte';
   import SizeControl from './SizeControl.svelte';
 
   const controls = new Controls(getSession());
@@ -30,11 +29,6 @@
       />
       <SizeControl {controls} />
     </section>
-    {#if !controls.vector}
-      <section class="group">
-        <PrintabilityGroup {controls} />
-      </section>
-    {/if}
     <section class="group">
       <AdvancedSection {controls} />
     </section>

@@ -7,39 +7,20 @@ import type {
   Rgb,
   Settings,
 } from '../engine';
-import type { SessionSource } from '../session';
 import type { Cell } from './canvas-view.svelte';
-import { toOklab } from './utils/colour';
-import {
-  EMPTY_LOG,
-  canRedo,
-  canUndo,
-  nextOutputId,
-  pins,
-  push,
-  redo,
-  undo,
-} from './utils/edit-log';
+import { EMPTY_LOG, canRedo, canUndo, nextOutputId, push, redo, undo } from './utils/edit-log';
 import { applyLocally } from './utils/optimistic';
-
-/** The most output colours an image can have (SPEC "Colour count"). An SVG has no limit. */
-export const MAX_COLOURS = 16;
 
 /** What the editor reads from and commits to: the session. */
 export interface EditorSource {
   readonly client: EngineClient;
-  /** What the project starts from: an SVG's colours have no limit and no count. */
-  readonly source: SessionSource;
   readonly settings: Settings | null;
   readonly edits: EditLog;
-  /** The latest colour mapping, without tracing. */
+  /** The latest colour mapping, without the border map. */
   readonly colours: ColourPreview | null;
   update(settings: Settings): void;
   applyEdits(edits: EditLog): void;
 }
-
-/** What a click with the eyedropper does with the picked colour. */
-export type Eyedropper = { readonly kind: 'add' } | { readonly kind: 'pin' };
 
 /** The colour menu that opens on a clicked area. */
 export interface AreaMenu {
@@ -53,8 +34,6 @@ export interface AreaMenu {
 export interface EditorOptions {
   /** How long edits must stop before the engine re-runs. */
   readonly delayMs?: number;
-  /** Called after Confirm hands the draft to the session. */
-  readonly onconfirm?: () => void;
 }
 
 function message(cause: unknown): string {
@@ -64,15 +43,18 @@ function message(cause: unknown): string {
 /**
  * The "Edit colours" modal. It works on a draft of the edit log (and of
  * the colour count). Each edit shows at once, applied locally, and the
- * engine's colour stages confirm it a moment later; nothing is traced or
- * meshed until Confirm hands the draft to the session. Cancel puts the
+ * engine's colour stages confirm it a moment later; no border map or mesh
+ * is built until Confirm hands the draft to the session. Cancel puts the
  * engine back as the session had it.
  */
 export class ColourEditor {
   isOpen = $state(false);
   draft = $state.raw<EditLog>(EMPTY_LOG);
-  /** The user's "Output colours" count. */
-  count = $state(8);
+  /**
+   * The draft colour count (SPEC "Pipeline", step 4). `undefined`: not set,
+   * so it is the number of detected colours and nothing merges.
+   */
+  count = $state<number | undefined>(undefined);
   preview = $state.raw<ColourPreview | null>(null);
   /** The detected label map, for highlighting a detected colour. */
   detected = $state.raw<Uint16Array | null>(null);
@@ -85,7 +67,6 @@ export class ColourEditor {
   newColourIn = $state<'panel' | 'menu' | null>(null);
   /** The colour last painted with, which shift-drag paints with. */
   paintColour = $state<OutputColourId | null>(null);
-  eyedropper = $state.raw<Eyedropper | null>(null);
   /** The chip whose details are open. */
   selected = $state<OutputColourId | null>(null);
   /** The detected colour whose pixels are highlighted. */
@@ -97,17 +78,13 @@ export class ColourEditor {
 
   readonly #source: EditorSource;
   readonly #delayMs: number;
-  readonly #onconfirm: () => void;
   #timer: ReturnType<typeof setTimeout> | undefined;
   /** Bumped by every change; an older preview is dropped. */
   #generation = 0;
-  /** Detection depends on the pins; its labels are fetched again when they change. */
-  #pinsKey = '';
 
   constructor(source: EditorSource, options: EditorOptions = {}) {
     this.#source = source;
     this.#delayMs = options.delayMs ?? 120;
-    this.#onconfirm = options.onconfirm ?? (() => undefined);
   }
 
   get canUndo(): boolean {
@@ -122,13 +99,15 @@ export class ColourEditor {
     return this.preview?.mapped.palette ?? null;
   }
 
-  /** Whether the 16-colour limit applies: only to an image. */
-  get limited(): boolean {
-    return this.#source.source === 'image';
+  /** How many colours detection found: the highest colour count. */
+  get detectedCount(): number {
+    return this.preview?.mapped.detected.colours.length ?? 0;
   }
 
-  get atLimit(): boolean {
-    return this.limited && (this.palette?.colours.length ?? 0) >= MAX_COLOURS;
+  /** The colour count in effect: the one set, else (and at most) the number of detected colours. */
+  get colourCount(): number {
+    const top = this.detectedCount;
+    return Math.min(this.count ?? top, top);
   }
 
   /** B = 0: there is no base colour to set. */
@@ -144,7 +123,6 @@ export class ColourEditor {
     this.count = settings.advanced.outputColours;
     this.preview = this.#source.colours;
     this.detected = null;
-    this.#pinsKey = '';
     this.error = null;
     this.#resetTools();
     this.isOpen = true;
@@ -165,16 +143,22 @@ export class ColourEditor {
     this.#set(redo(this.draft));
   }
 
+  /**
+   * Sets the colour count, from 1 to the number of detected colours. At
+   * that number it's unset again, as for a new project: nothing merges.
+   */
   setCount(count: number): void {
-    const next = Math.min(MAX_COLOURS, Math.max(1, Math.round(count)));
-    if (!Number.isFinite(count) || next === this.count) return;
+    const top = this.detectedCount;
+    if (!Number.isFinite(count) || top < 1) return;
+    const fitted = Math.min(top, Math.max(1, Math.round(count)));
+    const next = fitted === top ? undefined : fitted;
+    if (next === this.count) return;
     this.count = next;
     this.#schedule();
   }
 
-  /** Adds an output colour and returns its ID, or `null` at the limit. */
-  addColour(display: Rgb): OutputColourId | null {
-    if (this.atLimit) return null;
+  /** Adds an output colour and returns its ID. There is no limit. */
+  addColour(display: Rgb): OutputColourId {
     const id = nextOutputId(this.draft);
     this.apply({ op: 'addOutput', id, display });
     return id;
@@ -191,35 +175,12 @@ export class ColourEditor {
 
   /** Adds a colour and paints the area under `cell` with it. */
   paintNew(cell: Cell, display: Rgb): void {
-    const id = this.addColour(display);
-    if (id !== null) this.paint(cell, id);
+    this.paint(cell, this.addColour(display));
   }
 
   openMenu(menu: AreaMenu): void {
-    this.eyedropper = null;
     if (this.newColourIn === 'menu') this.newColourIn = null;
     this.menu = menu;
-  }
-
-  /** Uses a colour picked with the eyedropper. */
-  pick(colour: Rgb): void {
-    const target = this.eyedropper;
-    this.eyedropper = null;
-    if (target === null) return;
-    switch (target.kind) {
-      case 'add': {
-        const id = this.addColour(colour);
-        if (id !== null) this.selected = id;
-        break;
-      }
-      case 'pin':
-        this.apply({ op: 'pinDetected', colour: toOklab(colour) });
-        break;
-      default: {
-        const unknown: never = target;
-        throw new Error(`Unknown eyedropper target ${JSON.stringify(unknown)}`);
-      }
-    }
   }
 
   /** Moves output colour `id` to just before `before` (or to the end), so its slot changes. */
@@ -233,15 +194,10 @@ export class ColourEditor {
     this.apply({ op: 'reorder', order });
   }
 
-  /** Closes the area menu, the eyedropper or a colour popover; false if none was open. */
+  /** Closes the area menu or a colour popover; false if none was open. */
   leaveTool(): boolean {
-    const was =
-      this.menu !== null ||
-      this.eyedropper !== null ||
-      this.newColourIn !== null ||
-      this.selected !== null;
+    const was = this.menu !== null || this.newColourIn !== null || this.selected !== null;
     this.menu = null;
-    this.eyedropper = null;
     this.newColourIn = null;
     this.selected = null;
     return was;
@@ -260,7 +216,6 @@ export class ColourEditor {
     }
     this.#source.applyEdits(this.draft);
     this.isOpen = false;
-    this.#onconfirm();
   }
 
   /** Throws the draft away and puts the engine back as the session has it. */
@@ -302,7 +257,6 @@ export class ColourEditor {
     this.menu = null;
     this.newColourIn = null;
     this.paintColour = null;
-    this.eyedropper = null;
     this.selected = null;
     this.hoverDetected = null;
     this.targetFor = null;
@@ -326,13 +280,11 @@ export class ColourEditor {
       await client.setSettings(settings);
       await client.applyEdits(this.draft);
       const preview = await client.colourPreview();
-      const pinsKey = JSON.stringify(pins(this.draft));
-      const detected =
-        pinsKey === this.#pinsKey && this.detected ? this.detected : await client.detectedLabels();
+      // No edit changes detection, so its labels are fetched once per opening.
+      const detected = this.detected ?? (await client.detectedLabels());
       if (generation !== this.#generation) return;
       this.preview = preview;
       this.detected = detected;
-      this.#pinsKey = pinsKey;
       this.error = null;
     } catch (cause) {
       if (generation === this.#generation) this.error = message(cause);

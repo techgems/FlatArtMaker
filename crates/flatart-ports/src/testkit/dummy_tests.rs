@@ -2,18 +2,11 @@
 //! accept correct output. Tracing and triangulation have no trivial correct
 //! implementation, so their suites are checked against hand-made results.
 
-use super::{
-    border_tracer, color_quantizer, curve_fitter, exporter, fixtures, mesh, slicer_dialect,
-    triangulator,
-};
-use crate::{
-    BorderTracer, ColorQuantizer, CurveFitter, Exporter, MODEL_PATH, NEAR_BLACK_MAX, SlicerDialect,
-    Triangulator,
-};
-use flatart_domain::settings::{FitSettings, QuantSettings};
+use super::{border_tracer, curve_fitter, exporter, fixtures, mesh, slicer_dialect, triangulator};
+use crate::{BorderTracer, CurveFitter, Exporter, MODEL_PATH, SlicerDialect, Triangulator};
+use flatart_domain::settings::FitSettings;
 use flatart_domain::{
-    CubicBezier, DetectedColour, DetectedPalette, Detection, Error, ExportOptions, Label, LabelMap,
-    MeshModel, Oklab, PackageFile, PxPoint, Result, RgbaImage, VectorModel,
+    CubicBezier, ExportOptions, MeshModel, PackageFile, PxPoint, Result, VectorModel,
 };
 
 /// Joins the points with straight segments: exact, so always within tolerance.
@@ -25,65 +18,6 @@ impl CurveFitter for PolylineFitter {
             .windows(2)
             .map(|w| CubicBezier::line(w[0], w[1]))
             .collect())
-    }
-}
-
-/// One palette entry per distinct RGB, after the pins. Not real OKLab.
-struct ExactQuantizer;
-
-impl ColorQuantizer for ExactQuantizer {
-    fn quantize(
-        &self,
-        image: &RgbaImage,
-        settings: &QuantSettings,
-        pins: &[Oklab],
-    ) -> Result<Detection> {
-        let mut colours: Vec<DetectedColour> = pins
-            .iter()
-            .map(|&colour| DetectedColour { colour, pixels: 0 })
-            .collect();
-        let mut labels = Vec::with_capacity(image.pixels().len());
-        for p in image.pixels() {
-            if p.a == 0 {
-                labels.push(Label::OUTSIDE);
-                continue;
-            }
-            // Not real OKLab: each distinct RGB just needs a distinct value,
-            // and near black reads as (0, 0, 0).
-            let near_black = [p.r, p.g, p.b].iter().all(|&v| v <= NEAR_BLACK_MAX);
-            let lab = match near_black {
-                true => Oklab::new(0.0, 0.0, 0.0)?,
-                false => Oklab::new(
-                    f64::from(p.r) / 255.0,
-                    f64::from(p.g) / 255.0,
-                    f64::from(p.b) / 255.0,
-                )?,
-            };
-            let index = match colours.iter().position(|c| c.colour == lab) {
-                Some(i) => i,
-                None => {
-                    colours.push(DetectedColour {
-                        colour: lab,
-                        pixels: 0,
-                    });
-                    colours.len() - 1
-                }
-            };
-            colours[index].pixels += 1;
-            labels.push(Label(index as u16));
-        }
-        if colours.len() > usize::from(settings.max_colours.get()) + pins.len() {
-            return Err(Error::InvalidInput("too many colours".into()));
-        }
-        Ok(Detection {
-            palette: DetectedPalette::new(colours)?,
-            labels: LabelMap::new(
-                image.width(),
-                image.height(),
-                flatart_domain::settings::TraceUpscale::new(1)?,
-                labels,
-            )?,
-        })
     }
 }
 
@@ -138,11 +72,6 @@ impl SlicerDialect for ListDialect {
 #[test]
 fn curve_fitter_suite_accepts_an_exact_fitter() {
     curve_fitter::run(&PolylineFitter);
-}
-
-#[test]
-fn color_quantizer_suite_accepts_an_exact_quantizer() {
-    color_quantizer::run(&ExactQuantizer);
 }
 
 #[test]

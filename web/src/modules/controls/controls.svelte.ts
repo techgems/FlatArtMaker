@@ -1,29 +1,23 @@
-import type { Advanced, ArtBounds, Settings } from '../engine';
-import type { SessionSource } from '../session';
+import type { Advanced, ArtBounds, ColourPreview, Settings } from '../engine';
 import { fit } from './utils/clamp';
-import { LIMITS } from './utils/limits';
+import { LIMITS, type Limit } from './utils/limits';
 import { longestSide, printSize, scaleFor, type PrintSize, type SizeSide } from './utils/size';
 
 /** Where the controls read settings from and send changes to (the session). */
 export interface SettingsSource {
   readonly settings: Settings | null;
   readonly bounds: ArtBounds | null;
-  /** An SVG has no pixels to clean up or trace, so those settings don't apply. */
-  readonly source: SessionSource;
+  /** The latest colour mapping: how many colours were detected. */
+  readonly colours: ColourPreview | null;
   update(settings: Settings): void;
 }
 
-/** The Advanced controls that take a number. */
-export type AdvancedNumber = Exclude<keyof Advanced, 'fillBaseHoles'>;
-
 /**
  * The left panel's values, and the rules between them: limits, the locked
- * aspect ratio, B = 0 meaning no base, and the thin-feature threshold kept
- * while the fix is off. Every change becomes a whole new `Settings`.
+ * aspect ratio, B = 0 meaning no base, and the colour count's range. Every
+ * change becomes a whole new `Settings`.
  */
 export class Controls {
-  /** The threshold to bring back when "Fix thin features" is turned on again. */
-  #threshold = $state<number>(LIMITS.minFeature.min);
   readonly #source: SettingsSource;
 
   constructor(source: SettingsSource) {
@@ -43,11 +37,6 @@ export class Controls {
     return this.#settings().baseHeight ?? 0;
   }
 
-  /** The project is an SVG: the settings for pixels and tracing are hidden. */
-  get vector(): boolean {
-    return this.#source.source === 'svg';
-  }
-
   /** B = 0: the base-only controls are disabled. */
   get noBase(): boolean {
     return this.baseHeight === 0;
@@ -61,16 +50,28 @@ export class Controls {
     return longestSide(this.#settings().scale, this.#bounds());
   }
 
-  get fixThin(): boolean {
-    return this.#settings().minFeature !== undefined;
+  /** How many colours detection found; `null` until the first mapping arrives. */
+  get detectedCount(): number | null {
+    return this.#source.colours?.mapped.detected.colours.length ?? null;
   }
 
-  get threshold(): number {
-    return this.#settings().minFeature ?? this.#threshold;
+  /** Output colours: 1 to the number of detected colours (SPEC "UI", Advanced). */
+  get outputColoursLimit(): Limit {
+    return { min: 1, max: Math.max(1, this.detectedCount ?? 1), step: 1 };
   }
 
-  advanced<K extends keyof Advanced>(key: K): Advanced[K] {
-    return this.#settings().advanced[key];
+  /** The colour count in effect: the one set, else (and at most) the number of detected colours. */
+  get outputColours(): number {
+    const top = this.outputColoursLimit.max;
+    return Math.min(this.#settings().advanced.outputColours ?? top, top);
+  }
+
+  get curveTolerance(): number {
+    return this.#settings().advanced.curveTolerance;
+  }
+
+  get fillBaseHoles(): boolean {
+    return this.#settings().advanced.fillBaseHoles;
   }
 
   setColourHeight(value: number): void {
@@ -88,22 +89,22 @@ export class Controls {
     if (scale !== null) this.#update({ scale });
   }
 
-  setFixThin(on: boolean): void {
-    const current = this.#settings().minFeature;
-    if (current !== undefined) this.#threshold = current;
-    this.#update({ minFeature: on ? this.#threshold : undefined });
+  /**
+   * Sets the colour count. At the number of detected colours it's unset
+   * again, as for a new project: nothing merges.
+   */
+  setOutputColours(value: number): void {
+    if (this.detectedCount === null) return;
+    const limit = this.outputColoursLimit;
+    const count = fit(value, limit);
+    if (count !== null) {
+      this.#updateAdvanced({ outputColours: count === limit.max ? undefined : count });
+    }
   }
 
-  setThreshold(value: number): void {
-    const threshold = fit(value, LIMITS.minFeature);
-    if (threshold === null) return;
-    this.#threshold = threshold;
-    if (this.fixThin) this.#update({ minFeature: threshold });
-  }
-
-  setAdvanced(key: AdvancedNumber, value: number): void {
-    const fitted = fit(value, LIMITS[key]);
-    if (fitted !== null) this.#updateAdvanced({ [key]: fitted });
+  setCurveTolerance(value: number): void {
+    const curveTolerance = fit(value, LIMITS.curveTolerance);
+    if (curveTolerance !== null) this.#updateAdvanced({ curveTolerance });
   }
 
   setFillBaseHoles(on: boolean): void {
@@ -112,13 +113,13 @@ export class Controls {
 
   #settings(): Settings {
     const settings = this.#source.settings;
-    if (settings === null) throw new Error('No image is open');
+    if (settings === null) throw new Error('No SVG is open');
     return settings;
   }
 
   #bounds(): ArtBounds {
     const bounds = this.#source.bounds;
-    if (bounds === null) throw new Error('No image is open');
+    if (bounds === null) throw new Error('No SVG is open');
     return bounds;
   }
 

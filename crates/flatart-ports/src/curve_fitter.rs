@@ -1,7 +1,8 @@
 use flatart_domain::settings::FitSettings;
 use flatart_domain::{CubicBezier, PxPoint, Result};
 
-/// Fits cubic Béziers to a polyline (Pipeline step 7).
+/// Fits cubic Béziers to a polyline.
+/// Brightness tracing only; no flat-art step uses it.
 ///
 /// # Contract
 /// - **Input:** at least 2 points, in image space. Consecutive points differ.

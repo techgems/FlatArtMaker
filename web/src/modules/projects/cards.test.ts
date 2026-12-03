@@ -9,7 +9,7 @@ const settings = { version: 1 } as unknown as Settings;
 const image = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
 
 describe('project cards', () => {
-  it('make one image URL per listed project, and free it when the project goes', async () => {
+  it('make one file URL per listed project, with its type, and free it when the project goes', async () => {
     const store = createMemoryProjectStore();
     const a = await store.create({ name: 'a', image, settings, edits: { ops: [], position: 0 } });
     const b = await store.create({ name: 'b', image, settings, edits: { ops: [], position: 0 } });
@@ -20,11 +20,13 @@ describe('project cards', () => {
     await thumbnails.sync(await store.list());
     const first = thumbnails.urls[a.id];
     expect(Object.keys(thumbnails.urls).sort()).toEqual([a.id, b.id].sort());
+    expect(thumbnails.types[a.id]).toBe('image/png');
 
     await store.remove(b.id);
     await thumbnails.sync(await store.list());
     expect(Object.keys(thumbnails.urls)).toEqual([a.id]);
     expect(thumbnails.urls[a.id]).toBe(first);
+    expect(Object.keys(thumbnails.types)).toEqual([a.id]);
     expect(revoke).toHaveBeenCalledOnce();
     thumbnails.dispose();
   });

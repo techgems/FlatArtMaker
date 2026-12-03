@@ -1,5 +1,5 @@
 //! [`MeshBuilder`](flatart_ports::MeshBuilder) implementation: extrudes the
-//! shared-border map into watertight parts (Pipeline step 8).
+//! shared-border map into watertight parts (Pipeline step 6).
 //!
 //! - `flatten`: each border into one polyline in mm, once.
 //! - `crossings`: which flattened stretches cross or nearly touch.

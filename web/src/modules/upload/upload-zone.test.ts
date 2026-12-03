@@ -1,33 +1,45 @@
 import { describe, expect, it, vi } from 'vitest';
 import { UploadZone } from './upload-zone.svelte';
 
-const png = new File([new Uint8Array([1])], 'art.png', { type: 'image/png' });
+const svg = new File(['<svg/>'], 'art.svg', { type: 'image/svg+xml' });
 const pdf = new File([new Uint8Array([1])], 'art.pdf', { type: 'application/pdf' });
 
 describe('UploadZone', () => {
-  it('passes on the first image', () => {
+  it('passes on the first file when it is an SVG', () => {
     const onfile = vi.fn();
-    new UploadZone(onfile).take([png, pdf]);
-    expect(onfile).toHaveBeenCalledWith(png);
+    new UploadZone(onfile).take([svg, pdf]);
+    expect(onfile).toHaveBeenCalledWith(svg);
   });
 
-  it('takes an SVG, even one the system gave no type', () => {
-    const onfile = vi.fn();
-    const svg = new File(['<svg/>'], 'art.svg', { type: 'image/svg+xml' });
+  it('takes an SVG the system gave no type, and types it', () => {
+    const onfile = vi.fn<(file: File) => void>();
     const untyped = new File(['<svg/>'], 'art.SVG', { type: '' });
-    new UploadZone(onfile).take([svg]);
     new UploadZone(onfile).take([untyped]);
-    expect(onfile).toHaveBeenNthCalledWith(1, svg);
-    expect(onfile).toHaveBeenNthCalledWith(2, untyped);
+    const taken = onfile.mock.lastCall?.[0];
+    expect(taken?.name).toBe('art.SVG');
+    expect(taken?.type).toBe('image/svg+xml');
   });
 
-  it('refuses a file that isn’t PNG, JPG, WebP or SVG, and says why', () => {
+  it.each([
+    ['art.png', 'image/png'],
+    ['art.jpg', 'image/jpeg'],
+    ['art.webp', 'image/webp'],
+    ['art.pdf', 'application/pdf'],
+  ])('refuses %s, saying only SVGs are accepted and how to vectorise', (name, type) => {
     const onfile = vi.fn();
     const zone = new UploadZone(onfile);
-    zone.take([pdf]);
+    zone.take([new File([new Uint8Array([1])], name, { type })]);
     expect(onfile).not.toHaveBeenCalled();
-    expect(zone.rejected).toMatch(/art\.pdf/);
-    zone.take([png]);
+    expect(zone.rejected).toContain(name);
+    expect(zone.rejected).toMatch(/Only SVG files are accepted/);
+    expect(zone.rejected).toMatch(/Affinity \(Vector → Image Trace\)/);
+    expect(zone.rejected).toMatch(/Inkscape \(Path → Trace Bitmap\)/);
+  });
+
+  it('clears the refusal once an SVG is taken', () => {
+    const zone = new UploadZone(vi.fn());
+    zone.take([pdf]);
+    zone.take([svg]);
     expect(zone.rejected).toBeNull();
   });
 });

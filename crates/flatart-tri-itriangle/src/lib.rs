@@ -1,5 +1,5 @@
 //! [`Triangulator`](flatart_ports::Triangulator) adapter: fills a flat
-//! polygon with holes using i_triangle (Pipeline step 8).
+//! polygon with holes using i_triangle (Pipeline step 6).
 //!
 //! - `rings`: puts each ring the way round i_triangle needs (outer
 //!   anticlockwise, holes clockwise) and remembers the input indices.

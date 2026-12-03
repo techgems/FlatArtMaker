@@ -20,10 +20,7 @@ tsify.workspace = true
 
 # The concrete adapters, the same as the CLI's. Only the wiring crates name these.
 flatart-raster = { path = "../flatart-raster" }
-flatart-quant-kmeans = { path = "../flatart-quant-kmeans" }
 flatart-mapping = { path = "../flatart-mapping" }
-flatart-trace-graph = { path = "../flatart-trace-graph" }
-flatart-fit-kurbo = { path = "../flatart-fit-kurbo" }
 flatart-mesh = { path = "../flatart-mesh" }
 flatart-tri-itriangle = { path = "../flatart-tri-itriangle" }
 flatart-svg = { path = "../flatart-svg" }

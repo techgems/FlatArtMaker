@@ -3,6 +3,7 @@ import type { RgbaPixels } from '../types';
 /**
  * Decodes an image file in the browser, which keeps decoders out of the WASM
  * file. Straight alpha and no colour conversion, so the pixels are the file's.
+ * Flat art takes SVGs only; this is kept for the acrylic applet's image input.
  */
 export async function decodeImage(file: Blob): Promise<RgbaPixels> {
   const bitmap = await createImageBitmap(file, {

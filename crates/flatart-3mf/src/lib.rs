@@ -1,6 +1,6 @@
 //! [`Exporter<MeshModel>`](flatart_ports::Exporter) for 3MF, plus the
 //! [`SlicerDialect`](flatart_ports::SlicerDialect) adapters `prusa` and
-//! `bambu` (Pipeline step 9), following `spikes/3mf/FINDINGS.md`.
+//! `bambu` (Pipeline step 7), following `spikes/3mf/FINDINGS.md`.
 //!
 //! - `xml`: shared XML writing (private).
 //! - `model`: the shared pieces of `3D/3dmodel.model`: the colour group,

@@ -6,7 +6,7 @@ import type {
   DroppedEdit,
   EditLog,
   EditOp,
-  LoadedImageInfo,
+  LoadedSvgInfo,
   MappedPreview,
   MeshBuffers,
   MeshPartBuffers,
@@ -19,7 +19,6 @@ import type {
 } from './types';
 
 const OUTSIDE = 0xffff;
-const ALPHA_THRESHOLD = 128;
 
 interface Project {
   readonly width: number;
@@ -33,26 +32,16 @@ interface Project {
 
 function defaultSettings(bounds: ArtBounds): Settings {
   return {
-    version: 1,
+    version: 2,
     colourHeight: 1,
     baseHeight: 3.4,
     scale: 100 / Math.max(bounds.width, bounds.height),
-    minFeature: 0.25,
-    load: { alphaThreshold: ALPHA_THRESHOLD, background: undefined },
-    advanced: {
-      detectedColours: 24,
-      outputColours: 8,
-      speckleArea: 16,
-      traceUpscale: 2,
-      smoothing: 0.5,
-      corner: 60,
-      curveTolerance: 0.02,
-      fillBaseHoles: true,
-    },
+    // No colour count: every detected colour is its own output colour.
+    advanced: { outputColours: undefined, curveTolerance: 0.02, fillBaseHoles: true },
   };
 }
 
-/** Each distinct opaque colour becomes an output colour; the rest is outside. */
+/** Each distinct painted colour becomes an output colour; the rest is outside. */
 function analyse(pixels: RgbaPixels): Omit<Project, 'settings' | 'edits'> {
   const { width, height, data } = pixels;
   if (data.length !== width * height * 4) throw new Error('The pixels do not match the size');
@@ -61,7 +50,7 @@ function analyse(pixels: RgbaPixels): Omit<Project, 'settings' | 'edits'> {
   let [minX, minY, maxX, maxY] = [width, height, -1, -1];
   for (let i = 0; i < width * height; i++) {
     const [r = 0, g = 0, b = 0, a = 0] = data.subarray(i * 4, i * 4 + 4);
-    if (a < ALPHA_THRESHOLD) continue;
+    if (a === 0) continue;
     let colour = colours.find((c) => c.display.r === r && c.display.g === g && c.display.b === b);
     if (colour === undefined) {
       colour = { id: colours.length, name: `Colour${colours.length + 1}`, display: { r, g, b } };
@@ -76,7 +65,7 @@ function analyse(pixels: RgbaPixels): Omit<Project, 'settings' | 'edits'> {
       Math.max(maxY, y),
     ];
   }
-  if (maxX < 0) throw new Error('The image has nothing opaque');
+  if (maxX < 0) throw new Error('This SVG has nothing visible');
   const bounds = { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
   return { width, height, labels, bounds, palette: { colours, base: colours[0]?.id } };
 }
@@ -153,7 +142,7 @@ function similarity(colours: number): SimilarityTree {
     joined: [i === 0 ? 0 : colours + i - 1, i + 1] as [number, number],
     distance: i + 1,
   }));
-  return { colours, edgeTones: 0, merges };
+  return { colours, merges };
 }
 
 /** The output colour an operation names, for those that must name an existing one. */
@@ -170,7 +159,6 @@ function namedColour(op: EditOp): number | undefined {
       return op.colour;
     case 'addOutput':
     case 'reorder':
-    case 'pinDetected':
     case 'resetMapping':
       return undefined;
     default: {
@@ -217,29 +205,21 @@ function checkSettings(settings: Settings): void {
 
 /**
  * An in-memory EngineClient for tests. It follows the client contract with
- * canned geometry: every distinct opaque colour is an output colour, and
- * meshes and files are placeholders.
+ * canned geometry: every distinct fill colour is an output colour, the
+ * colour count is ignored, and meshes and files are placeholders.
  */
 export function createFakeEngineClient(): EngineClient {
   let project: Project | null = null;
 
   function open(): Project {
-    if (project === null) throw new Error('No image is loaded');
+    if (project === null) throw new Error('No SVG is loaded');
     return project;
   }
 
   return {
     version: () => Promise.resolve('0.0.0-fake'),
 
-    loadImage: (pixels): Promise<LoadedImageInfo> =>
-      attempt(() => {
-        const loaded = analyse(pixels);
-        const settings = defaultSettings(loaded.bounds);
-        project = { ...loaded, settings, edits: { ops: [], position: 0 } };
-        return { bounds: loaded.bounds, settings };
-      }),
-
-    loadSvg: (svg): Promise<LoadedImageInfo> =>
+    loadSvg: (svg): Promise<LoadedSvgInfo> =>
       attempt(() => {
         const loaded = analyse(rasterizeSvg(svg));
         const settings = defaultSettings(loaded.bounds);
@@ -274,7 +254,7 @@ export function createFakeEngineClient(): EngineClient {
               fillBaseHoles: settings.advanced.fillBaseHoles,
             },
           },
-          report: { thinFeatures: [], droppedEdits: droppedEdits(p) },
+          report: { droppedEdits: droppedEdits(p) },
         };
       }),
 

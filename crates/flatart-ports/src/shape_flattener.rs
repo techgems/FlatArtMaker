@@ -2,7 +2,7 @@ use flatart_domain::settings::FlattenSettings;
 use flatart_domain::{FilledShapes, Result, VectorArt};
 
 /// Keeps only what an SVG shows, as a shared-border map labelled by fill
-/// (SPEC "SVG import", step 2).
+/// (SPEC "Pipeline", step 2).
 ///
 /// # Contract
 /// - **Visible only:** a point shows the topmost shape whose area contains

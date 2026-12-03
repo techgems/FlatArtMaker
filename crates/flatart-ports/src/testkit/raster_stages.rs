@@ -114,10 +114,18 @@ fn clean_up(stages: &dyn RasterStages) {
     }
 
     let lone = fixtures::labels(&["00000", "00000", "00100", "00000", "00000"], 1);
-    let out = ok(stages.clean_up(&lone, &speckle(0)), "mode filter");
+    let out = ok(
+        stages.clean_up(&lone, &speckle(0)),
+        "lone cell, speckle off",
+    );
+    assert_eq!(
+        out, lone,
+        "speckle off: clean-up must leave every label as it is"
+    );
+    let out = ok(stages.clean_up(&lone, &speckle(2)), "lone cell");
     assert!(
         out.labels().iter().all(|&l| l == Label(0)),
-        "mode filter: a lone cell must take its surroundings' label"
+        "lone cell: it must merge into its surroundings"
     );
 
     let block = fixtures::labels(

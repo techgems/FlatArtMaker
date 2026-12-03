@@ -6,18 +6,19 @@
 
 use flatart_domain::{
     ArtBounds, ColourMapping, DetectedPalette, DroppedEdit, OutputColourId, OutputPalette,
-    PartKind, Rgb, Settings, SimilarityTree, ThinFeature,
+    PartKind, Rgb, Settings, SimilarityTree,
 };
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 
-/// What loading an image gives back.
+/// What loading an SVG gives back.
 #[derive(Debug, Clone, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub struct LoadedImageInfo {
+pub struct LoadedSvgInfo {
     /// The art's bounding box in source pixels; the print size follows it.
     pub bounds: ArtBounds,
-    /// The SPEC defaults, sized to 100 mm on the art's longest side.
+    /// The SPEC defaults, sized to 100 mm on the art's longest side, with no
+    /// colour count set.
     pub settings: Settings,
 }
 
@@ -41,8 +42,6 @@ pub struct MappedInfo {
 #[derive(Debug, Clone, Serialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
-    /// Too-thin areas the thin-feature fix had to keep.
-    pub thin_features: Vec<ThinFeature>,
     /// Edit-log operations that couldn't be applied.
     pub dropped_edits: Vec<DroppedEdit>,
 }

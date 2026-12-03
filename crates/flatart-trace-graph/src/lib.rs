@@ -1,5 +1,9 @@
 //! [`BorderTracer`](flatart_ports::BorderTracer) implementation: builds the
-//! shared-border map from a label map (Pipeline step 7).
+//! shared-border map from a label map.
+//!
+//! Kept for the acrylic applet's brightness tracing
+//! (`specs/acrylic-flat-to-paint.md`, "From an image"). Flat art takes SVG
+//! only, so no wiring uses this crate yet.
 //!
 //! - `grid`: cells, the vertex lattice between them, and the pixel edges
 //!   where two labels differ (beyond the image counts as outside).

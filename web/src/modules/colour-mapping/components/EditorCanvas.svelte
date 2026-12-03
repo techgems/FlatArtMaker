@@ -2,22 +2,19 @@
   import { paintLabels } from '../../preview-2d';
   import { CanvasView } from '../canvas-view.svelte';
   import type { ColourEditor } from '../editor.svelte';
-  import { sampleImage, type ImageSampler } from '../utils/image-sampler';
   import { outline, regionAt } from '../utils/region';
   import AreaMenu from './AreaMenu.svelte';
 
   interface Props {
     editor: ColourEditor;
-    imageUrl: string | null;
   }
 
-  let { editor, imageUrl }: Props = $props();
+  let { editor }: Props = $props();
 
   const view = new CanvasView();
   const mapped = $derived(editor.preview?.mapped ?? null);
 
   // Pointer bookkeeping; nothing here is shown, so none of it is reactive.
-  let sampler: ImageSampler | null = null;
   let drag: {
     lastX: number;
     lastY: number;
@@ -62,17 +59,14 @@
     editor.paint(cell);
   }
 
-  /** A click picks a colour with the eyedropper, or opens the clicked area's colour menu. */
+  /** A click opens the clicked area's colour menu. */
   function click(event: PointerEvent): void {
     const cell = cellOf(event);
     if (cell === null) {
       editor.menu = null;
       return;
     }
-    if (editor.eyedropper !== null) {
-      const colour = sampler?.at(cell.x, cell.y);
-      if (colour) editor.pick(colour);
-    } else if (mapped && mapped.labels[cell.index] !== mapped.outside) {
+    if (mapped && mapped.labels[cell.index] !== mapped.outside) {
       const { px, py } = pointIn(event);
       editor.openMenu({ cell, x: px, y: py });
     } else {
@@ -87,7 +81,7 @@
     } catch {
       // A synthetic pointer can't be captured; dragging still works inside the canvas.
     }
-    const painting = event.shiftKey && editor.paintColour !== null && editor.eyedropper === null;
+    const painting = event.shiftKey && editor.paintColour !== null;
     drag = {
       lastX: event.clientX,
       lastY: event.clientY,
@@ -160,7 +154,7 @@
   // pointer. `areaAt` returns the same mask while the pointer stays in one
   // area, so the overlay redraws only between areas.
   const paintArea = $derived.by(() => {
-    if (mapped === null || editor.eyedropper !== null) return null;
+    if (mapped === null) return null;
     const menu = editor.menu;
     if (menu) return areaAt(menu.cell.y * mapped.width + menu.cell.x);
     return view.hover === null ? null : areaAt(view.hover);
@@ -192,20 +186,6 @@
     canvas.getContext('2d')?.putImageData(pixels, 0, 0);
   }
 
-  /** The eyedropper samples the original image, decoded once per editor. */
-  function loadSampler(): () => void {
-    const url = imageUrl;
-    let live = true;
-    if (url !== null) {
-      void sampleImage(url).then((loaded) => {
-        if (live) sampler = loaded;
-      });
-    }
-    return () => {
-      live = false;
-    };
-  }
-
   // Only the zoom buttons use it, so it needn't be reactive.
   let viewport: HTMLElement | undefined;
 </script>
@@ -215,8 +195,7 @@
     {@attach (element: HTMLElement) => {
       viewport = element;
     }}
-    {@attach loadSampler}
-    class={['viewport', editor.eyedropper && 'picking']}
+    class="viewport"
     role="application"
     aria-label="Colour editor canvas: drag to pan, wheel to zoom"
     {onpointerdown}
@@ -239,14 +218,10 @@
     {/if}
   </div>
 
-  {#if editor.eyedropper}
-    <p class="hint">Click the image to pick a colour. Esc cancels.</p>
-  {:else}
-    <p class="hint">
-      Click an area to change its colour.{#if editor.paintColour !== null}
-        Shift-drag repaints areas with the last colour.{/if}
-    </p>
-  {/if}
+  <p class="hint">
+    Click an area to change its colour.{#if editor.paintColour !== null}
+      Shift-drag repaints areas with the last colour.{/if}
+  </p>
 
   {#if editor.menu && mapped}
     <AreaMenu {editor} menu={editor.menu} {mapped} />
@@ -294,10 +269,6 @@
     touch-action: none;
     background: repeating-conic-gradient(var(--color-check) 0 25%, var(--color-surface) 0 50%) 0 0 /
       20px 20px;
-  }
-
-  .picking {
-    cursor: crosshair;
   }
 
   .layer {

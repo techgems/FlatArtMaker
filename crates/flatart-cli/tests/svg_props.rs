@@ -1,4 +1,4 @@
-//! Property tests for SVG import: random overlapping shapes through the
+//! Property tests for SVG input: random overlapping shapes through the
 //! whole wired pipeline.
 
 use flatart_cli::Job;

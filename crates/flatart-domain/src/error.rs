@@ -23,41 +23,47 @@ pub enum Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// The pipeline stages, numbered as in SPEC.md "Pipeline".
+/// The pipeline stages, numbered as in SPEC "Pipeline", then the pixel
+/// stages kept for brightness tracing (SPEC "Crates").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Stage {
-    Load,
+    /// Reading the SVG's shapes.
+    ReadShapes,
+    /// Keeping the visible parts as a shared-border map.
+    FlattenShapes,
     DetectColours,
     MapColours,
-    CleanUp,
+    /// Giving faces their output colours, then the paints.
+    Recolour,
+    /// Painting the label map the editor shows.
     Paint,
-    Printability,
-    Trace,
     Mesh,
     Export,
-    /// SVG import: reading the file's shapes.
-    ReadShapes,
-    /// SVG import: keeping the visible parts as a shared-border map.
-    FlattenShapes,
-    /// SVG import: giving faces their output colours.
-    Recolour,
+    /// Pixel stage: reading an image.
+    Load,
+    /// Pixel stage: merging speckles.
+    CleanUp,
+    /// Pixel stage: upscaling and thin features.
+    Printability,
+    /// Pixel stage: tracing a label map's borders.
+    Trace,
 }
 
 impl fmt::Display for Stage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let name = match self {
-            Self::Load => "1. load",
-            Self::DetectColours => "2. detect colours",
-            Self::MapColours => "3. map colours",
-            Self::CleanUp => "4. clean up",
+            Self::ReadShapes => "1. read",
+            Self::FlattenShapes => "2. flatten",
+            Self::DetectColours => "3. detect colours",
+            Self::MapColours => "4. map colours",
+            Self::Recolour => "5. recolour",
             Self::Paint => "5. region painting",
-            Self::Printability => "6. printability",
-            Self::Trace => "7. trace borders",
-            Self::Mesh => "8. build mesh",
-            Self::Export => "9. export",
-            Self::ReadShapes => "SVG 1. read",
-            Self::FlattenShapes => "SVG 2. flatten",
-            Self::Recolour => "SVG 5. recolour",
+            Self::Mesh => "6. build mesh",
+            Self::Export => "7. export",
+            Self::Load => "image load",
+            Self::CleanUp => "image clean-up",
+            Self::Printability => "image printability",
+            Self::Trace => "border tracing",
         };
         f.write_str(name)
     }

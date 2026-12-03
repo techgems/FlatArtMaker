@@ -1,6 +1,6 @@
 use flatart_domain::{PolygonWithHoles, Result};
 
-/// Fills a flat polygon with holes with triangles (Pipeline step 8).
+/// Fills a flat polygon with holes with triangles (Pipeline step 6).
 ///
 /// # Contract
 /// - **Input:** an outer ring and holes inside it, at least 3 points each.

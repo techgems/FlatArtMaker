@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { MappedPreview } from '../../engine';
-  import { MAX_COLOURS, type ColourEditor } from '../editor.svelte';
+  import type { ColourEditor } from '../editor.svelte';
   import { css, fromOklab } from '../utils/colour';
   import { members, nextMerge } from '../utils/similarity';
 
@@ -12,8 +12,7 @@
   let { editor, mapped }: Props = $props();
 
   const tree = $derived(mapped.similarity);
-  const distinct = $derived(tree.colours - tree.edgeTones);
-  const merge = $derived(nextMerge(tree, editor.count));
+  const merge = $derived(nextMerge(tree, editor.colourCount));
   const sides = $derived(
     merge?.joined.map((group) =>
       members(tree, group).flatMap((label) => {
@@ -31,31 +30,35 @@
       <button
         type="button"
         aria-label="Fewer colours"
-        disabled={editor.count <= 1}
-        onclick={() => editor.setCount(editor.count - 1)}>−</button
+        disabled={editor.colourCount <= 1}
+        onclick={() => editor.setCount(editor.colourCount - 1)}>−</button
       >
       <input
         type="number"
         aria-labelledby="count-heading"
         min="1"
-        max={MAX_COLOURS}
-        value={editor.count}
+        max={editor.detectedCount}
+        value={editor.colourCount}
         onchange={(event) => {
           editor.setCount(event.currentTarget.valueAsNumber);
-          event.currentTarget.value = String(editor.count);
+          event.currentTarget.value = String(editor.colourCount);
         }}
       />
       <button
         type="button"
         aria-label="More colours"
-        disabled={editor.count >= MAX_COLOURS}
-        onclick={() => editor.setCount(editor.count + 1)}>+</button
+        disabled={editor.colourCount >= editor.detectedCount}
+        onclick={() => editor.setCount(editor.colourCount + 1)}>+</button
       >
     </div>
   </header>
+  <p class="note">
+    {editor.detectedCount === 1 ? '1 colour' : `${editor.detectedCount} colours`} detected. Lower the
+    count to merge the most similar ones.
+  </p>
   {#if merge}
     <p class="preview">
-      At {editor.count - 1}, these merge:
+      At {editor.colourCount - 1}, these merge:
       {#each sides as side, i (i)}
         <span class="side">
           {#each side as colour, k (k)}<span class="dot" style:background={colour}></span>{/each}
@@ -63,10 +66,6 @@
         {#if i === 0}+{/if}
       {/each}
       <span class="distance">(ΔE {merge.distance.toFixed(1)})</span>
-    </p>
-  {:else if editor.count > distinct}
-    <p class="preview">
-      Only {distinct} colours are distinct, so a lower count changes nothing until {distinct}.
     </p>
   {/if}
   <p class="note">Changing the count redoes the automatic mapping; your edits apply on top.</p>

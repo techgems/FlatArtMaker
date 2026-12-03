@@ -13,7 +13,7 @@
   const session = getSession();
 
   const mapped = $derived(session.colours?.mapped ?? null);
-  // Traced faces refine the coverage once the trace for this mapping is in.
+  // The border map's faces refine the coverage once they're in for this mapping.
   const faces = $derived(
     session.previews && session.previews.mapped === mapped
       ? session.previews.vector.borders.faces

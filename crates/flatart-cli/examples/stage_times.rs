@@ -1,31 +1,26 @@
-//! Times each stage on an image, with the defaults:
-//! `cargo run --release -p flatart-cli --example stage_times -- in.png`
-use flatart_cli::{Job, read_png};
+//! Times each stage on an SVG, with the defaults:
+//! `cargo run --release -p flatart-cli --example stage_times -- in.svg`
+use flatart_cli::Job;
 use std::time::Instant;
 
 fn main() {
-    let path = std::env::args().nth(1).expect("an image path");
-    let image = read_png(&std::fs::read(path).unwrap()).unwrap();
-    let mut p = Job::new(image).pipeline().unwrap();
+    let path = std::env::args().nth(1).expect("an SVG path");
+    let svg = std::fs::read(path).unwrap();
     let t = Instant::now();
-    p.loaded().unwrap();
-    eprintln!("load {:?}", t.elapsed());
-    let t = Instant::now();
+    let mut p = Job::svg(svg).pipeline().unwrap();
+    eprintln!("read, flatten and detect {:?}", t.elapsed());
     let n = p.detection().unwrap().palette.colours().len();
-    eprintln!("detect {:?} ({n} colours)", t.elapsed());
+    eprintln!("({n} colours)");
     let t = Instant::now();
     p.mapped().unwrap();
     eprintln!("map {:?}", t.elapsed());
     let t = Instant::now();
-    p.cleaned().unwrap();
-    eprintln!("clean {:?}", t.elapsed());
-    let t = Instant::now();
-    p.printable().unwrap();
-    eprintln!("printable {:?}", t.elapsed());
+    p.painted().unwrap();
+    eprintln!("paint {:?}", t.elapsed());
     let t = Instant::now();
     let b = p.border_map().unwrap();
     eprintln!(
-        "trace {:?} ({} borders, {} faces)",
+        "recolour {:?} ({} borders, {} faces)",
         t.elapsed(),
         b.borders.len(),
         b.faces.len()

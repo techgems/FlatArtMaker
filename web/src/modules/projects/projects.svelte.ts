@@ -7,6 +7,7 @@ import {
   type SavedProject,
 } from './project-store';
 import { Thumbnails } from './thumbnails.svelte';
+import { isSupportedOriginal } from './utils/original';
 
 /** Why projects aren't being kept, if they aren't. */
 export type StorageNotice = 'full' | 'unavailable' | null;
@@ -32,7 +33,9 @@ export class Projects {
   error = $state<string | null>(null);
   /** The "Delete old projects" dialog is open. */
   managing = $state(false);
-  /** Each listed project's image, for its card. */
+  /** The project the user tried to open that flat art no longer opens, while that's shown. */
+  unsupported = $state<string | null>(null);
+  /** Each listed project's original file, for its card. */
   readonly thumbnails: Thumbnails;
 
   readonly #store: ProjectStore;
@@ -56,7 +59,16 @@ export class Projects {
     });
   }
 
-  /** Starts a project for a newly opened image, named after its file. */
+  /**
+   * Whether flat art still opens project `id` (SPEC "Saved projects"): not
+   * one made from an image. True until its file has been looked at.
+   */
+  isSupported(id: string): boolean {
+    const type = this.thumbnails.types[id];
+    return type === undefined || isSupportedOriginal(type);
+  }
+
+  /** Starts a project for a newly opened SVG, named after its file. */
   async create(name: string, image: Blob, work: ProjectWork): Promise<void> {
     this.#forget();
     if (!this.#store.available) return;
@@ -67,14 +79,25 @@ export class Projects {
     });
   }
 
-  /** A saved project to reopen, or `null` if it can't be read. */
+  /**
+   * A saved project to reopen, or `null` if it can't be read, or if flat
+   * art no longer opens it: then `unsupported` names it, so the user is told.
+   */
   async load(id: string): Promise<SavedProject | null> {
     this.#forget();
+    this.unsupported = null;
     let project: SavedProject | null = null;
     await this.#attempt(async () => {
-      project = await this.#store.load(id);
+      const loaded = await this.#store.load(id);
+      if (isSupportedOriginal(loaded.image.type)) project = loaded;
+      else this.unsupported = id;
     });
     return project;
+  }
+
+  /** Hides the note that a project no longer opens. */
+  dismissUnsupported(): void {
+    this.unsupported = null;
   }
 
   /** Makes `id` the open project, once its work is back on screen. */
@@ -103,7 +126,7 @@ export class Projects {
     }
   }
 
-  /** Saves what's pending and stops saving: the image was closed. */
+  /** Saves what's pending and stops saving: the project was closed. */
   async close(): Promise<void> {
     await this.flush();
     this.#forget();
@@ -120,6 +143,7 @@ export class Projects {
   /** Deletes a project. Space freed while storage was full retries the save. */
   async remove(id: string): Promise<void> {
     if (id === this.currentId) this.#forget();
+    if (id === this.unsupported) this.unsupported = null;
     const removed = await this.#attempt(() => this.#store.remove(id));
     await this.refresh();
     if (removed && this.notice === 'full') await this.flush();

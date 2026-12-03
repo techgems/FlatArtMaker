@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { getProjects } from '../context';
   import { RecentList } from '../recent-list.svelte';
+  import { originalFileName } from '../utils/original';
   import { updatedAt } from '../utils/updated-at';
 
   interface Props {
@@ -50,20 +51,25 @@
     {#each projects.recent as project (project.id)}
       {@const url = projects.thumbnails.urls[project.id]}
       {@const date = updatedAt(project.updatedAt)}
+      {@const supported = projects.isSupported(project.id)}
+      {@const label = supported ? project.name : `${project.name} (no longer supported)`}
       <li class="card" title={project.name}>
         {#if onopen}
           <button
             type="button"
             class="face"
-            aria-label="Open {project.name}, last updated {date}"
+            aria-label="Open {label}, last updated {date}"
             onclick={() => onopen(project.id)}
           >
             {#if url}<img src={url} alt="" />{:else}<span class="name">{project.name}</span>{/if}
           </button>
         {:else}
-          <div class="face" role="img" aria-label="{project.name}, last updated {date}">
+          <div class="face" role="img" aria-label="{label}, last updated {date}">
             {#if url}<img src={url} alt="" />{:else}<span class="name">{project.name}</span>{/if}
           </div>
+        {/if}
+        {#if !supported}
+          <span class="badge" aria-hidden="true">No longer supported</span>
         {/if}
         <p class="date" aria-hidden="true">Last updated {date}</p>
 
@@ -125,6 +131,27 @@
               <button type="button" class="danger" onclick={() => void remove(project.id)}>
                 Delete
               </button>
+            </div>
+          </div>
+        {:else if projects.unsupported === project.id}
+          <div class="panel" role="alertdialog" aria-label="{project.name} no longer opens">
+            <p>
+              Made from an image, which no longer opens. Vectorise it first, for example in Affinity
+              (Vector → Image Trace) or Inkscape (Path → Trace Bitmap), and start a new project from
+              the SVG.
+            </p>
+            <div class="actions">
+              <button type="button" onclick={() => projects.dismissUnsupported()}>Close</button>
+              {#if url}
+                <a
+                  class="primary"
+                  href={url}
+                  download={originalFileName(
+                    project.name,
+                    projects.thumbnails.types[project.id] ?? '',
+                  )}>Download original</a
+                >
+              {/if}
             </div>
           </div>
         {/if}
@@ -196,6 +223,19 @@
     padding: 1rem;
     font-weight: 600;
     text-align: center;
+  }
+
+  .badge {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #fff;
+    pointer-events: none;
+    background: rgb(0 0 0 / 0.55);
+    border-radius: 4px;
   }
 
   .date {
@@ -297,7 +337,12 @@
     gap: 0.4rem;
   }
 
-  .actions button {
+  .actions a {
+    text-decoration: none;
+  }
+
+  .actions button,
+  .actions a {
     padding: 0.3rem 0.7rem;
     font: inherit;
     color: inherit;

@@ -22,7 +22,7 @@ export type {
   EditLog,
   EditOp,
   Face,
-  LoadedImageInfo,
+  LoadedSvgInfo,
   MappedInfo,
   MeshPartInfo,
   Oklab,
@@ -36,11 +36,13 @@ export type {
   Settings,
   SimilarityTree,
   Slicer,
-  ThinFeature,
   VectorModel,
 } from '../../generated/flatart-wasm/flatart_wasm';
 
-/** A decoded image: 4 bytes per pixel (RGBA, straight alpha), row by row. */
+/**
+ * A decoded image: 4 bytes per pixel (RGBA, straight alpha), row by row.
+ * Only `decodeImage` makes one, kept for the acrylic applet's image input.
+ */
 export interface RgbaPixels {
   readonly width: number;
   readonly height: number;
@@ -50,7 +52,7 @@ export interface RgbaPixels {
 /** The colour-mapping result with its output label map. */
 export interface MappedPreview extends MappedInfo {
   /**
-   * The output label map after clean-up and painting, as the user sees it:
+   * The output label map after painting, as the user sees it:
    * one cell per source pixel, an `OutputColourId`, or `outside`.
    */
   readonly labels: Uint16Array;
@@ -58,7 +60,7 @@ export interface MappedPreview extends MappedInfo {
 
 /**
  * What the colour editor needs after each edit: the colour stages only
- * (detect, map, clean up, paint), with no tracing, mesh or files.
+ * (detect, map, paint), with no border map, mesh or files.
  */
 export interface ColourPreview {
   readonly mapped: MappedPreview;

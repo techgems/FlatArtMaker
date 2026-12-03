@@ -1,7 +1,7 @@
 use flatart_domain::settings::ReadSettings;
 use flatart_domain::{FilledShapes, Result};
 
-/// Reads an SVG's filled shapes (SPEC "SVG import", step 1).
+/// Reads an SVG's filled shapes (SPEC "Pipeline", step 1).
 ///
 /// # Contract
 /// - **Image space:** the SVG is scaled uniformly so the longer side of its

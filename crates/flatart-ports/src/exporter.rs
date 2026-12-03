@@ -1,6 +1,6 @@
 use flatart_domain::{ExportOptions, Result};
 
-/// Writes a model as a file (Pipeline step 9). `M` is `VectorModel` (SVG,
+/// Writes a model as a file (Pipeline step 7). `M` is `VectorModel` (SVG,
 /// STEP) or `MeshModel` (3MF).
 ///
 /// # Contract

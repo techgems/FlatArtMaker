@@ -2,91 +2,101 @@
 
 use super::*;
 use flatart_domain::settings::{
-    CleanUpSettings, DetectedColourLimit, FitSettings, LayerHeight, LoadSettings, MappingSettings,
-    MeshSettings, PrintScale, PrintabilitySettings, QuantSettings, TraceSettings, TraceUpscale,
+    CleanUpSettings, FlattenSettings, LayerHeight, LoadSettings, MappingSettings, MeshSettings,
+    OutputColourTarget, PrintScale, PrintabilitySettings, ReadSettings,
 };
 use flatart_domain::{
-    ArtBounds, BorderMap, ColourMapping, ColourName, CubicBezier, DetectedColour, DetectedPalette,
-    Detection, EditLog, EditOp, Error, ExportOptions, Label, LabelMap, LoadedImage, MappedColours,
-    MeshModel, Mm, MmPerPx, Oklab, OutputColourId, Paint, PolygonWithHoles, Printable, PxPoint,
-    Result, RgbaImage, Settings, Stage, VectorModel,
+    BorderMap, ColourMapping, ColourName, Detection, EditLog, EditOp, Error, ExportOptions,
+    FilledShapes, LabelMap, LoadedImage, MappedColours, MeshModel, Mm, MmPerPx, OutputColourId,
+    Paint, PolygonWithHoles, Printable, Px, PxPoint, Result, RgbaImage, Settings, Stage, VectorArt,
+    VectorModel,
 };
 use flatart_ports::testkit::fixtures;
 use flatart_ports::{
-    BorderTracer, ColorQuantizer, ColourMapper, CurveFitter, Exporter, MeshBuilder, RasterStages,
-    Triangulator,
+    ColourMapper, Exporter, MeshBuilder, RasterStages, ShapeFlattener, ShapeReader, Triangulator,
+    VectorStages,
 };
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-/// Call counts per fake method, shared by every fake.
+/// Call counts per fake method, shared by every fake, and the colour count
+/// the mapper last saw.
 #[derive(Clone, Default)]
-struct Calls(Rc<RefCell<HashMap<&'static str, usize>>>);
+struct Calls {
+    counts: Rc<RefCell<HashMap<&'static str, usize>>>,
+    target: Rc<Cell<u16>>,
+}
 
 impl Calls {
     fn hit(&self, name: &'static str) {
-        *self.0.borrow_mut().entry(name).or_default() += 1;
+        *self.counts.borrow_mut().entry(name).or_default() += 1;
     }
 
     fn get(&self, name: &str) -> usize {
-        self.0.borrow().get(name).copied().unwrap_or(0)
+        self.counts.borrow().get(name).copied().unwrap_or(0)
     }
 
     fn snapshot(&self) -> HashMap<&'static str, usize> {
-        self.0.borrow().clone()
+        self.counts.borrow().clone()
     }
 }
 
+struct FakeReader(Calls);
+
+impl ShapeReader for FakeReader {
+    fn read(&self, _: &[u8], _: &ReadSettings) -> Result<FilledShapes> {
+        self.0.hit("read");
+        Ok(FilledShapes {
+            width: Px(4.0),
+            height: Px(4.0),
+            shapes: vec![],
+        })
+    }
+}
+
+struct FakeFlattener(Calls);
+
+impl ShapeFlattener for FakeFlattener {
+    fn flatten(&self, _: &FilledShapes, _: &FlattenSettings) -> Result<VectorArt> {
+        self.0.hit("flatten");
+        Ok(VectorArt {
+            fills: vec![],
+            borders: fixtures::nested_border_map(),
+        })
+    }
+}
+
+struct FakeVector(Calls);
+
+/// Detects the four colours of `fixtures::detection`.
+impl VectorStages for FakeVector {
+    fn rasterize(&self, _: &VectorArt) -> Result<Detection> {
+        self.0.hit("rasterize");
+        Ok(fixtures::detection())
+    }
+    fn recolour(&self, _: &VectorArt, _: &ColourMapping, _: &[Paint]) -> Result<BorderMap> {
+        self.0.hit("recolour");
+        Ok(fixtures::nested_border_map())
+    }
+}
+
+/// Only `paint` is part of the SVG flow.
 struct FakeRaster(Calls);
 
 impl RasterStages for FakeRaster {
-    fn load(&self, image: &RgbaImage, _: &LoadSettings) -> Result<LoadedImage> {
-        self.0.hit("load");
-        Ok(LoadedImage {
-            image: image.clone(),
-            bounds: ArtBounds {
-                x: 0,
-                y: 0,
-                width: image.width(),
-                height: image.height(),
-            },
-        })
+    fn load(&self, _: &RgbaImage, _: &LoadSettings) -> Result<LoadedImage> {
+        Err(Error::NotImplemented(Stage::Load))
     }
-    fn clean_up(&self, labels: &LabelMap, _: &CleanUpSettings) -> Result<LabelMap> {
-        self.0.hit("clean_up");
-        Ok(labels.clone())
+    fn clean_up(&self, _: &LabelMap, _: &CleanUpSettings) -> Result<LabelMap> {
+        Err(Error::NotImplemented(Stage::CleanUp))
     }
     fn paint(&self, labels: &LabelMap, _: &[Paint]) -> Result<LabelMap> {
         self.0.hit("paint");
         Ok(labels.clone())
     }
-    fn printability(&self, labels: &LabelMap, _: &PrintabilitySettings) -> Result<Printable> {
-        self.0.hit("printability");
-        Ok(Printable {
-            labels: labels.clone(),
-            thin_features: vec![],
-        })
-    }
-}
-
-struct FakeQuantizer(Calls);
-
-impl ColorQuantizer for FakeQuantizer {
-    fn quantize(&self, image: &RgbaImage, _: &QuantSettings, _: &[Oklab]) -> Result<Detection> {
-        self.0.hit("quantize");
-        let labels = image
-            .pixels()
-            .iter()
-            .map(|p| if p.a == 0 { Label::OUTSIDE } else { Label(0) })
-            .collect();
-        Ok(Detection {
-            palette: DetectedPalette::new(vec![DetectedColour {
-                colour: Oklab::new(0.5, 0.0, 0.0)?,
-                pixels: 1,
-            }])?,
-            labels: LabelMap::new(image.width(), image.height(), TraceUpscale::new(1)?, labels)?,
-        })
+    fn printability(&self, _: &LabelMap, _: &PrintabilitySettings) -> Result<Printable> {
+        Err(Error::NotImplemented(Stage::Printability))
     }
 }
 
@@ -98,9 +108,10 @@ impl ColourMapper for FakeMapper {
         &self,
         detection: &Detection,
         edits: &EditLog,
-        _: &MappingSettings,
+        settings: &MappingSettings,
     ) -> Result<MappedColours> {
         self.0.hit("map");
+        self.0.target.set(settings.target.get());
         let paints = edits
             .active()
             .iter()
@@ -117,26 +128,6 @@ impl ColourMapper for FakeMapper {
             dropped_edits: vec![],
             similarity: Default::default(),
         })
-    }
-}
-
-struct FakeTracer(Calls);
-
-impl BorderTracer for FakeTracer {
-    fn trace(&self, _: &LabelMap, _: &TraceSettings, _: &dyn CurveFitter) -> Result<BorderMap> {
-        self.0.hit("trace");
-        Ok(fixtures::nested_border_map())
-    }
-}
-
-struct FakeFitter;
-
-impl CurveFitter for FakeFitter {
-    fn fit(&self, points: &[PxPoint], _: &FitSettings) -> Result<Vec<CubicBezier>> {
-        Ok(points
-            .windows(2)
-            .map(|w| CubicBezier::line(w[0], w[1]))
-            .collect())
     }
 }
 
@@ -194,20 +185,28 @@ fn settings() -> Settings {
     Settings::with_defaults(PrintScale::new(MmPerPx(0.5)).unwrap())
 }
 
-fn full_pipeline(calls: &Calls) -> Pipeline {
+const SVG: &[u8] = b"<svg/>";
+
+/// Every port wired and an SVG set; no settings yet.
+fn wired(calls: &Calls) -> Pipeline {
     let mut pipeline = Pipeline::builder()
+        .shape_reader(Box::new(FakeReader(calls.clone())))
+        .shape_flattener(Box::new(FakeFlattener(calls.clone())))
+        .vector_stages(Box::new(FakeVector(calls.clone())))
         .raster_stages(Box::new(FakeRaster(calls.clone())))
-        .color_quantizer(Box::new(FakeQuantizer(calls.clone())))
         .colour_mapper(Box::new(FakeMapper(calls.clone())))
-        .border_tracer(Box::new(FakeTracer(calls.clone())))
-        .curve_fitter(Box::new(FakeFitter))
         .mesh_builder(Box::new(FakeMesher(calls.clone())))
         .triangulator(Box::new(FakeTriangulator))
         .vector_exporter(Box::new(FakeExporter("vector")))
         .mesh_exporter(Box::new(FakeExporter("mesh")))
         .build()
         .unwrap();
-    pipeline.set_image(fixtures::two_colour_image());
+    pipeline.set_svg(SVG.to_vec());
+    pipeline
+}
+
+fn full_pipeline(calls: &Calls) -> Pipeline {
+    let mut pipeline = wired(calls);
     pipeline.set_settings(settings());
     pipeline
 }
@@ -220,22 +219,23 @@ fn reports_crate_version() {
 #[test]
 fn missing_inputs_are_reported() {
     let mut pipeline = Pipeline::builder().build().unwrap();
+    assert_eq!(pipeline.mesh().unwrap_err(), Error::MissingInput("SVG"));
+    let mut pipeline = wired(&Calls::default());
+    assert!(pipeline.detection().is_ok(), "detection needs no settings");
     assert_eq!(
-        pipeline.loaded().unwrap_err(),
+        pipeline.mapped().unwrap_err(),
         Error::MissingInput("settings")
     );
-    pipeline.set_settings(settings());
-    assert_eq!(pipeline.loaded().unwrap_err(), Error::MissingInput("image"));
 }
 
 #[test]
 fn stages_without_an_adapter_are_not_implemented() {
     let mut pipeline = Pipeline::builder().build().unwrap();
-    pipeline.set_image(fixtures::two_colour_image());
+    pipeline.set_svg(SVG.to_vec());
     pipeline.set_settings(settings());
     assert_eq!(
         pipeline.mesh().unwrap_err(),
-        Error::NotImplemented(Stage::Load)
+        Error::NotImplemented(Stage::ReadShapes)
     );
     assert_eq!(
         pipeline
@@ -246,12 +246,13 @@ fn stages_without_an_adapter_are_not_implemented() {
 
     let calls = Calls::default();
     let mut pipeline = Pipeline::builder()
-        .raster_stages(Box::new(FakeRaster(calls.clone())))
+        .shape_reader(Box::new(FakeReader(calls.clone())))
+        .shape_flattener(Box::new(FakeFlattener(calls.clone())))
         .build()
         .unwrap();
-    pipeline.set_image(fixtures::two_colour_image());
+    pipeline.set_svg(SVG.to_vec());
     pipeline.set_settings(settings());
-    assert!(pipeline.loaded().is_ok());
+    assert!(pipeline.vector_art().is_ok());
     assert_eq!(
         pipeline.mesh().unwrap_err(),
         Error::NotImplemented(Stage::DetectColours)
@@ -263,20 +264,21 @@ fn each_stage_runs_once_until_its_inputs_change() {
     let calls = Calls::default();
     let mut pipeline = full_pipeline(&calls);
     pipeline.mesh().unwrap();
+    pipeline.painted().unwrap();
     let first = calls.snapshot();
     for stage in [
-        "load",
-        "quantize",
+        "read",
+        "flatten",
+        "rasterize",
         "map",
-        "clean_up",
         "paint",
-        "printability",
-        "trace",
+        "recolour",
         "mesh",
     ] {
         assert_eq!(first.get(stage), Some(&1), "{stage} should run once");
     }
     pipeline.mesh().unwrap();
+    pipeline.painted().unwrap();
     pipeline.border_map().unwrap();
     assert_eq!(
         calls.snapshot(),
@@ -294,7 +296,7 @@ fn a_height_change_only_rebuilds_the_mesh() {
     changed.colour_height = LayerHeight::new(Mm(2.0)).unwrap();
     pipeline.set_settings(changed);
     pipeline.mesh().unwrap();
-    assert_eq!(calls.get("trace"), 1);
+    assert_eq!(calls.get("recolour"), 1);
     assert_eq!(calls.get("mesh"), 2);
     let bytes = pipeline
         .export("vector", &ExportOptions::default())
@@ -303,54 +305,46 @@ fn a_height_change_only_rebuilds_the_mesh() {
 }
 
 #[test]
-fn a_detection_change_reruns_detection_and_mapping_only_if_labels_match() {
+fn with_no_colour_count_every_detected_colour_is_kept() {
+    let calls = Calls::default();
+    let mut pipeline = full_pipeline(&calls);
+    pipeline.mapped().unwrap();
+    assert_eq!(calls.target.get(), 4, "the fixture detects 4 colours");
+}
+
+#[test]
+fn a_colour_count_change_reruns_mapping_only() {
     let calls = Calls::default();
     let mut pipeline = full_pipeline(&calls);
     pipeline.mesh().unwrap();
     let mut changed = settings();
-    changed.advanced.detected_colours = DetectedColourLimit::new(12).unwrap();
+    changed.advanced.output_colours = Some(OutputColourTarget::new(2).unwrap());
     pipeline.set_settings(changed);
     pipeline.mesh().unwrap();
-    assert_eq!(calls.get("load"), 1);
-    for stage in ["quantize", "map"] {
-        assert_eq!(calls.get(stage), 2, "{stage} should re-run");
-    }
-    // The fake detection gives the same labels for any limit, so the
-    // output label map is unchanged and nothing after mapping re-runs.
-    for stage in ["clean_up", "paint", "trace", "mesh"] {
+    assert_eq!((calls.get("map"), calls.target.get()), (2, 2));
+    assert_eq!(calls.get("rasterize"), 1);
+    // The fake mapping gives the same result for any count, so nothing
+    // after mapping re-runs.
+    for stage in ["recolour", "mesh"] {
         assert_eq!(calls.get(stage), 1, "{stage} should not re-run");
     }
 }
 
 #[test]
-fn a_new_pin_reruns_detection() {
+fn edits_that_keep_the_labels_skip_painting() {
     let calls = Calls::default();
     let mut pipeline = full_pipeline(&calls);
-    pipeline.detection().unwrap();
-    let mut edits = EditLog::new();
-    edits.push(EditOp::PinDetected {
-        colour: Oklab::new(0.3, 0.1, 0.0).unwrap(),
-    });
-    pipeline.set_edits(edits);
-    pipeline.detection().unwrap();
-    assert_eq!(calls.get("quantize"), 2);
-}
-
-#[test]
-fn edits_that_keep_the_labels_skip_clean_up() {
-    let calls = Calls::default();
-    let mut pipeline = full_pipeline(&calls);
-    pipeline.printable().unwrap();
+    pipeline.painted().unwrap();
     let mut edits = EditLog::new();
     edits.push(EditOp::Rename {
         id: OutputColourId(1),
         name: ColourName::new("Snow").unwrap(),
     });
     pipeline.set_edits(edits.clone());
-    pipeline.printable().unwrap();
+    pipeline.painted().unwrap();
     assert_eq!(
-        (calls.get("map"), calls.get("clean_up"), calls.get("paint")),
-        (2, 1, 1),
+        (calls.get("map"), calls.get("paint")),
+        (2, 1),
         "a rename re-runs mapping only"
     );
 
@@ -359,12 +353,15 @@ fn edits_that_keep_the_labels_skip_clean_up() {
         colour: OutputColourId(1),
     }));
     pipeline.set_edits(edits);
-    pipeline.printable().unwrap();
-    assert_eq!(
-        (calls.get("clean_up"), calls.get("paint")),
-        (1, 2),
-        "a paint re-runs from stage 5"
-    );
+    pipeline.painted().unwrap();
+    assert_eq!(calls.get("paint"), 2, "a paint re-runs painting");
+}
+
+#[test]
+fn bounds_come_from_the_rasterised_shapes() {
+    let mut pipeline = full_pipeline(&Calls::default());
+    let bounds = pipeline.bounds().unwrap();
+    assert_eq!((bounds.width, bounds.height), (4, 4));
 }
 
 #[test]

@@ -10,11 +10,9 @@
     editor: ColourEditor;
     mapped: MappedPreview;
     rows: readonly ColourCoverage[];
-    /** Whether a missed colour can be pinned: images only, as an SVG has no missed colours. */
-    pinnable: boolean;
   }
 
-  let { editor, mapped, rows, pinnable }: Props = $props();
+  let { editor, mapped, rows }: Props = $props();
 
   const total = $derived(mapped.detected.colours.reduce((sum, c) => sum + c.pixels, 0) || 1);
 
@@ -24,7 +22,7 @@
    */
   const sections = $derived.by(() => {
     const pixels = (label: number): number => mapped.detected.colours[label]?.pixels ?? 0;
-    return groups(mapped.similarity, editor.count)
+    return groups(mapped.similarity, editor.colourCount)
       .map((labels) => [...labels].sort((a, b) => pixels(b) - pixels(a)))
       .sort((a, b) => b.reduce((s, l) => s + pixels(l), 0) - a.reduce((s, l) => s + pixels(l), 0));
   });
@@ -37,8 +35,7 @@
   }
 
   function mapToNew(detected: Oklab): void {
-    const id = editor.addColour(fromOklab(detected));
-    if (id !== null) map(detected, id);
+    map(detected, editor.addColour(fromOklab(detected)));
   }
 </script>
 
@@ -71,7 +68,7 @@
             <span
               class="detected"
               style:background={css(fromOklab(detected.colour))}
-              title="{((detected.pixels / total) * 100).toFixed(1)}% of the image"
+              title="{((detected.pixels / total) * 100).toFixed(1)}% of the art"
             ></span>
             <span class="arrow" aria-hidden="true">→</span>
             <button
@@ -95,30 +92,13 @@
                   {row.colour.name}
                 </button>
               {/each}
-              <button
-                type="button"
-                disabled={editor.atLimit}
-                onclick={() => mapToNew(detected.colour)}
-              >
-                + New colour
-              </button>
+              <button type="button" onclick={() => mapToNew(detected.colour)}>+ New colour</button>
             </li>
           {/if}
         {/if}
       {/each}
     </ul>
   {/each}
-
-  {#if pinnable}
-    <button
-      type="button"
-      class="pin"
-      aria-pressed={editor.eyedropper?.kind === 'pin'}
-      onclick={() => (editor.eyedropper = { kind: 'pin' })}
-    >
-      Pin a missed colour (eyedropper)
-    </button>
-  {/if}
 </section>
 
 <style>
@@ -217,8 +197,7 @@
   }
 
   .picker button,
-  header > button,
-  .pin {
+  header > button {
     display: flex;
     align-items: center;
     gap: 0.3rem;
@@ -230,18 +209,5 @@
     background: var(--color-bg);
     border: 1px solid var(--color-border);
     border-radius: 4px;
-  }
-
-  .picker button:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-
-  .pin {
-    justify-self: start;
-  }
-
-  [aria-pressed='true'] {
-    border-color: var(--color-accent);
   }
 </style>

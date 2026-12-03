@@ -1,4 +1,4 @@
-//! Checks each SVG-import stage on a file: `cargo run --example svg_check -- path.svg`.
+//! Checks each SVG stage on a file: `cargo run --example svg_check -- path.svg`.
 
 use flatart_cli::Job;
 use flatart_domain::settings::FlattenSettings;

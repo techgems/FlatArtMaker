@@ -27,10 +27,10 @@ Lighthouse 13.6.0, mobile, on the production start page (2026-11-24): accessibil
   Allow: /
   ```
 - **`web/public/llms.txt`,** in the [llms.txt format](https://llmstxt.org/): an H1 with the name, a one-line blockquote summary, then short sections. It covers:
-  - what the app does: a flat-colour, logo-style image in; a colour-separated, flat-backed model for multi-material printing out
-  - inputs: PNG, JPG or WebP, or a finished colour SVG; flat, vector-like art only, no photos or gradients
+  - what the app does: a finished colour SVG in; a colour-separated, flat-backed model for multi-material printing out
+  - inputs: SVG only (since task 26). An image has to be vectorised first, for example with Affinity's Image Trace or Inkscape's Trace Bitmap. Flat, vector-like art only, no gradients
   - outputs: a 3MF for PrusaSlicer, or for Bambu Studio and Orca-based slicers; a STEP for CAD; the colour SVG
-  - limits: 1 to 16 output colours
+  - colours: every colour of the SVG by default; the colour count can merge the most similar ones, down to 1
   - privacy: everything runs in the browser; nothing is uploaded; projects are saved in the browser
   - a link to the app at the production address
 - **`web/index.html`:**

@@ -21,7 +21,7 @@ function mapped(labels: number[]): MappedPreview {
     },
     detected: { colours: [] },
     mapping: { targets: [] },
-    similarity: { colours: 0, edgeTones: 0, merges: [] },
+    similarity: { colours: 0, merges: [] },
   };
 }
 
@@ -35,7 +35,7 @@ describe('coverage', () => {
   });
 });
 
-describe('coverage without traced faces', () => {
+describe('coverage without border-map faces', () => {
   it('counts a colour with any cell as in the model', () => {
     const rows = coverage(mapped([2, 2, OUT, 0]));
     expect(rows.map((r) => r.slot)).toEqual([1, null, 2]);

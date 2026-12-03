@@ -31,7 +31,7 @@ function preview(): ColourPreview {
         ],
       },
       mapping: { targets: [0, 1, 1] },
-      similarity: { colours: 3, edgeTones: 0, merges: [] },
+      similarity: { colours: 3, merges: [] },
     },
     droppedEdits: [],
   };

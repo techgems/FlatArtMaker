@@ -1,6 +1,10 @@
-//! User settings (SPEC "Controls"), and the per-stage views the ports receive.
+//! User settings (SPEC "UI"), and the per-stage settings the ports receive.
 //!
 //! Every value type rejects invalid values on construction and on deserialising.
+//!
+//! The load, clean-up, printability and tracing settings belong to pixel
+//! stages that flat art no longer uses (SPEC "Crates"): they're kept for
+//! the acrylic applet's brightness tracing, and `Settings` doesn't hold them.
 
 use crate::bounded::{bounded_f64, bounded_int};
 use crate::{Degrees, Error, Mm, MmPerPx, Px, Result, Rgb};
@@ -12,7 +16,7 @@ bounded_f64!(
 );
 
 bounded_f64!(
-    /// The smallest X/Y feature width the thin-feature fix allows.
+    /// The smallest X/Y feature width the printability stage allows.
     MinFeatureWidth(Mm), "minimum feature width", min = 0.25, min_inclusive = true, max = 1.2
 );
 
@@ -37,13 +41,9 @@ bounded_f64!(
 );
 
 bounded_int!(
-    /// The most colours detection may find.
-    DetectedColourLimit(u8 as "u8"), "detected colour limit", min = 2, max = 32
-);
-
-bounded_int!(
-    /// How many output colours the user wants. The automatic mapping merges
-    /// the most similar detected colours until no more than this remain.
+    /// The colour count: how many output colours the user wants. The
+    /// automatic mapping merges the most similar detected colours until no
+    /// more than this remain.
     /// There's no colour limit: the top only keeps automatic IDs below
     /// `OutputColourId::FIRST_ADDED`.
     OutputColourTarget(u16 as "u16"), "output colour target", min = 1, max = 0x7fff
@@ -92,8 +92,9 @@ impl PrintScale {
     }
 }
 
-/// All user settings. Versioned, so older saved settings can be migrated.
-#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
+/// All user settings. Versioned, so older saved settings can be migrated:
+/// deserialising accepts every version so far and returns the current one.
+#[derive(Debug, Clone, PartialEq, Hash, Serialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -103,62 +104,36 @@ pub struct Settings {
     /// B: the base height. `None` means no base.
     pub base_height: Option<LayerHeight>,
     pub scale: PrintScale,
-    /// `None` means "Fix thin features" is off.
-    pub min_feature: Option<MinFeatureWidth>,
-    pub load: LoadSettings,
     pub advanced: Advanced,
 }
 
 impl Settings {
-    pub const CURRENT_VERSION: u32 = 1;
+    /// 2: image input and its vectorisation settings were dropped, and the
+    /// colour count became optional (SPEC "Flat-art projects").
+    pub const CURRENT_VERSION: u32 = 2;
 
-    /// The SPEC defaults, for an image whose size gives `scale`.
+    /// The SPEC defaults, for art whose size gives `scale`.
     pub fn with_defaults(scale: PrintScale) -> Self {
         Self {
             version: Self::CURRENT_VERSION,
             colour_height: LayerHeight::new_unchecked(1.0),
             base_height: Some(LayerHeight::new_unchecked(3.4)),
             scale,
-            min_feature: Some(MinFeatureWidth::new_unchecked(0.25)),
-            load: LoadSettings::default(),
             advanced: Advanced::default(),
         }
     }
 
-    pub fn quant(&self) -> QuantSettings {
-        QuantSettings {
-            max_colours: self.advanced.detected_colours,
-        }
-    }
-
-    pub fn mapping(&self) -> MappingSettings {
-        MappingSettings {
-            target: self.advanced.output_colours,
-            fold_edge_tones: true,
-        }
-    }
-
-    pub fn clean_up(&self) -> CleanUpSettings {
-        CleanUpSettings {
-            speckle_area: self.advanced.speckle_area,
-        }
-    }
-
-    pub fn printability(&self) -> PrintabilitySettings {
-        PrintabilitySettings {
-            upscale: self.advanced.trace_upscale,
-            scale: self.scale,
-            min_feature: self.min_feature,
-        }
-    }
-
-    pub fn trace(&self) -> TraceSettings {
-        TraceSettings {
-            fit: FitSettings {
-                tolerance: self.advanced.smoothing,
-                corner: self.advanced.corner,
-            },
-        }
+    /// The automatic mapping's settings for `detected` detected colours.
+    /// With no colour count set, the count is `detected`, so nothing merges.
+    pub fn mapping(&self, detected: usize) -> Result<MappingSettings> {
+        let target = match self.advanced.output_colours {
+            Some(count) => count,
+            None => {
+                let all = detected.clamp(1, usize::from(OutputColourTarget::MAX));
+                OutputColourTarget::new(all as u16)?
+            }
+        };
+        Ok(MappingSettings { target })
     }
 
     pub fn mesh(&self) -> MeshSettings {
@@ -172,6 +147,44 @@ impl Settings {
             colour: self.colour_height,
             base: self.base_height,
             fill_base_holes: self.advanced.fill_base_holes,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Settings {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        SavedSettings::deserialize(deserializer).map(Self::from)
+    }
+}
+
+/// `Settings` as saved by any version so far. Fields of settings that no
+/// longer exist (version 1's vectorisation and thin-feature settings) are
+/// ignored.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedSettings {
+    version: u32,
+    colour_height: LayerHeight,
+    base_height: Option<LayerHeight>,
+    scale: PrintScale,
+    advanced: Advanced,
+}
+
+impl From<SavedSettings> for Settings {
+    fn from(saved: SavedSettings) -> Self {
+        let mut advanced = saved.advanced;
+        if saved.version < 2 {
+            // Version 1's colour count was never applied to an SVG.
+            advanced.output_colours = None;
+        }
+        Self {
+            version: Self::CURRENT_VERSION,
+            colour_height: saved.colour_height,
+            base_height: saved.base_height,
+            scale: saved.scale,
+            advanced,
         }
     }
 }
@@ -201,12 +214,10 @@ impl Default for LoadSettings {
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct Advanced {
-    pub detected_colours: DetectedColourLimit,
-    pub output_colours: OutputColourTarget,
-    pub speckle_area: SpeckleArea,
-    pub trace_upscale: TraceUpscale,
-    pub smoothing: SmoothingTolerance,
-    pub corner: CornerThreshold,
+    /// The colour count. `None`: not set, so every detected colour is its
+    /// own output colour (SPEC "Pipeline", step 4).
+    #[serde(default)]
+    pub output_colours: Option<OutputColourTarget>,
     pub curve_tolerance: CurveTolerance,
     pub fill_base_holes: bool,
 }
@@ -214,31 +225,18 @@ pub struct Advanced {
 impl Default for Advanced {
     fn default() -> Self {
         Self {
-            detected_colours: DetectedColourLimit::new_unchecked(24),
-            output_colours: OutputColourTarget::new_unchecked(8),
-            speckle_area: SpeckleArea::new_unchecked(16),
-            trace_upscale: TraceUpscale::new_unchecked(2),
-            smoothing: SmoothingTolerance::new_unchecked(0.5),
-            corner: CornerThreshold::new_unchecked(60.0),
+            output_colours: None,
             curve_tolerance: CurveTolerance::new_unchecked(0.02),
             fill_base_holes: true,
         }
     }
 }
 
-/// Settings for `ColorQuantizer`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct QuantSettings {
-    pub max_colours: DetectedColourLimit,
-}
-
 /// Settings for the automatic colour mapping.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MappingSettings {
+    /// The colour count: merging stops at this many groups.
     pub target: OutputColourTarget,
-    /// Fold edge tones (detected colours with no interior pixel) into a
-    /// neighbour before merging. Off for SVGs, whose fills are all deliberate.
-    pub fold_edge_tones: bool,
 }
 
 /// Settings for the clean-up stage.
@@ -268,7 +266,7 @@ pub struct TraceSettings {
     pub fit: FitSettings,
 }
 
-/// How an SVG becomes image space (SPEC "SVG import").
+/// How an SVG becomes image space (SPEC "SVG input").
 #[derive(Debug, Clone, Copy, PartialEq, Hash)]
 pub struct ReadSettings {
     /// The SVG is scaled so its longest side is this many source pixels.
@@ -282,7 +280,7 @@ impl ReadSettings {
     };
 }
 
-/// How an SVG's shapes become a shared-border map (SPEC "SVG import").
+/// How an SVG's shapes become a shared-border map (SPEC "Pipeline", step 2).
 #[derive(Debug, Clone, Copy, PartialEq, Hash)]
 pub struct FlattenSettings {
     /// Geometry this close counts as touching.
@@ -360,8 +358,7 @@ mod tests {
 
     #[test]
     fn integer_settings_are_range_checked() {
-        assert!(DetectedColourLimit::new(1).is_err());
-        assert!(DetectedColourLimit::new(33).is_err());
+        assert!(OutputColourTarget::new(0).is_err());
         assert!(OutputColourTarget::new(17).is_ok());
         let first_added = crate::OutputColourId::FIRST_ADDED.0;
         assert!(OutputColourTarget::new(first_added - 1).is_ok());
@@ -381,11 +378,51 @@ mod tests {
     #[test]
     fn defaults_are_valid_values() {
         let s = Settings::with_defaults(scale());
-        let a = s.advanced;
         assert!(LayerHeight::new(s.colour_height.get()).is_ok());
-        assert!(DetectedColourLimit::new(a.detected_colours.get()).is_ok());
-        assert!(CurveTolerance::new(a.curve_tolerance.get()).is_ok());
-        assert!(SmoothingTolerance::new(a.smoothing.get()).is_ok());
+        assert!(CurveTolerance::new(s.advanced.curve_tolerance.get()).is_ok());
+        assert_eq!(s.advanced.output_colours, None, "no colour count set");
+    }
+
+    #[test]
+    fn with_no_colour_count_every_detected_colour_is_kept() {
+        let mut s = Settings::with_defaults(scale());
+        assert_eq!(s.mapping(13).unwrap().target.get(), 13);
+        assert_eq!(s.mapping(0).unwrap().target.get(), 1);
+        s.advanced.output_colours = Some(OutputColourTarget::new(4).unwrap());
+        assert_eq!(s.mapping(13).unwrap().target.get(), 4);
+    }
+
+    /// Version 1, as the app saved it before image input was dropped.
+    const VERSION_1: &str = r#"{
+        "version": 1, "colourHeight": 1.2, "baseHeight": null, "scale": 0.1,
+        "minFeature": 0.25, "load": { "alphaThreshold": 128, "background": null },
+        "advanced": {
+            "detectedColours": 24, "outputColours": 8, "speckleArea": 16,
+            "traceUpscale": 2, "smoothing": 0.5, "corner": 60,
+            "curveTolerance": 0.05, "fillBaseHoles": false
+        }
+    }"#;
+
+    #[test]
+    fn version_1_settings_migrate() {
+        let s: Settings = serde_json::from_str(VERSION_1).unwrap();
+        assert_eq!(s.version, Settings::CURRENT_VERSION);
+        assert_eq!(s.colour_height.get(), Mm(1.2));
+        assert_eq!(s.base_height, None);
+        assert_eq!(s.advanced.curve_tolerance.get(), Mm(0.05));
+        assert!(!s.advanced.fill_base_holes);
+        assert_eq!(
+            s.advanced.output_colours, None,
+            "an SVG never used version 1's colour count"
+        );
+    }
+
+    #[test]
+    fn a_current_colour_count_is_kept() {
+        let mut s = Settings::with_defaults(scale());
+        s.advanced.output_colours = Some(OutputColourTarget::new(5).unwrap());
+        let json = serde_json::to_string(&s).unwrap();
+        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), s);
     }
 
     #[test]
@@ -401,9 +438,9 @@ mod tests {
         json["colourHeight"] = 0.0.into();
         assert!(serde_json::from_value::<Settings>(json.clone()).is_err());
         json["colourHeight"] = 1.0.into();
-        json["minFeature"] = 0.1.into();
+        json["advanced"]["outputColours"] = 0.into();
         assert!(serde_json::from_value::<Settings>(json.clone()).is_err());
-        json["minFeature"] = serde_json::Value::Null;
+        json["advanced"]["outputColours"] = serde_json::Value::Null;
         json["baseHeight"] = (-1.0).into();
         assert!(serde_json::from_value::<Settings>(json).is_err());
     }

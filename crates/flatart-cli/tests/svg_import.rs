@@ -1,15 +1,15 @@
-//! SVG import (SPEC "SVG import") through the whole wired pipeline.
+//! SVG input (SPEC "SVG input" in `specs/flat-art.md`) through the whole
+//! wired pipeline.
 //!
 //! - **Dragonite** (`fixtures/dragonite/`), the reference file: an Affinity
 //!   Designer export whose colours fill an outline's holes, with edges up
 //!   to 0.002 px apart, and 10 red shapes clipped out of sight. Its
-//!   outputs are recorded in `fixtures/dragonite/expected/` like Jolteon's;
-//!   re-record with `UPDATE_GOLDEN=1 cargo test -p flatart-cli --test svg_import`.
+//!   outputs are recorded in `fixtures/dragonite/expected/`; re-record with `UPDATE_GOLDEN=1 cargo test -p flatart-cli --test svg_import`.
 //! - The app's own SVG export, imported again.
 //! - Small hand-written SVGs: overlaps, holes, transforms, hidden content
 //!   and content that can't be printed.
 
-use flatart_cli::{Job, Pipeline, read_png};
+use flatart_cli::{Job, Pipeline};
 use flatart_domain::settings::FlattenSettings;
 use flatart_domain::{Error, ExportOptions, MeshModel, PartKind, Rgb};
 use flatart_ports::SAME_COLOUR_MAX;
@@ -203,17 +203,35 @@ fn dragonite_keeps_its_13_visible_colours() {
 }
 
 #[test]
+fn a_lower_colour_count_merges_the_closest_colours() {
+    let job = Job {
+        output_colours: Some(5),
+        ..dragonite()
+    };
+    let mut pipeline = job.pipeline().unwrap();
+    assert_eq!(pipeline.mapped().unwrap().palette.colours().len(), 5);
+    assert_model_watertight(&pipeline.mesh().unwrap().clone());
+
+    // A count above the colours the SVG has keeps every colour.
+    let job = Job {
+        output_colours: Some(16),
+        ..dragonite()
+    };
+    let mut pipeline = job.pipeline().unwrap();
+    assert_eq!(pipeline.mapped().unwrap().palette.colours().len(), 13);
+}
+
+#[test]
 fn the_apps_own_svg_comes_back_the_same() {
-    let png = std::fs::read(format!("{FIXTURES}/jolteon/jolteon.png")).unwrap();
-    let mut traced = Job::new(read_png(&png).unwrap()).pipeline().unwrap();
-    let options = options("jolteon", &mut traced);
-    let exported = traced.export("svg", &options).unwrap();
+    let mut first = dragonite().pipeline().unwrap();
+    let options = options("dragonite", &mut first);
+    let exported = first.export("svg", &options).unwrap();
     let mut imported = Job::svg(exported).pipeline().unwrap();
-    assert_same_shares(&shares(&mut traced), &shares(&mut imported), "import");
+    assert_same_shares(&shares(&mut first), &shares(&mut imported), "import");
     assert_model_watertight(&imported.mesh().unwrap().clone());
 
     // And exporting the import gives the same again.
-    let options = self::options("jolteon", &mut imported);
+    let options = self::options("dragonite", &mut imported);
     let again = imported.export("svg", &options).unwrap();
     let mut twice = Job::svg(again).pipeline().unwrap();
     assert_same_shares(&shares(&mut imported), &shares(&mut twice), "re-import");
@@ -404,7 +422,7 @@ fn shared_edges_leave_no_spikes() {
     assert_model_watertight(pipeline.mesh().unwrap());
 }
 
-/// An SVG has no colour limit, and its colour count setting is ignored.
+/// An SVG has no colour limit: with no colour count set, every colour is kept.
 #[test]
 fn an_svg_can_have_more_than_16_colours() {
     // 20 squares in a row, each a clearly different colour.
@@ -422,11 +440,7 @@ fn an_svg_can_have_more_than_16_colours() {
             )
         })
         .collect();
-    let job = Job {
-        output_colours: Some(2),
-        ..svg(&body)
-    };
-    let mut pipeline = job.pipeline().unwrap();
+    let mut pipeline = svg(&body).pipeline().unwrap();
     assert_eq!(pipeline.vector_art().unwrap().fills.len(), 20);
     assert_eq!(pipeline.mapped().unwrap().palette.colours().len(), 20);
     let model = pipeline.mesh().unwrap().clone();

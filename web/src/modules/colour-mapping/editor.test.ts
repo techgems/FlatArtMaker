@@ -3,12 +3,13 @@ import { createFakeEngineClient } from '../engine';
 import type { ColourPreview, EditLog, EditOp, EngineClient, Settings } from '../engine';
 import { ColourEditor, type EditorSource } from './editor.svelte';
 
-/** Red, green and blue pixels: three output colours in the fake engine. */
-const pixels = {
-  width: 3,
-  height: 1,
-  data: new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255]),
-};
+/** Red, green and blue squares side by side: three output colours in the fake engine. */
+const svg = new TextEncoder().encode(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 1">' +
+    '<rect x="0" width="1" height="1" fill="#ff0000"/>' +
+    '<rect x="1" width="1" height="1" fill="#00ff00"/>' +
+    '<rect x="2" width="1" height="1" fill="#0000ff"/></svg>',
+);
 
 const savedEdit: EditOp = { op: 'rename', id: 0, name: 'Cherry' };
 
@@ -27,14 +28,13 @@ interface Fixture {
 
 async function session(): Promise<Fixture> {
   const client = createFakeEngineClient();
-  const { settings } = await client.loadImage(pixels);
+  const { settings } = await client.loadSvg(svg);
   const edits: EditLog = { ops: [savedEdit], position: 1 };
   await client.applyEdits(edits);
   const update = vi.fn<(s: Settings) => void>((s) => (source.settings = s));
   const applyEdits = vi.fn<(e: EditLog) => void>((e) => (source.edits = e));
   const source: FakeSession = {
     client,
-    source: 'image',
     settings,
     edits,
     colours: await client.colourPreview(),
@@ -61,7 +61,58 @@ describe('ColourEditor', () => {
     expect(editor.draft.ops).toEqual([savedEdit, rename('Leaf')]);
     expect(source.edits.ops).toEqual([savedEdit]);
     expect(applyEdits).toHaveBeenLastCalledWith(editor.draft);
-    expect(editor.detected).toHaveLength(3);
+    const mapped = editor.preview?.mapped;
+    expect(editor.detected).toHaveLength((mapped?.width ?? 0) * (mapped?.height ?? 0));
+  });
+
+  it('starts with no colour count: every detected colour is its own', async () => {
+    const { source } = await session();
+    const editor = new ColourEditor(source);
+    editor.open();
+    expect(editor.count).toBeUndefined();
+    expect(editor.detectedCount).toBe(3);
+    expect(editor.colourCount).toBe(3);
+  });
+
+  it('sets the count from 1 to the detected colours, unset again at the top', async () => {
+    const { source, client } = await session();
+    const setSettings = vi.spyOn(client, 'setSettings');
+    const editor = new ColourEditor(source);
+    editor.open();
+    await vi.runAllTimersAsync();
+    setSettings.mockClear();
+
+    editor.setCount(9);
+    expect(editor.count).toBeUndefined();
+    await vi.runAllTimersAsync();
+    expect(setSettings).not.toHaveBeenCalled();
+
+    editor.setCount(0);
+    expect([editor.count, editor.colourCount]).toEqual([1, 1]);
+    editor.setCount(2);
+    expect([editor.count, editor.colourCount]).toEqual([2, 2]);
+    await vi.runAllTimersAsync();
+    expect(setSettings.mock.lastCall?.[0].advanced.outputColours).toBe(2);
+
+    editor.setCount(3);
+    expect([editor.count, editor.colourCount]).toEqual([undefined, 3]);
+    await vi.runAllTimersAsync();
+    expect(setSettings.mock.lastCall?.[0].advanced.outputColours).toBeUndefined();
+  });
+
+  it('Confirm unsets a count raised back to the detected colours', async () => {
+    const { source, update } = await session();
+    source.settings = {
+      ...source.settings,
+      advanced: { ...source.settings.advanced, outputColours: 2 },
+    };
+    const editor = new ColourEditor(source);
+    editor.open();
+    expect(editor.colourCount).toBe(2);
+    editor.setCount(3);
+    editor.confirm();
+    expect(update).toHaveBeenCalledOnce();
+    expect(update.mock.lastCall?.[0].advanced.outputColours).toBeUndefined();
   });
 
   it('Confirm hands the draft, and a changed colour count, to the session', async () => {
@@ -69,7 +120,7 @@ describe('ColourEditor', () => {
     const editor = new ColourEditor(source);
     editor.open();
     editor.apply(rename('Leaf'));
-    editor.setCount(3);
+    editor.setCount(2);
     editor.confirm();
 
     expect(editor.isOpen).toBe(false);
@@ -77,19 +128,16 @@ describe('ColourEditor', () => {
       ops: [savedEdit, rename('Leaf')],
       position: 2,
     });
-    expect(update.mock.lastCall?.[0].advanced.outputColours).toBe(3);
+    expect(update.mock.lastCall?.[0].advanced.outputColours).toBe(2);
   });
 
-  it('tells the app once Confirm has handed the draft over', async () => {
-    const { source } = await session();
-    const onconfirm = vi.fn();
-    const editor = new ColourEditor(source, { onconfirm });
+  it('Confirm leaves the settings alone when the count is unchanged', async () => {
+    const { source, update } = await session();
+    const editor = new ColourEditor(source);
     editor.open();
-    await editor.cancel();
-    expect(onconfirm).not.toHaveBeenCalled();
-    editor.open();
+    editor.apply(rename('Leaf'));
     editor.confirm();
-    expect(onconfirm).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('Cancel throws the draft away and puts the engine back', async () => {
@@ -183,7 +231,7 @@ describe('ColourEditor', () => {
     await vi.runAllTimersAsync();
   });
 
-  it('never traces while editing: no full previews until Confirm', async () => {
+  it('builds no border map while editing: no full previews until Confirm', async () => {
     const { source, client } = await session();
     const previews = vi.spyOn(client, 'previews');
     const editor = new ColourEditor(source);
@@ -194,48 +242,15 @@ describe('ColourEditor', () => {
     expect(previews).not.toHaveBeenCalled();
   });
 
-  it('adds colours with fresh IDs, up to 16', async () => {
+  it('adds colours with fresh IDs, with no limit', async () => {
     const { source } = await session();
     const editor = new ColourEditor(source);
     editor.open();
-    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(0x8000);
-    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(0x8001);
+    const ids = Array.from({ length: 20 }, () => editor.addColour({ r: 1, g: 2, b: 3 }));
+    expect(ids[0]).toBe(0x8000);
+    expect(ids[19]).toBe(0x8000 + 19);
+    expect(editor.palette?.colours).toHaveLength(23);
     await vi.runAllTimersAsync();
-    // The fake doesn't apply addOutput, so fill the palette by hand.
-    const colours = Array.from({ length: 16 }, (_, id) => ({
-      id,
-      name: `C${id}`,
-      display: { r: 0, g: 0, b: 0 },
-    }));
-    if (editor.preview) {
-      editor.preview = {
-        ...editor.preview,
-        mapped: { ...editor.preview.mapped, palette: { colours, base: 0 } },
-      };
-    }
-    expect(editor.atLimit).toBe(true);
-    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBeNull();
-  });
-
-  it('has no colour limit for an SVG', async () => {
-    const { source } = await session();
-    const editor = new ColourEditor({ ...source, source: 'svg' });
-    editor.open();
-    await vi.runAllTimersAsync();
-    const colours = Array.from({ length: 20 }, (_, id) => ({
-      id,
-      name: `C${id}`,
-      display: { r: 0, g: 0, b: 0 },
-    }));
-    if (editor.preview) {
-      editor.preview = {
-        ...editor.preview,
-        mapped: { ...editor.preview.mapped, palette: { colours, base: 0 } },
-      };
-    }
-    expect(editor.limited).toBe(false);
-    expect(editor.atLimit).toBe(false);
-    expect(editor.addColour({ r: 1, g: 2, b: 3 })).toBe(0x8000);
   });
 
   it('Esc closes an open colour popover before the editor', async () => {
