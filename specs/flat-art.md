@@ -2,15 +2,14 @@
 
 The first applet of the app (see the [master spec](../SPEC.md)), and the whole app until 2026-11-24.
 
-Turn a flat-colour, logo-style image into a colour-separated, flat-backed 3MF ready for multi-material printing as wall art or a coaster. A STEP file of the same model is also available for editing in CAD software. Everything runs in the browser and the app is hosted as a static site.
+Turn a finished colour SVG of flat, logo-style art into a colour-separated, flat-backed 3MF ready for multi-material printing as wall art or a coaster. A STEP file of the same model is also available for editing in CAD software. Everything runs in the browser and the app is hosted as a static site.
 
 Everything in the [master spec](../SPEC.md) applies here: the shared constraints, the stack, the architecture and the coding standards.
 
 ## Scope and constraints
-- **Input:** one raster image (PNG, JPG or WebP), or a finished colour SVG (see **SVG import**). In an image, a transparent background marks "outside the piece".
-- **Supported art:** flat, vector-like art. The UI says this before upload; photos and gradients are out of scope.
-- **Colour count (images):** the user chooses how many output colours to print, from 1 to a hard limit of **16**. Printing constraints mean most pieces use far fewer. The image can contain more colours: similar tones (two purples) are merged to reach the user's count, automatically and then by hand. The in-between tones that edge smoothing makes are folded into a neighbour and never use up the count.
-- **Colours of an SVG:** every colour the SVG shows is its own output colour, with no count to set and **no limit** (see **SVG import**). Set by the user, 2026-11-28.
+- **Input:** one colour SVG, such as one exported from Affinity or Illustrator (see **SVG input**). Images (PNG, JPG, WebP) aren't inputs: the user vectorises an image first, in another app (see **UI**, **Start screen**). Image input was dropped on 2026-11-28 (see **Milestones**).
+- **Supported art:** flat, vector-like art in solid fills. The UI says this before upload; photos and gradients are out of scope.
+- **Colours:** every colour the SVG shows starts as its own output colour, with **no limit** on how many there are. The user can then lower the **colour count** to merge the most similar colours, and raise it again (see **Pipeline**, step 4). Set by the user, 2026-11-28 and 2026-12-03.
 - **A colour is one colour, wherever it appears:** separate areas of the same colour, however far apart, are one output colour, one filament slot and one part. They never count as different colours.
 - **Outputs:**
   - a `.3mf` (primary) that opens as separate bodies, one per output colour, each on its colour's extruder (output colour slot *n* on extruder *n*). Slots count only the output colours that reach the model: an empty colour takes no slot, so the extruders run 1, 2, 3, … without gaps. It comes in two formats, picked at download: one for **PrusaSlicer**, and one for **Bambu Studio and Orca-based slicers**. Exact behaviour in every other slicer is out of scope.
@@ -22,16 +21,14 @@ Third-party crates, one per job. Each one is used **only inside its own adapter 
 
 | Job (interface) | First implementation | Dependency | Swap-in candidates |
 |---|---|---|---|
-| Colour detection (`ColorQuantizer`) | `flatart-quant-kmeans` | in-house weighted k-means; `palette` (sRGB → OKLab). `kmeans_colors` was dropped: it needs an OS random source that doesn't build for WASM, and it can't hold pinned centres fixed. | median cut, Wu (in-house) |
-| Tracing colour borders (`BorderTracer`) | `flatart-trace-graph` | in-house (Pipeline step 7) | a `vtracer`-based tracer that also removes overlaps |
-| Curve fitting (`CurveFitter`) | `flatart-fit-kurbo` | `kurbo` | `visioncortex` spline fitting |
+| Reading the SVG (`ShapeReader`) | `flatart-read-usvg` | `usvg` (no text, so no fonts and no file system) | – |
+| Flattening the shapes (`ShapeFlattener`) | `flatart-flatten-linesweeper` | `linesweeper`, `kurbo` | – |
 | Triangulating faces (`Triangulator`) | `flatart-tri-itriangle` | `i_triangle` | `lyon_tessellation`, `earcutr` |
 | SVG output (`Exporter<VectorModel>`) | `flatart-svg` | none (string writer) | `svg` crate |
 | 3MF output (`Exporter<MeshModel>`) | `flatart-3mf` | `zip`, `quick-xml` | `threemf` crate |
 | STEP output (`Exporter<VectorModel>`) | `flatart-step-truck` | `truck` (`truck-modeling` + `truck-stepio` + `truck-assembly`), pinned to a git commit (see the master spec's STEP library policy) | 1. `flatart-step-monstertruck` (`monstertruck` 0.4.x from crates.io); 2. `flatart-step-native`, a hand-written AP214 writer |
-| Image decoding (CLI only) | `flatart-cli` | `image` | – |
 
-Image decoding uses the browser (`createImageBitmap` → RGBA) to keep the WASM file small.
+**In the workspace, not used by flat art:** the crates that served flat art's image input until 2026-11-28 stay, as shared crates (see the master spec's **Crates**), built and tested, with no wiring using them: `flatart-raster`'s other stages (load, speckle merging, printability), `flatart-trace-graph` (`BorderTracer`), `flatart-fit-kurbo`, `flatart-fit-visioncortex` and `flatart-fit-support` (`CurveFitter`), the CLI's PNG reader and the web app's image decoding. Flat art still uses one pixel stage, `paint` (see **Interfaces**).
 
 ## Engine layout
 ### Workspace layout
@@ -42,42 +39,38 @@ crates/
   flatart-ports/           the interfaces (traits) and their documented contracts, plus `testkit`,
                            the shared conformance tests every adapter must pass
   flatart-pipeline/        runs the stages and caches each result; depends only on domain + ports
-  flatart-raster/          in-house pixel stages (load, clean-up, paint, printability): implements RasterStages
-  flatart-quant-kmeans/    adapter: ColorQuantizer
-  flatart-mapping/         in-house colour mapping (merge by similarity, edit-log replay): implements ColourMapper
-  flatart-trace-graph/     adapter: BorderTracer
-  flatart-fit-kurbo/       adapter: CurveFitter
+  flatart-read-usvg/       adapter: ShapeReader
+  flatart-flatten-linesweeper/  adapter: ShapeFlattener
+  flatart-vector/          in-house vector stages (rasterise, recolour): implements VectorStages
+  flatart-mapping/         in-house colour mapping (edit-log replay): implements ColourMapper
+  flatart-raster/          in-house pixel stages: implements RasterStages. Flat art uses only paint
+  flatart-trace-graph/     adapter: BorderTracer (not used by flat art)
+  flatart-fit-*/           adapters: CurveFitter (not used by flat art)
   flatart-tri-itriangle/   adapter: Triangulator
   flatart-mesh/            implements MeshBuilder: builds MeshModel from VectorModel through the Triangulator interface
   flatart-svg/             adapter: Exporter<VectorModel>
   flatart-3mf/             adapter: Exporter<MeshModel>, plus SlicerDialect adapters (prusa, bambu)
   flatart-step-truck/      adapter: Exporter<VectorModel> (primary)
   flatart-step-monstertruck/  adapter: Exporter<VectorModel> (fallback, created only when needed)
-  flatart-read-usvg/       adapter: ShapeReader (SVG import)
-  flatart-flatten-linesweeper/  adapter: ShapeFlattener (SVG import)
-  flatart-vector/          in-house vector stages for SVG import (rasterise, recolour): implements VectorStages
   flatart-cli/             wiring for native use
   flatart-wasm/            wiring for the browser (main engine)
   flatart-wasm-step/       wiring for the browser (STEP only)
 web/                       Svelte app
-fixtures/                  test images and golden outputs
+fixtures/                  test SVGs and golden outputs
 ```
 
 ### Interfaces (traits in `flatart-ports`)
 | Interface | Signature (simplified) |
 |---|---|
-| `ColorQuantizer` | `(&RgbaImage, &QuantSettings, pins: &[Oklab]) -> Detection` (a `DetectedPalette` plus its `LabelMap`) |
-| `BorderTracer` | `(&LabelMap, &TraceSettings, &dyn CurveFitter) -> BorderMap` |
-| `CurveFitter` | `(&[Point], &FitSettings) -> Vec<CubicBezier>` (end points fixed) |
+| `ShapeReader` | `(&[u8], &ReadSettings) -> FilledShapes`: the SVG's filled shapes in paint order, in image space (Pipeline step 1) |
+| `ShapeFlattener` | `(&FilledShapes, &FlattenSettings) -> VectorArt`: only the visible parts, as a shared-border map labelled by fill (Pipeline step 2) |
+| `VectorStages` | `rasterize(&VectorArt) -> Detection`, `recolour(&VectorArt, &ColourMapping, &[Paint]) -> BorderMap` (Pipeline steps 3 and 5) |
+| `ColourMapper` | `map(&Detection, &EditLog, &MappingSettings) -> Result<MappedColours>`: the output palette, the mapping, the output label map, the paints, the `SimilarityTree` and the dropped edits (Pipeline steps 4 and 5) |
+| `RasterStages` | `paint(&LabelMap, &[Paint]) -> LabelMap`: the painted label map the editor shows (Pipeline step 5). Flat art doesn't use its other stages (see **Crates**). |
 | `Triangulator` | `(&PolygonWithHoles) -> Vec<[u32; 3]>` |
+| `MeshBuilder` *(provisional)* | `(&VectorModel, &MeshSettings, &dyn Triangulator) -> MeshModel` (Pipeline step 6) |
 | `Exporter<M>` | `id()`, `file_extension()`, `mime_type()`, `export(&M, &ExportOptions) -> Result<Vec<u8>>` |
 | `SlicerDialect` | `id()`, `parts(&MeshModel) -> Result<Vec<PackageFile>>` (`MeshModel` carries the `OutputPalette`): every slicer-specific file inside a 3MF, i.e. the model part `3D/3dmodel.model` (part layout, part names) and the slicer config under `Metadata/` (extruder per part). The 3MF exporter owns the rest of the package: `[Content_Types].xml`, `_rels`, the thumbnail and the zip. |
-| `RasterStages` | `load(&RgbaImage, &LoadSettings) -> LoadedImage`, `clean_up(&LabelMap, &CleanUpSettings) -> LabelMap`, `paint(&LabelMap, &[Paint]) -> LabelMap`, `printability(&LabelMap, &PrintabilitySettings) -> Printable` (Pipeline steps 1, 4, 5, 6) |
-| `ColourMapper` | `map(&Detection, &EditLog, &MappingSettings) -> Result<MappedColours>`: the output palette, the mapping, the output label map, the paints, the `SimilarityTree` and the dropped edits (Pipeline steps 3 and 5) |
-| `MeshBuilder` *(provisional)* | `(&VectorModel, &MeshSettings, &dyn Triangulator) -> MeshModel` (Pipeline step 8) |
-| `ShapeReader` | `(&[u8], &ReadSettings) -> FilledShapes`: the SVG's filled shapes in paint order, in image space (see **SVG import**) |
-| `ShapeFlattener` | `(&FilledShapes, &FlattenSettings) -> VectorArt`: only the visible parts, as a shared-border map labelled by fill |
-| `VectorStages` | `rasterize(&VectorArt) -> Detection`, `recolour(&VectorArt, &ColourMapping, &[Paint]) -> BorderMap` (see **SVG import**) |
 
 ### Interface rules
 These add to the master spec's **Interface rules**.
@@ -97,27 +90,52 @@ Every output is generated from **one** vector model of the art:
 
 Because the two areas on either side of a border use the **same curve**, the 3MF has no gaps or slivers, the SVG is consistent, and the STEP solids meet exactly.
 
-## Pipeline
-Each stage caches its result, so a slider change only re-runs the stages after it.
+## SVG input
+The input is a finished colour SVG, such as one exported from Affinity Designer or Illustrator. Its shapes become the shared-border map directly. Added 2026-11-18 alongside image input; the only input since 2026-11-28.
 
-1. **Load:** read RGBA pixels. Pixels with alpha below a threshold count as outside. If the image has no transparency, the user can pick a background colour to treat as outside (an exact RGB match).
-   - **Art bounds:** the bounding box of the non-outside pixels sets the art's **aspect ratio**. Transparent padding around the art is ignored, so it doesn't distort the size.
-2. **Detect colours:** run k-means in OKLab on sampled opaque pixels to find the **detected colours**.
-   - There can be many more of these than will be printed: up to 32, 24 by default.
-   - Every pixel is assigned to its nearest detected colour, producing a *detected label map*.
-   - **Eyedropper pins:** a colour picked with the eyedropper in the editor joins detection as a fixed centre that k-means can't move. This catches small details the automatic pass would blur into a neighbour, like a tongue inside a cheek.
-3. **Map colours (user-editable):** every detected colour is mapped to exactly one **output colour**, a numbered filament slot. Mapping is many-to-one, and an image has **16 output colours at most** (an SVG has no limit).
-   - **Edge tones fold first:** a detected colour with no interior pixel (none whose 8 neighbours all share it) is an *edge tone*, an in-between colour made by edge smoothing. Each edge tone joins the group it shares the longest border with, among groups that have interior pixels. One that borders none joins the closest in OKLab. Edge tones never count as colours, so fewer than the user's count may remain. If no colour has an interior pixel, nothing folds.
-   - **Automatic first pass (by count only):** then the closest pair of groups in OKLab (each group at its pixel-weighted mean colour) is merged until no more than the user's **"Output colours"** count remain. There is no ΔE threshold: the user's count is the only stop. Each group becomes one output colour, slots ordered by pixel count. This is only a starting point.
-   - **Similarity map:** the merges continue past the user's count down to a single group, and the full merge order (which two groups joined, and how far apart they were in ΔE) is returned as a `SimilarityTree`. The merge order starts with the edge-tone folds. From it the editor can show which tones are similar at any count, and which two groups merge next if the count drops by one. Edits never change it: it describes the detected colours only.
-   - **User control:** in the colour-mapping editor (see **UI**), the user can point any detected colour at any output colour. Colours the user adds count toward the 16 limit, not toward their "Output colours" count.
+**Only what's visible counts.** The model is what the SVG shows when rendered, and this is expected behaviour, not an error or a warning. Ignored:
+- shapes, or parts of shapes, covered by shapes painted later
+- anything clipped away
+- anything not displayed (`display="none"`, `visibility="hidden"`, opacity 0)
+- shapes with zero area
+
+Ignored shapes leave no trace: no faces, no colour, and no effect on the art's bounds.
+
+**What an SVG may contain:**
+- **Supported:**
+  - solid fills on paths and basic shapes, including the default black fill
+  - fill rules, also when inherited through `style`
+  - transforms, groups, `<use>` and CSS styles
+  - clip paths
+  - strokes: each becomes a filled outline of the stroke
+- **Refused, with a message naming what's wrong:** text (there are no fonts in the worker; convert it to paths first), gradients, patterns, embedded images, masks, filters and partial opacity.
+
+**Size:** the SVG's own size is ignored. The X/Y size control sets the print size.
+
+**Image space:** the SVG is scaled so its longest side is **1024 px**. Everything that works in source pixels uses this grid: the art bounds, the label map the editor shows and paints on, and the paint points in the edit log. The scale is fixed, so saved paint points always land in the same place.
+- **Art bounds:** the bounding box of the visible shapes on this grid sets the art's **aspect ratio**. Empty space around the art is ignored, so it doesn't distort the size.
+
+## Pipeline
+Each stage caches its result, so a change only re-runs the stages after it.
+
+1. **Read:** parse the file into filled shapes in paint order, with transforms and styles resolved, and strokes turned into fills.
+2. **Flatten:** keep only the visible parts and build the shared-border map from them, keeping the SVG's curves. Each face carries its fill.
+   - Neighbouring shapes in an export rarely share their edges exactly: in the reference file, they're up to 0.002 px apart. Any face thinner than **0.05 px** is a sliver and joins the neighbour it shares the most border with, so these leave no gaps or slivers.
+3. **Detect colours:** fills that look the same are **one detected colour**. The shapes are rasterised to a *detected label map* in image space, which the colour editor shows and paints on.
+   - **Near black:** a fill whose red, green and blue are all at most `0x20` counts as pure black. OKLab spreads the darkest tones far apart: `#020101` is 7 ΔE from `#000000`.
+   - **The rule:** then two visible fills within **2.5 ΔE** of each other are the same colour, and so is any chain of such fills. Only the colour decides: the fills don't need to touch.
+   - **The detected colour** is its fills' mean colour, weighted by visible area.
+   - **Why:** auto-traced SVGs leave each real colour as many fills a few units apart, and the app must handle such files without a cleaned-up SVG. In the reference files (Charmander, Gyarados), the fills of one colour chain together within 1.5 ΔE, apart from the near blacks, while the closest two different colours (two greens) are 3.5 ΔE apart. A deliberate palette keeps its colours: in `fixtures/dragonite/dragonite-colored.svg` the closest two fills are 8.7 ΔE apart. Set by the user, 2026-11-28. Earlier, each distinct fill was a detected colour.
+4. **Map colours (user-editable):** every detected colour is mapped to exactly one **output colour**, a numbered filament slot. Mapping is many-to-one, with **no limit** on the number of output colours. Set by the user, 2026-11-28.
+   - **Automatic mapping (by count only):** the closest pair of groups in OKLab (each group at its pixel-weighted mean colour) is merged until no more than the user's **colour count** remain. There is no ΔE threshold: the count is the only stop. Each group becomes one output colour, slots ordered by pixel count.
+   - **The colour count:** a new project has no count set, so the count is the number of detected colours and nothing merges: every SVG colour starts as its own output colour. The user can lower it to merge the most similar colours, such as near-identical specks a vectoriser left as separate fills, and raise it again, up to the number of detected colours. Set by the user, 2026-12-03.
+   - **Similarity map:** the merges continue past the count down to a single group, and the full merge order (which two groups joined, and how far apart they were in ΔE) is returned as a `SimilarityTree`. From it the editor shows which colours are similar at any count, and which two groups merge next if the count drops by one. Edits never change it: it describes the detected colours only.
+   - **User control:** in the colour-mapping editor (see **UI**), the user can point any detected colour at any output colour, and add colours. Colours the user adds don't count toward the colour count.
    - **Result:** an *output label map*.
-4. **Clean up:** on the output label map, with 4-connected areas (as in tracing):
-   - Run a mode filter to remove the in-between colours that edge smoothing creates. Each pixel takes the most common colour in its 3×3 block, counting only non-outside pixels, and changes only when another colour is strictly more common than its own. Outside never changes. This rounds colour-to-colour corners by about a pixel.
-   - Merge connected blobs smaller than the speckle area into the neighbouring area they share the longest border with, smallest first. A merged blob counts toward the area it joined. Blobs that border only the outside are kept, so the outline never changes. A speckle area of 0 turns merging off.
-5. **Region painting (user-editable):** the user can repaint individual areas.
-   - **How it works:** pick an output colour with the brush tool, then click areas in the editor. The connected area under each clicked point, in the cleaned output label map, is filled with that colour.
-   - **Why this level:** only the clicked areas change, not everything mapped to their colour. It's done on pixels, so the shared-border map stays valid by construction.
+5. **Recolour and paint (user-editable):** each face takes its fill's output colour, then the user's paints apply.
+   - **How painting works:** pick an output colour with the brush tool, then click areas in the editor. Each paint, in order, recolours the connected area of faces under its point that share its current colour. Neighbouring faces of the same colour then merge.
+   - **Why this level:** only the clicked areas change, not everything mapped to their colour. Faces are only recoloured, never reshaped, so the shared-border map stays valid by construction.
+   - **The editor's picture:** the same paints are applied to the output label map, so the editor shows what the model holds.
 
    **All colour-mapping operations:**
 
@@ -125,43 +143,27 @@ Each stage caches its result, so a slider change only re-runs the stages after i
    |---|---|
    | **Map** | Sets which output colour a detected colour maps to. |
    | **Paint region** | Gives the area at a clicked point a different output colour. |
-   | **Add output colour** | Adds a colour with a picker, hex input or eyedropper. Can only be added while there are fewer than 16. |
+   | **Add output colour** | Adds a colour with a picker or hex input. There is no limit. |
    | **Change output colour** | Changes the colour shown and exported (the 3MF colour list, SVG fills and previews). The mapping and areas stay the same. |
    | **Delete output colour** | The detected colours and painted areas that used it move to an output colour the user picks. |
    | **Rename** | Output colours get an automatic name from the nearest common colour name (e.g. `Black`, `OrangeYellow`). Names must be unique and use only letters and digits. They name the 3MF parts, the STEP bodies and the SVG layer IDs. |
    | **Set base colour** | Disabled when the base height is 0. Until the user picks one, the base is the output colour most common along the art's outer edge. |
    | **Reorder** | The order is the filament slot order (1, 2, 3, …). |
-   | **Pin detected colour** | The eyedropper addition from step 2. |
    | **Reset mapping** | Brings back the automatic mapping. Painted areas are kept unless the user also clears them. |
 
-   - **Empty output colours:** an output colour with nothing mapped or painted to it is kept in the editor, with a warning, but left out of the exports, and takes no filament slot. The same goes for a colour that clean-up or the thin-feature fix removes completely: what counts is whether the colour has a part in the model.
+   - **Empty output colours:** an output colour with nothing mapped or painted to it is kept in the editor, with a warning, but left out of the exports, and takes no filament slot. The same goes for a colour whose every area is painted over: what counts is whether the colour has a part in the model.
    - **What edits re-run:**
-     - Map, pin and delete re-run from step 3.
+     - Map, delete and changing the colour count re-run from step 4.
      - Paint re-runs from step 5.
      - Changing a colour or renaming only re-runs the exports.
 
    **How edits are stored:** as an ordered **edit log**. It's saved with the project, replayed on load, and gives **undo/redo** for free (step back and forward through the log).
    - **Stable IDs:**
      - Detected colours are identified by their OKLab colour.
-     - Output colours get a generated ID, so changing their colour never breaks a reference. Automatic colours and colours the user adds use separate ID ranges, so they never collide, however many automatic colours there are (an SVG can have more than 16).
+     - Output colours get a generated ID, so changing their colour never breaks a reference. Automatic colours and colours the user adds use separate ID ranges, so they never collide, however many automatic colours there are.
      - Projects saved before 2026-11-28 (automatic IDs 0–15, added colours from 16) still open with the same colours.
-     - Painted areas are stored as the **clicked point in source-image pixels** plus the output colour ID, never as an area number. Area numbers change whenever settings change; a point always lands in a well-defined area.
-   - **If an Advanced setting changes detection:** each stored detected colour is matched to the nearest new one within 10 ΔE. Operations that no longer match are dropped, and the user is told which ones.
-6. **Printability (still on pixels):** the X/Y size gives the pixels-per-mm.
-   - Optionally upscale the label map (2–4×, nearest-neighbour).
-   - **Thin-feature fix** (only when **"Fix thin features"** is on):
-     - **How it works:** for each colour, shrink and regrow by a disc as wide as the threshold (a morphological opening). This removes any part narrower than the threshold **in any X/Y direction**, including islands that small inside another colour. The removed pixels go to the other colour that most surrounds them, filling in from the edges.
-     - **The outline never changes:** a too-thin part with no other colour beside it (a whisker or dot sticking into the outside) keeps its colour and is reported as a thin feature, which feeds the warning in step 7. The few corner pixels of a wide part that the disc can't reach are rounding, not features, and aren't reported.
-     - **When off:** the label map passes through unchanged. Modern printers can handle details thinner than a 0.4 mm nozzle, so this is the user's call.
-
-   Doing this on pixels before tracing keeps the shared-border map valid by construction.
-7. **Trace borders:** build the shared-border map from the label map.
-   - Walk the pixel edges wherever two labels differ, splitting at junctions.
-   - Simplify each border with its end points fixed, rejecting any change that would make it cross another border.
-   - Fit cubic Béziers to each border within the smoothing tolerance. A turn sharper than the corner threshold stays a sharp corner.
-   - Assemble each area's faces from its borders.
-   - When the thin-feature fix is on, warn about any remaining feature thinner than the threshold.
-8. **Build the mesh (3MF and 3D preview):** turn **each border** into straight segments **once**, at the curve tolerance, scaled to mm. Adjacent faces therefore share identical edge points.
+     - Painted areas are stored as the **clicked point in image-space pixels** (see **SVG input**) plus the output colour ID, never as an area number. Area numbers can change; a point always lands in a well-defined area.
+6. **Build the mesh (3MF and 3D preview):** turn **each border** into straight segments **once**, at the curve tolerance, scaled to mm. Adjacent faces therefore share identical edge points.
    - **Base (only when the base height B > 0):** the outline is the borders that touch *outside*. Holes are filled as an option. The base runs from z=0 to z=B.
    - **Colour layer:** each colour's faces are filled with triangles (with holes) and raised from z=B to z=B+C, giving one mesh per colour.
    - **The base is always a body of its own** (when B > 0), named `Base`, whichever colour it's printed in. The base colour's faces are **not** merged into it: they're a colour layer like any other, a separate part named after the colour, from B to B+C, on the same extruder as the base.
@@ -169,7 +171,7 @@ Each stage caches its result, so a slider change only re-runs the stages after i
      - Changed by the user, 2026-11-21. Earlier, the base colour's faces were merged into the base mesh at full height.
    - **No base (B = 0):** the colour layer starts at z=0 and no base body is made in any output. There is no base colour, so every colour becomes its own colour-layer bodies. Neighbouring colours still share exact borders, so the model prints as one flat piece.
    - Each mesh must be closed and have no self-intersections.
-9. **Export:**
+7. **Export:**
    - **3MF:** one object with one *part* per colour, a standard `m:colorgroup`, and a thumbnail PNG.
      - The part layout and the slicer-specific files come from the chosen `SlicerDialect`. Neither family reads the other's format correctly (milestone 0):
        - **`prusa`:** one mesh holding every part, plus `Metadata/Slic3r_PE_model.config` with each part's triangle range, name and extruder.
@@ -194,83 +196,39 @@ Each stage caches its result, so a slider change only re-runs the stages after i
        - **Also why:** fused, the slab's top face would touch itself wherever two base-colour islands meet only at a corner. A face boundary can't do that, and `truck` rejects it (it failed on 21 of 52 test images). Separate bodies also keep every body a straight extrusion.
    - **SVG:** one `<path>` per face, built from the same Béziers.
 
-## SVG import
-A project can start from a finished colour SVG instead of an image, such as one exported from Affinity Designer or Illustrator. Its shapes become the shared-border map directly. Added 2026-11-18.
-
-**Only what's visible counts.** The model is what the SVG shows when rendered, and this is expected behaviour, not an error or a warning. Ignored:
-- shapes, or parts of shapes, covered by shapes painted later
-- anything clipped away
-- anything not displayed (`display="none"`, `visibility="hidden"`, opacity 0)
-- shapes with zero area
-
-Ignored shapes leave no trace: no faces, no colour, and no effect on the art's bounds.
-
-**What an SVG may contain:**
-- **Supported:**
-  - solid fills on paths and basic shapes, including the default black fill
-  - fill rules, also when inherited through `style`
-  - transforms, groups, `<use>` and CSS styles
-  - clip paths
-  - strokes: each becomes a filled outline of the stroke
-- **Refused, with a message naming what's wrong:** text (there are no fonts in the worker; convert it to paths first), gradients, patterns, embedded images, masks, filters and partial opacity.
-
-**Size:** the SVG's own size is ignored. The X/Y size control sets the print size, as for an image.
-
-**Image space:** the SVG is scaled so its longest side is **1024 px**. Everything that works in source pixels uses this grid: the art bounds, the label map the editor shows and paints on, and the paint points in the edit log. The scale is fixed, so saved paint points always land in the same place.
-
-**Pipeline:** steps 1, 2, 4, 6 and 7 are replaced:
-1. **Read:** parse the file into filled shapes in paint order, with transforms and styles resolved, and strokes turned into fills.
-2. **Flatten:** keep only the visible parts and build the shared-border map from them, keeping the SVG's curves. Each face carries its fill.
-   - Neighbouring shapes in an export rarely share their edges exactly: in the reference file, they're up to 0.002 px apart. Any face thinner than **0.05 px** is a sliver and joins the neighbour it shares the most border with, so these leave no gaps or slivers.
-3. **Detect colours:** fills that look the same are **one detected colour**. The shapes are rasterised to a detected label map, so the colour editor works as for an image.
-   - **Near black:** a fill whose red, green and blue are all at most `0x20` counts as pure black, the rule colour detection already applies to image pixels. OKLab spreads the darkest tones far apart: `#020101` is 7 ΔE from `#000000`.
-   - **The rule:** then two visible fills within **2.5 ΔE** of each other are the same colour, and so is any chain of such fills. Only the colour decides: the fills don't need to touch.
-   - **The detected colour** is its fills' mean colour, weighted by visible area.
-   - **Why:** auto-traced SVGs leave each real colour as many fills a few units apart, and the app must handle such files without a cleaned-up SVG. In the reference files (Charmander, Gyarados), the fills of one colour chain together within 1.5 ΔE, apart from the near blacks, while the closest two different colours (two greens) are 3.5 ΔE apart. A deliberate palette keeps its colours: in `fixtures/dragonite/dragonite-colored.svg` the closest two fills are 8.7 ΔE apart. Set by the user, 2026-11-28. Earlier, each distinct fill was a detected colour.
-4. **Map colours:** detected colours and output colours are **one and the same**. Set by the user, 2026-11-28.
-   - Each detected colour starts as its own output colour, slots ordered by pixel count. There is no colour count, no merging by similarity and **no limit** on how many colours there are.
-   - There are no edge tones: every detected colour is deliberate, so none folds into a neighbour.
-   - The user can still merge colours by hand (Map a detected colour onto another output colour) and use every other edit, as for an image.
-5. **Recolour:** each face takes its fill's output colour. Paints then apply in order: each one recolours the connected area of faces under its point that share its current colour. Neighbouring faces of the same colour then merge.
-6. Steps 8 and 9 (mesh and exports) run unchanged.
-
-**Edits and settings:**
-- **As for an image:** map, add, change, delete, base, reorder, reset, and painting. Adding colours has no limit.
-- **Hidden:** the colour count (the Advanced "Output colours" and the editor's "Colour count", with its merge preview), the eyedropper pin, and the settings for pixels and tracing: the outside threshold and background colour, detected colours, speckle area, trace upscale, smoothing, corner threshold, and the thin-feature fix. There are no thin-feature warnings.
-- **Preview tabs:** only **Original** and **3D**. **Mapped colours** and **Vector (SVG)** are hidden: the vector view would only repeat the uploaded file, and the mapped view only shows the rasterised copy made for the colour editor. The project opens on **3D**. Set by the user, 2026-11-24.
-
-**Saved projects:** the SVG is stored like an image, as its bytes plus the MIME type `image/svg+xml`. The MIME type says how to open it, so the project format is unchanged.
-
 ## UI (single page)
-- **Left panel:** the two **primary sliders** sit at the top, each paired with a number box for exact entry. The **X/Y size** control sits just below them, then the **Printability** group. Everything else is in a collapsed **Advanced** section.
-- **Centre:** tabs for **Original**, **Mapped colours**, **Vector (SVG)** and **3D**. A project from an SVG shows only **Original** and **3D** (see **SVG import**).
+- **Start screen:** the upload, and flat art's **Recent projects** list (see the master spec's **Saved projects**).
+  - **Before upload,** it says the app takes a colour SVG of flat art, and that an image has to be vectorised first, for example in:
+    - **Affinity** (free): **Vector → Image Trace**. Named first: the best tracer the user has used.
+    - **Inkscape:** **Path → Trace Bitmap**.
+  - **Only SVG files are accepted.** Any other file is refused with a message that says so and points to the same two apps.
+- **Left panel:** the two **primary sliders** sit at the top, each paired with a number box for exact entry. The **X/Y size** control sits just below them. Everything else is in a collapsed **Advanced** section.
+- **Centre:** tabs for **Original** (the uploaded SVG) and **3D**. A project opens on **3D**. Set by the user, 2026-11-24 for SVG projects; for every project since 2026-11-28.
 - **Right:** a summary of the output colours: the numbered filament chips, with names and % coverage. An **"Edit colours"** button opens the colour-mapping editor.
 - **Header:** "Download 3MF" (primary), "Download STEP" and "Download SVG". The STEP module loads on the first click and shows a spinner meanwhile.
   - Next to "Download 3MF" is a slicer choice: **PrusaSlicer**, or **Bambu Studio / Orca**. The last choice is remembered.
-- **Persistence:** every piece of work is saved automatically as a project (see **Saved projects**). A "Recent projects" list on the start screen reopens them.
+- **Persistence:** every piece of work is saved automatically as a project (see the master spec's **Saved projects**, and **Flat-art projects**). The "Recent projects" list on the start screen reopens them.
 
 ### Colour-mapping editor (modal, "Edit colours")
 Its layout follows MakerWorld's lightbox-maker "Edit Color Details" dialog: a large canvas on the left and a colour panel on the right.
 
 - **Header:** the title "Edit colours" and a close (×) button. Closing works like Cancel.
 - **Canvas (left, most of the space):**
-  - shows the **live result** (the cleaned output label map, or the traced art) on a checkerboard background, so transparent "outside" areas are visible
-  - a toggle shows the original image underneath at partial opacity
+  - shows the **live result** (the painted output label map) on a checkerboard background, so transparent "outside" areas are visible
   - **Overlay controls, bottom-left:** an undo/redo group and a zoom in/out group. The mouse wheel also zooms, and dragging pans.
   - Hovering a row in the Mapping list highlights that detected colour's pixels on the canvas.
 - **Colour panel (right):**
   - **"Colours in use":** a row of **numbered chips**, one per output colour. The number is the filament slot, and the chip's fill and number colour match the colour. An empty colour's chip shows its warning instead of a number, and the chips after it number on without a gap.
-    - **Header actions:** **+** adds an output colour (up to 16 for an image). The **brush** icon toggles paint mode.
-    - **Clicking a chip** opens its details: a colour picker with hex input and an eyedropper, the name, a "base" option, and delete. Delete asks where its colours should go.
+    - **Header actions:** **+** adds an output colour. The **brush** icon toggles paint mode.
+    - **Clicking a chip** opens its details: a colour picker with hex input, the name, a "base" option, and delete. Delete asks where its colours should go.
     - **Dragging chips** reorders them, and so the filament slots.
-    - An "n / 16" counter sits next to the chips; for an SVG, just the number of colours.
-  - **"Colour count":** the user's "Output colours" count (1–16), editable here. Changing it re-runs the automatic mapping.
-    - Detected colours are grouped by the similarity map, so similar tones sit together.
-    - The editor previews which two groups would merge next if the count dropped by one. When the count is above the number of colours that aren't edge tones, dropping it changes nothing, so there is no preview.
+    - The number of colours sits next to the chips.
+  - **"Colour count":** the user's colour count (see **Pipeline**, step 4), from 1 to the number of detected colours, editable here and in **Advanced**. Changing it re-runs the automatic mapping.
+    - Detected colours are grouped by the similarity map, so similar colours sit together.
+    - The editor previews which two groups would merge next if the count dropped by one.
   - **"Mapping":** a two-column grid with one cell per detected colour, sorted by coverage. Each cell shows the detected colour as a **circle → the output chip** it maps to.
-    - Clicking the target chip opens a picker of the output colours, plus "+ New colour" (disabled at 16 for an image).
+    - Clicking the target chip opens a picker of the output colours, plus "+ New colour".
     - **"Reset mapping"** sits in the section header.
-    - Below the grid, an **eyedropper "Pin a missed colour"** action handles details the detection merged away (Pipeline step 2).
   - **Paint mode (brush on):**
     - The active output colour is highlighted.
     - Hovering the canvas outlines the area under the pointer; clicking paints it, and shift-drag paints every area the pointer passes over.
@@ -279,10 +237,7 @@ Its layout follows MakerWorld's lightbox-maker "Edit Color Details" dialog: a la
   - Edits preview live in the modal.
   - Confirm saves them to the project's edit log; Cancel throws them away.
 - **Keyboard:** Ctrl+Z / Ctrl+Shift+Z for undo/redo, B for the brush, Esc to leave paint mode or close.
-- **Warnings shown inline:**
-  - an output colour has nothing mapped or painted to it
-  - a mapping or paint stroke would create a feature thinner than the threshold (only when the thin-feature fix is on)
-  - the 16-colour limit has been reached (images only)
+- **Warning shown inline:** an output colour has nothing mapped or painted to it.
 
 **Primary sliders:** both are **Z-axis** heights. The piece is printed lying flat on the bed, so in STEP each height is the **length of the extrusions**. These are the only two Z values the user controls: every colour shares the same layer height.
 
@@ -295,59 +250,37 @@ Its layout follows MakerWorld's lightbox-maker "Edit Color Details" dialog: a la
 - **The control:** one slider that scales the piece up or down in X and Y **together**, plus two linked number boxes, **X (mm)** and **Y (mm)**.
   - Dragging the slider updates both boxes.
   - Typing in either box sets the other from the aspect ratio.
-- **The aspect ratio can't be changed.** It comes from the art bounds (Pipeline step 1).
+- **The aspect ratio can't be changed.** It comes from the art bounds (see **SVG input**).
 - **What's stored:** a single value, **mm per source pixel**. X and Y are always derived from it, so rounding can never change the aspect ratio. In the code this is the domain type `PrintScale`, and there is deliberately no way to set X and Y independently.
 - **Accuracy:** the final model's bounding box, in the 3MF and the STEP, is exactly the X × Y shown. Values are displayed to 0.01 mm.
 - **Range:** 20–300 mm on the longest side, with 100 mm as the default.
-
-**Printability:** set before generating the output files. These settings change the geometry, so the previews always show their effect.
-
-| Control | Default | Range | Rule |
-|---|---|---|---|
-| **Fix thin features** | on | on / off | When off, the threshold is disabled and thin details are kept as traced. |
-| **Thin-feature threshold** | 0.25 mm | **0.25**–1.2 mm, step 0.05 | The smallest width allowed in any X/Y direction. The domain type `MinFeatureWidth` can't hold less than 0.25 mm. Stored as `Option<MinFeatureWidth>`, where off becomes `None`. |
 
 **Advanced:**
 
 | Control | Default | Range |
 |---|---|---|
-| Detected colours (max) | 24 | 2–32 |
-| Output colours (the user's count for the automatic mapping; also set in the colour-mapping editor; images only) | 8 | 1–16 |
-| Speckle area | 16 px | 0–500 px |
-| Trace upscale | 2× | 1–4× |
-| Smoothing tolerance | 0.5 px | 0.1–2 px |
-| Corner threshold | 60° | 0–180° |
+| Output colours (the colour count; also set in the colour-mapping editor) | the number of detected colours | 1 to the number of detected colours |
 | Curve tolerance (mesh only) | 0.02 mm | 0.005–0.2 mm |
 | Fill holes in base | on | on / off (disabled when B = 0) |
 
-## Saved projects
-Each uploaded image becomes a **project**, saved automatically in the browser so the user can close the tab and come back to it.
+**Removed 2026-11-28 with image input:** the Printability group (Fix thin features, thin-feature threshold), and in Advanced: Detected colours (max), Speckle area, Trace upscale, Smoothing tolerance and Corner threshold. The outside threshold, the background colour and the editor's eyedropper went with them.
 
-**What a project holds:**
+## Flat-art projects
+Flat-art projects follow the master spec's **Saved projects**: saving, storage, the **Recent projects** list and migration are the same for every applet. Each uploaded SVG becomes a project.
+
+**What a flat-art project adds:**
 
 | Field | Contents |
 |---|---|
-| `id`, `name`, `createdAt`, `updatedAt` | `name` defaults to the image file name and can be edited |
-| **Original image** | the uploaded file's bytes (an image or an SVG), unchanged, plus its MIME type |
-| **Colour-mapping edit log** | the ordered list of mapping, painting and output-colour operations, including the undo position (Pipeline steps 2–5) |
-| **Settings** | every slider and Advanced value: colour layer height C, base height B, `PrintScale` (X/Y size) and the rest |
-| `schemaVersion` | used to migrate older saved projects instead of discarding them |
+| **Original file** | the uploaded SVG, with its MIME type `image/svg+xml` |
+| **Colour-mapping edit log** | the ordered list of mapping, painting and output-colour operations, including the undo position (Pipeline steps 4 and 5) |
+| **Settings** | every slider and Advanced value: colour layer height C, base height B, `PrintScale` (X/Y size), the colour count and the rest |
 
-Derived data is **not** stored: the label map, border map, meshes and exports. It's all recomputed from the image, edits and settings, and the results are deterministic.
+Derived data is **not** stored: the label map, border map, meshes and exports. It's all recomputed from the file, edits and settings, and the results are deterministic.
 
-**Where it's stored:**
-- **Small data** (project list, names, settings, palette edits) goes in **`localStorage`**, as JSON under a `flatart:` key prefix.
-- **The image** goes in **IndexedDB**, as a `Blob`. `localStorage` stores only text and is capped at roughly 5 MB per site. As base64, a single 2–3 MB PNG would use most of that, so images don't fit there reliably.
-- **Behind an interface:** both stores sit behind the `ProjectStore` interface, so the storage choice can change without touching the UI.
-
-**Behaviour:**
-- **Autosave:** about 500 ms after the last change.
-- **Project management:** a "Recent projects" list with rename and delete. Delete asks for confirmation.
-- **Storage full:** the user is told and offered "delete old projects". Work in the current tab continues.
-- **Storage unavailable** (private windows, blocked storage): the app still works, with a notice that projects won't be kept.
-- **Nothing is uploaded:** saved projects never leave the browser.
-
-**Possible v2 addition:** export and import a project as a single `.flatart` file (a zip of the image and JSON), to move projects between devices.
+**Projects saved before 2026-11-28:**
+- **From an image:** they stay in **Recent projects**, marked as no longer supported. Opening one says so and offers to download the original image; delete works as usual. Nothing is deleted automatically. Set by the user, 2026-11-28.
+- **From an SVG:** they open as before, with the same colours. Saved values of the removed settings (see **UI**, **Advanced**) are dropped on load. Their saved colour count was never applied to an SVG, so it loads as not set.
 
 ## Milestones
 0. **Two tests, done first:**
@@ -371,6 +304,7 @@ Derived data is **not** stored: the label map, border map, meshes and exports. I
 4. **STEP export:** `flatart-step-truck` (or the fallback adapter, if milestone 0 forced a switch), `flatart-wasm-step` loaded on demand, plus a `--step` flag on the CLI. Golden test: Jolteon STEP opens with one named component per output colour (plus `Base`), one solid per island inside it, and no repair needed.
 5. Polish: the SVG download, and deploying the static site.
 6. **After v1:** outline mode became a separate applet, since redefined as [acrylic flat to paint](acrylic-flat-to-paint.md).
+7. **Image input dropped (2026-11-28, set by the user):** flat art takes SVGs only. The in-app colour vectoriser traced poorly, and better vectorisers exist outside the app (Affinity, Inkscape). Its colour detection (k-means), edge tones, the eyedropper (pins included) and the vectorisation settings were removed; the tracing, fitting and pixel crates stay in the workspace as shared crates. The colour count, until then image-only, applies to SVGs (2026-12-03). The milestones above describe the app as it was built, images included.
 
 ## Later (v2 candidates)
 - colour styling in STEP (`STYLED_ITEM`), on top of the names

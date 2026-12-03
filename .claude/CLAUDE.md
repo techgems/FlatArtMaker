@@ -2,6 +2,7 @@
 
 - **Source of truth:** `SPEC.md` (the master spec, shared by every applet) and the applet specs it links in `specs/` (today `specs/flat-art.md` and `specs/acrylic-flat-to-paint.md`). Do not edit any of them unless the user explicitly asks.
 - **Work items:** `.claude/work-split/`. Start at `00-index.md`. Do one task file at a time; its acceptance criteria define done.
+- **Every new task is scoped** to one applet (named under its title, with that applet's spec) or to sitewide changes (UI elements, fonts, colours, deploy). A task changes nothing outside its scope; work another applet needs becomes a task of its own.
 - **Closing a task:** once its acceptance passes and its work is committed:
   1. Move the task file to `.claude/work-split/done/`.
   2. Under its title, add `**Completed:** YYYY-MM-DD · commit <short hash>`, using the commit that holds the task's work.
