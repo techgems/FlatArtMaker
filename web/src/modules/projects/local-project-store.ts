@@ -1,4 +1,5 @@
 import {
+  ProjectNotFoundError,
   StorageFullError,
   StorageUnavailableError,
   type ProjectStore,
@@ -12,6 +13,7 @@ import {
   memoryImageStore,
   type ImageStore,
 } from './utils/image-store';
+import { LEGACY_APPLET } from './utils/add-applet';
 import { SCHEMA_VERSION, migrate, type ProjectRecord } from './utils/record';
 
 /** The slice of `Storage` the store uses, so tests can pass their own. */
@@ -56,7 +58,12 @@ export function createLocalProjectStore(parts: LocalStoreParts): ProjectStore {
     const raw = backends().storage.getItem(INDEX_KEY);
     if (raw === null) return [];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ProjectSummary[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Entries written before projects named their applet are flat art's.
+    return (parsed as (Omit<ProjectSummary, 'applet'> & { applet?: string })[]).map((entry) => ({
+      ...entry,
+      applet: entry.applet ?? LEGACY_APPLET,
+    }));
   }
 
   function writeIndex(list: readonly ProjectSummary[]): void {
@@ -68,13 +75,13 @@ export function createLocalProjectStore(parts: LocalStoreParts): ProjectStore {
 
   function readRecord(id: string): ProjectRecord {
     const raw = backends().storage.getItem(recordKey(id));
-    if (raw === null) throw new Error('That project no longer exists');
+    if (raw === null) throw new ProjectNotFoundError();
     return migrate(JSON.parse(raw));
   }
 
   function summary(record: ProjectRecord): ProjectSummary {
-    const { id, name, createdAt, updatedAt } = record;
-    return { id, name, createdAt, updatedAt };
+    const { id, applet, name, createdAt, updatedAt } = record;
+    return { id, applet, name, createdAt, updatedAt };
   }
 
   /** Writes `record` and its place in the list. */
@@ -93,6 +100,7 @@ export function createLocalProjectStore(parts: LocalStoreParts): ProjectStore {
       const record: ProjectRecord = {
         schemaVersion: SCHEMA_VERSION,
         id: newId(),
+        applet: project.applet,
         name: project.name,
         createdAt: time,
         updatedAt: time,

@@ -5,8 +5,13 @@ import {
   createLocalProjectStore,
   createMemoryProjectStore,
 } from './local-project-store';
-import { StorageFullError, type ProjectWork } from './project-store';
-import { Projects } from './projects.svelte';
+import {
+  ProjectNotFoundError,
+  StorageFullError,
+  type ProjectWork,
+  type SavedProject,
+} from './project-store';
+import { Projects, type LoadResult } from './projects.svelte';
 import { memoryImageStore } from './utils/image-store';
 import { isSupportedOriginal, originalFileName } from './utils/original';
 import { migrate } from './utils/record';
@@ -31,6 +36,13 @@ const edits: EditLog = {
   position: 2,
 };
 
+const FLAT_ART = 'flat-art';
+
+/** The project a load opened, if it opened one. */
+function opened(result: LoadResult): SavedProject | undefined {
+  return result.kind === 'opened' ? result.project : undefined;
+}
+
 const work = (colourHeight = 1): ProjectWork => ({ settings: settings(colourHeight), edits });
 const image = new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' });
 /** An original from before flat art took SVGs only. */
@@ -39,7 +51,12 @@ const png = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' })
 describe('project store', () => {
   it('loads exactly the settings and edits it saved, with the image', async () => {
     const store = createMemoryProjectStore();
-    const { id } = await store.create({ name: 'dragonite.svg', image, ...work() });
+    const { id } = await store.create({
+      applet: FLAT_ART,
+      name: 'dragonite.svg',
+      image,
+      ...work(),
+    });
     await store.save(id, work(2.5));
     const loaded = await store.load(id);
     expect(loaded.settings).toEqual(settings(2.5));
@@ -52,8 +69,8 @@ describe('project store', () => {
   it('lists the most recently changed first, and renames and deletes', async () => {
     let time = 0;
     const store = createMemoryProjectStore({ now: () => ++time });
-    const a = await store.create({ name: 'a', image, ...work() });
-    const b = await store.create({ name: 'b', image, ...work() });
+    const a = await store.create({ applet: FLAT_ART, name: 'a', image, ...work() });
+    const b = await store.create({ applet: FLAT_ART, name: 'b', image, ...work() });
     expect((await store.list()).map((p) => p.name)).toEqual(['b', 'a']);
     await store.save(a.id, work(3));
     await store.rename(b.id, 'b2');
@@ -63,14 +80,35 @@ describe('project store', () => {
     await expect(store.load(a.id)).rejects.toThrow(/no longer exists/);
   });
 
+  it('lists a project saved before projects named their applet as flat art’s, and opens it', async () => {
+    const storage = new MemoryStorage();
+    const store = createMemoryProjectStore({ storage });
+    const { id } = await store.create({ applet: FLAT_ART, name: 'old.svg', image, ...work() });
+    // Write the list entry and the record as task 28's app left them.
+    const legacy = { id, name: 'old.svg', createdAt: 1, updatedAt: 2 };
+    storage.setItem('flatart:projects', JSON.stringify([legacy]));
+    storage.setItem(
+      `flatart:project:${id}`,
+      JSON.stringify({ ...legacy, schemaVersion: 2, ...work() }),
+    );
+    expect(await store.list()).toEqual([{ ...legacy, applet: 'flat-art' }]);
+    expect((await store.load(id)).applet).toBe('flat-art');
+  });
+
+  it('rejects a project that isn’t stored with ProjectNotFoundError', async () => {
+    await expect(createMemoryProjectStore().load('nope')).rejects.toBeInstanceOf(
+      ProjectNotFoundError,
+    );
+  });
+
   it('turns a full quota into StorageFullError and leaves nothing half-made', async () => {
     const storage = new MemoryStorage();
     const images = memoryImageStore();
     const store = createLocalProjectStore({ storage, images, newId: () => 'p1' });
     storage.full = true;
-    await expect(store.create({ name: 'a', image, ...work() })).rejects.toBeInstanceOf(
-      StorageFullError,
-    );
+    await expect(
+      store.create({ applet: FLAT_ART, name: 'a', image, ...work() }),
+    ).rejects.toBeInstanceOf(StorageFullError);
     expect(await images.get('p1')).toBeUndefined();
     storage.full = false;
     expect(await store.list()).toEqual([]);
@@ -89,9 +127,10 @@ describe('project records', () => {
   };
 
   it('reads a project of the current version as it was saved', () => {
-    expect(migrate(v1, {}, 1)).toEqual(v1);
-    const v2 = { ...v1, schemaVersion: 2 };
-    expect(migrate(v2)).toEqual(v2);
+    const named = { ...v1, applet: 'flat-art' };
+    expect(migrate(named, {}, 1)).toEqual(named);
+    const v3 = { ...v1, schemaVersion: 3, applet: 'other' };
+    expect(migrate(v3)).toEqual(v3);
   });
 
   it('moves version 1 added colours (IDs from 16) to the new range', () => {
@@ -115,7 +154,7 @@ describe('project records', () => {
       position: 12,
     };
     const migrated = migrate({ ...v1, edits: old });
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
     expect(migrated.edits).toEqual({
       ops: [
         { op: 'addOutput', id: added, display: { r: 1, g: 2, b: 3 } },
@@ -139,12 +178,22 @@ describe('project records', () => {
   it('migrates a version 1 project through each step in turn', () => {
     const steps = {
       1: (r: Record<string, unknown>) => ({ ...r, name: `${String(r.name)} (v2)` }),
-      2: (r: Record<string, unknown>) => ({ ...r, name: `${String(r.name)} (v3)` }),
+      2: (r: Record<string, unknown>) => ({ ...r, name: `${String(r.name)} (v3)`, applet: 'a' }),
     };
     const migrated = migrate(v1, steps, 3);
     expect(migrated.schemaVersion).toBe(3);
     expect(migrated.name).toBe('old (v2) (v3)');
     expect(migrated.settings).toEqual(v1.settings);
+  });
+
+  it('gives a project saved before projects named their applet to flat art', () => {
+    const v2 = { ...v1, schemaVersion: 2 };
+    expect(migrate(v2)).toEqual({ ...v1, schemaVersion: 3, applet: 'flat-art' });
+    expect(migrate(v1)).toMatchObject({ schemaVersion: 3, applet: 'flat-art' });
+  });
+
+  it('refuses a current project that names no applet', () => {
+    expect(() => migrate({ ...v1, schemaVersion: 3 })).toThrow(/incomplete/);
   });
 
   it('refuses a project from a newer app, or with a missing step', () => {
@@ -161,7 +210,7 @@ describe('Projects', () => {
   it('saves once, about 500 ms after the last change', async () => {
     const store = createMemoryProjectStore();
     const save = vi.spyOn(store, 'save');
-    const projects = new Projects(store);
+    const projects = new Projects(store, FLAT_ART);
     await projects.create('dragonite.svg', image, work());
     for (const height of [2, 3, 4]) projects.changed(work(height));
     await vi.advanceTimersByTimeAsync(499);
@@ -175,7 +224,7 @@ describe('Projects', () => {
   it('when storage is full, says so, keeps the work, and saves once space is freed', async () => {
     const storage = new MemoryStorage();
     const store = createMemoryProjectStore({ storage });
-    const projects = new Projects(store);
+    const projects = new Projects(store, FLAT_ART);
     await projects.create('old.svg', image, work());
     const old = projects.currentId ?? '';
     await projects.create('dragonite.svg', image, work());
@@ -196,7 +245,7 @@ describe('Projects', () => {
   });
 
   it('when storage is unavailable, says so and carries on without saving', async () => {
-    const projects = new Projects(createMemoryProjectStore({ available: false }));
+    const projects = new Projects(createMemoryProjectStore({ available: false }), FLAT_ART);
     expect(projects.notice).toBe('unavailable');
     await projects.create('dragonite.svg', image, work());
     projects.changed(work(2));
@@ -209,24 +258,48 @@ describe('Projects', () => {
 
   it('keeps a project made from an image listed, but won’t open it, and says so', async () => {
     const store = createMemoryProjectStore();
-    const old = await store.create({ name: 'jolteon.png', image: png, ...work() });
-    const svg = await store.create({ name: 'dragonite.svg', image, ...work() });
-    const projects = new Projects(store);
+    const old = await store.create({
+      applet: FLAT_ART,
+      name: 'jolteon.png',
+      image: png,
+      ...work(),
+    });
+    const svg = await store.create({ applet: FLAT_ART, name: 'dragonite.svg', image, ...work() });
+    const projects = new Projects(store, FLAT_ART);
     await projects.refresh();
     expect(projects.recent.map((p) => p.id).sort()).toEqual([old.id, svg.id].sort());
     expect(projects.isSupported(old.id)).toBe(false);
     expect(projects.isSupported(svg.id)).toBe(true);
 
-    expect(await projects.load(old.id)).toBeNull();
+    expect(await projects.load(old.id)).toEqual({ kind: 'failed' });
     expect(projects.unsupported).toBe(old.id);
     expect(projects.error).toBeNull();
     projects.dismissUnsupported();
     expect(projects.unsupported).toBeNull();
 
-    expect((await projects.load(svg.id))?.name).toBe('dragonite.svg');
+    expect(opened(await projects.load(svg.id))?.name).toBe('dragonite.svg');
     expect(projects.unsupported).toBeNull();
     await projects.remove(old.id);
     expect(projects.recent.map((p) => p.id)).toEqual([svg.id]);
+  });
+
+  it('lists, creates and opens only its own applet’s projects', async () => {
+    const store = createMemoryProjectStore();
+    const other = await store.create({ applet: 'other', name: 'theirs.svg', image, ...work() });
+    const projects = new Projects(store, FLAT_ART);
+    await projects.create('mine.svg', image, work());
+    expect(projects.recent.map((p) => p.name)).toEqual(['mine.svg']);
+    expect((await store.list()).find((p) => p.name === 'mine.svg')?.applet).toBe(FLAT_ART);
+
+    // Opened under the wrong applet, it says whose it is, and nothing fails.
+    expect(await projects.load(other.id)).toEqual({ kind: 'elsewhere', applet: 'other' });
+    expect(projects.error).toBeNull();
+  });
+
+  it('reports a missing project as missing, not as a failure', async () => {
+    const projects = new Projects(createMemoryProjectStore(), FLAT_ART);
+    expect(await projects.load('deleted')).toEqual({ kind: 'missing' });
+    expect(projects.error).toBeNull();
   });
 
   it('hands saved settings from before the SVG-only change back unchanged, for the engine to migrate', async () => {
@@ -242,8 +315,14 @@ describe('Projects', () => {
         fillBaseHoles: false,
       },
     } as unknown as Settings;
-    const { id } = await store.create({ name: 'old.svg', image, settings: v1, edits });
-    expect((await new Projects(store).load(id))?.settings).toEqual(v1);
+    const { id } = await store.create({
+      applet: FLAT_ART,
+      name: 'old.svg',
+      image,
+      settings: v1,
+      edits,
+    });
+    expect(opened(await new Projects(store, FLAT_ART).load(id))?.settings).toEqual(v1);
   });
 });
 

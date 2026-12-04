@@ -1,13 +1,16 @@
 import type { EditLog, Settings } from '../../engine';
+import { addApplet } from './add-applet';
 import { moveAddedIds } from './move-added-ids';
 
 /** The current layout of a stored project. Raise it with a migration below. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** One project's small data, as JSON in `localStorage`. The image is kept apart. */
 export interface ProjectRecord {
   readonly schemaVersion: number;
   readonly id: string;
+  /** The applet that made it. */
+  readonly applet: string;
   readonly name: string;
   readonly createdAt: number;
   readonly updatedAt: number;
@@ -25,6 +28,7 @@ export type Migration = (record: Record<string, unknown>) => Record<string, unkn
  */
 export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
   1: moveAddedIds,
+  2: addApplet,
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -57,6 +61,7 @@ export function migrate(
   }
   const ok =
     typeof record.id === 'string' &&
+    typeof record.applet === 'string' &&
     typeof record.name === 'string' &&
     typeof record.createdAt === 'number' &&
     typeof record.updatedAt === 'number' &&

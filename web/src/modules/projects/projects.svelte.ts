@@ -1,4 +1,5 @@
 import {
+  ProjectNotFoundError,
   StorageFullError,
   StorageUnavailableError,
   type ProjectStore,
@@ -12,6 +13,16 @@ import { isSupportedOriginal } from './utils/original';
 /** Why projects aren't being kept, if they aren't. */
 export type StorageNotice = 'full' | 'unavailable' | null;
 
+/** What opening a saved project came to. */
+export type LoadResult =
+  | { readonly kind: 'opened'; readonly project: SavedProject }
+  /** It belongs to another applet, which opens it instead. */
+  | { readonly kind: 'elsewhere'; readonly applet: string }
+  /** Nothing is stored under that id: it was deleted, or never existed. */
+  | { readonly kind: 'missing' }
+  /** It can't be opened here; `unsupported` or `error` says why. */
+  | { readonly kind: 'failed' };
+
 export interface ProjectsOptions {
   /** How long work must stay unchanged before it's saved. */
   readonly delayMs?: number;
@@ -22,10 +33,13 @@ function message(cause: unknown): string {
 }
 
 /**
- * Saved projects: the Recent list, the project being worked on, and its
- * autosave. Storage trouble becomes a notice; the work itself carries on.
+ * One applet's saved projects: its Recent list, the project being worked
+ * on, and its autosave. Storage trouble becomes a notice; the work itself
+ * carries on.
  */
 export class Projects {
+  /** The applet whose projects these are. */
+  readonly applet: string;
   recent = $state.raw<readonly ProjectSummary[]>([]);
   /** The open project, which changes are saved to. */
   currentId = $state<string | null>(null);
@@ -44,8 +58,9 @@ export class Projects {
   /** The latest work not yet saved. */
   #pending: ProjectWork | null = null;
 
-  constructor(store: ProjectStore, options: ProjectsOptions = {}) {
+  constructor(store: ProjectStore, applet: string, options: ProjectsOptions = {}) {
     this.#store = store;
+    this.applet = applet;
     this.thumbnails = new Thumbnails(store);
     this.#delayMs = options.delayMs ?? 500;
     if (!store.available) this.notice = 'unavailable';
@@ -54,7 +69,8 @@ export class Projects {
   async refresh(): Promise<void> {
     if (!this.#store.available) return;
     await this.#attempt(async () => {
-      this.recent = await this.#store.list();
+      const all = await this.#store.list();
+      this.recent = all.filter((project) => project.applet === this.applet);
       await this.thumbnails.sync(this.recent);
     });
   }
@@ -73,26 +89,34 @@ export class Projects {
     this.#forget();
     if (!this.#store.available) return;
     await this.#attempt(async () => {
-      const created = await this.#store.create({ name, image, ...work });
+      const created = await this.#store.create({ applet: this.applet, name, image, ...work });
       this.currentId = created.id;
       await this.refresh();
     });
   }
 
   /**
-   * A saved project to reopen, or `null` if it can't be read, or if flat
-   * art no longer opens it: then `unsupported` names it, so the user is told.
+   * Reads a saved project to reopen. If flat art no longer opens it,
+   * `unsupported` names it, so the user is told.
    */
-  async load(id: string): Promise<SavedProject | null> {
+  async load(id: string): Promise<LoadResult> {
     this.#forget();
     this.unsupported = null;
-    let project: SavedProject | null = null;
+    let result: LoadResult = { kind: 'failed' };
     await this.#attempt(async () => {
-      const loaded = await this.#store.load(id);
-      if (isSupportedOriginal(loaded.image.type)) project = loaded;
-      else this.unsupported = id;
+      try {
+        const loaded = await this.#store.load(id);
+        if (loaded.applet !== this.applet) result = { kind: 'elsewhere', applet: loaded.applet };
+        else if (isSupportedOriginal(loaded.image.type))
+          result = { kind: 'opened', project: loaded };
+        else this.unsupported = id;
+      } catch (cause) {
+        // A missing project is an answer, not a storage failure.
+        if (!(cause instanceof ProjectNotFoundError)) throw cause;
+        result = { kind: 'missing' };
+      }
     });
-    return project;
+    return result;
   }
 
   /** Hides the note that a project no longer opens. */

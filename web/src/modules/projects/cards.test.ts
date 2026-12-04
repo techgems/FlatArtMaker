@@ -11,8 +11,20 @@ const image = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
 describe('project cards', () => {
   it('make one file URL per listed project, with its type, and free it when the project goes', async () => {
     const store = createMemoryProjectStore();
-    const a = await store.create({ name: 'a', image, settings, edits: { ops: [], position: 0 } });
-    const b = await store.create({ name: 'b', image, settings, edits: { ops: [], position: 0 } });
+    const a = await store.create({
+      applet: 'flat-art',
+      name: 'a',
+      image,
+      settings,
+      edits: { ops: [], position: 0 },
+    });
+    const b = await store.create({
+      applet: 'flat-art',
+      name: 'b',
+      image,
+      settings,
+      edits: { ops: [], position: 0 },
+    });
     expect((await store.image(a.id)).size).toBe(3);
 
     const revoke = vi.spyOn(URL, 'revokeObjectURL');
@@ -39,7 +51,7 @@ describe('project cards', () => {
     list.toggleMenu('b');
     expect(list.menuFor).toBeNull();
     list.toggleMenu('a');
-    list.startRename({ id: 'a', name: 'Lugia', createdAt: 0, updatedAt: 0 });
+    list.startRename({ id: 'a', applet: 'flat-art', name: 'Lugia', createdAt: 0, updatedAt: 0 });
     expect([list.menuFor, list.renaming, list.draft]).toEqual([null, 'a', 'Lugia']);
     list.askDelete('a');
     expect([list.renaming, list.confirming]).toEqual([null, 'a']);

@@ -22,6 +22,12 @@ List these with the recommendation, and change nothing until the user answers:
 3. **Acrylic flat to paint** is exploratory. In the sidebar, show it disabled with a "Coming soon" badge, or hide it? *Recommend hidden until the applet has a page.* Its spec isn't touched either way (memory: acrylic direction).
 4. **The `flatart:` storage prefix:** if task 27 decided to migrate it, this task uses the new prefix. If not, the history marker `flatart:workspace` keeps it.
 
+## Decisions (user, 2026-12-04)
+1. **URLs:** history routing: `/`, `/flat-art`, `/flat-art/<projectId>`.
+2. **Router:** a library: **`sv-router`** 0.20.0 (MIT; one dependency, `esm-env`, MIT), with routes defined in code. Its optional Vite peer needs 8.3.8 or later, so Vite moves from 8.3.6 to 8.3.8 (range `^8.3.8`). It has a hash mode for the Tauri build. The pure path parsing and its tests stay ours; `sv-router` matches routes and drives history.
+3. **Acrylic flat to paint:** shown in the sidebar **disabled, with a "Coming soon" badge**. Its registry status is `soon`, which no route, home card or link uses. Its spec is untouched.
+4. **Storage prefix:** task 27 kept `flatart:`, so it stays.
+
 ## Work
 ### Applet registry
 One list that names every applet. The sidebar, the router and the home page all read it; nothing else hard-codes an applet.

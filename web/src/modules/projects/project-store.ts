@@ -3,6 +3,11 @@ import type { EditLog, Settings } from '../engine';
 /** What the Recent projects list shows. Times are milliseconds since 1970. */
 export interface ProjectSummary {
   readonly id: string;
+  /**
+   * The id of the applet that made the project, and so whose list it's in
+   * (SPEC "Saved projects"). Projects saved before it existed are flat art's.
+   */
+  readonly applet: string;
   readonly name: string;
   readonly createdAt: number;
   readonly updatedAt: number;
@@ -16,6 +21,7 @@ export interface ProjectWork {
 }
 
 export interface NewProject extends ProjectWork {
+  readonly applet: string;
   readonly name: string;
   /** The uploaded file, unchanged; its `type` is the MIME type. */
   readonly image: Blob;
@@ -30,12 +36,13 @@ export interface SavedProject extends ProjectSummary, ProjectWork {
  * maps, meshes, exports) is never stored.
  *
  * Every call may reject with `StorageFullError`, or with
- * `StorageUnavailableError` when `available` is false.
+ * `StorageUnavailableError` when `available` is false. A call naming a
+ * project that isn't stored rejects with `ProjectNotFoundError`.
  */
 export interface ProjectStore {
   /** False where the browser blocks storage (private windows, settings). */
   readonly available: boolean;
-  /** Newest change first. */
+  /** Every applet's projects, newest change first. */
   list(): Promise<ProjectSummary[]>;
   create(project: NewProject): Promise<ProjectSummary>;
   /** Saves the work and moves the project to the top of the list. */
@@ -52,6 +59,14 @@ export class StorageFullError extends Error {
   constructor(options?: ErrorOptions) {
     super('Browser storage is full', options);
     this.name = 'StorageFullError';
+  }
+}
+
+/** No project is stored under that id: it was deleted, or never existed. */
+export class ProjectNotFoundError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('That project no longer exists', options);
+    this.name = 'ProjectNotFoundError';
   }
 }
 

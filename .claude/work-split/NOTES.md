@@ -95,3 +95,26 @@ Flat art takes SVG only. The removed code is in commit `65856bd`, the last commi
 - Its one miss, no `<main>` landmark on the start screen, predates this task: `<main>` is only in the editor view.
 - No horizontal scroll at 390 px on the start screen or the editor.
 - With the browser pane hidden, `requestAnimationFrame` doesn't run, so bits-ui dialogs stay mounted (`data-state="closed"`) after closing. Check closing in a visible pane.
+
+## App shell and routing (task 29, 2026-12-04)
+
+**Dependencies:**
+
+| Package | Version | Licence | Why |
+|---|---|---|---|
+| `sv-router` | 0.20.0 | MIT | history routing, lazy routes, layout; one dependency (`esm-env`, MIT) |
+| `vite` | 8.3.6 → 8.3.8 | MIT | `sv-router`'s peer range |
+
+**Bundle split** (`vite build`):
+- `index` 326 kB (101 kB gzip): the shell, router, registry and project store.
+- `flat-art` 158 kB (41 kB gzip): loaded on the first visit to `/flat-art`.
+- `three-mesh-viewer` 554 kB (137 kB gzip) and the worker with the WASM: loaded only once a project opens.
+- Home fetches only `index`: no worker, no `.wasm`, no three.js (checked in `vite preview`).
+
+**Deep links on Pages:** `public/` has no `404.html`, so Cloudflare Pages serves `index.html` for any unknown path and `/flat-art/<id>` loads without a `_redirects` file. Adding a `404.html` would switch that off.
+
+**Contexts across the top bar:** a page's `TopBarActions` snippet renders in the shell's top bar, outside the page, where the page's contexts don't reach. `TopBarActions` captures `getAllContexts()` and `TopBarOutlet` sets them again before rendering the snippet.
+
+**Sidebar links:** handlers go on `Sidebar.MenuButton`, which chains them with the tooltip's. Set on the `<a>` in the `child` snippet, the spread `props` replace them.
+
+**Old projects:** records without `applet` (schema 2) migrate to flat-art in memory and are written as schema 3 on their next save.
