@@ -1,6 +1,6 @@
 # Work split
 
-Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–26 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy), 23 (SEO) and 27 (crate rename), which are for the whole site. Rules:
+Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–26 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy), 23 (SEO), 27 (crate rename), 28 (shadcn and theme), 29 (app shell) and 30 (home page), which are for the whole site. Rules:
 - **One task at a time.** A task is done when every item under **Acceptance** passes.
 - **Each task has its own commit (or PR).** When it's done, close it as `.claude/CLAUDE.md` describes: move the file to `done/`, then record the date and commit here and in the file.
 - If a task needs a spec change, stop and ask the user. `SPEC.md` and `specs/` are never edited silently.
@@ -36,6 +36,9 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 25 | [Bug fixes for traced SVGs](done/25-traced-svg-fixes.md) | 22 | Later (v2) | 2026-11-30 · 740d578 |
 | - [x] 26 | [Drop image input (SVG only)](done/26-drop-image-input.md) | 25 | Later (v2) | 2026-12-03 · 30e88c6 |
 | - [x] 27 | [Rename the crates to `step-studio-*`](done/27-rename-to-step-studio.md) | 26 | sitewide | 2026-12-03 · 11c50c3 |
+| - [x] 28 | [shadcn-svelte and the dark theme](done/28-shadcn-and-theme.md) | 27 | sitewide (UI shell) | 2026-12-03 · aa498d7 |
+| - [ ] 29 | [App shell, applet sidebar and routing](29-app-shell-and-sidebar.md) | 28 | sitewide (UI shell) | – |
+| - [ ] 30 | [Home page](30-home-page.md) | 29 | sitewide (UI shell) | – |
 
 ## Tasks that can run in parallel
 
