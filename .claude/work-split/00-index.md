@@ -37,7 +37,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 26 | [Drop image input (SVG only)](done/26-drop-image-input.md) | 25 | Later (v2) | 2026-12-03 · 30e88c6 |
 | - [x] 27 | [Rename the crates to `step-studio-*`](done/27-rename-to-step-studio.md) | 26 | sitewide | 2026-12-03 · 11c50c3 |
 | - [x] 28 | [shadcn-svelte and the dark theme](done/28-shadcn-and-theme.md) | 27 | sitewide (UI shell) | 2026-12-03 · aa498d7 |
-| - [ ] 29 | [App shell, applet sidebar and routing](29-app-shell-and-sidebar.md) | 28 | sitewide (UI shell) | – |
+| - [x] 29 | [App shell, applet sidebar and routing](done/29-app-shell-and-sidebar.md) | 28 | sitewide (UI shell) | 2026-12-04 · ace60e6 |
 | - [ ] 30 | [Home page](30-home-page.md) | 29 | sitewide (UI shell) | – |
 
 ## Tasks that can run in parallel

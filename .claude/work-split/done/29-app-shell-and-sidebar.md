@@ -1,6 +1,8 @@
 # 29: App shell, applet sidebar and routing
 
-**Scope:** sitewide (the shell around every applet) · **Depends on:** 28 · **Spec:** [`SPEC.md`](../../SPEC.md) ("UI shell", "Saved projects", "Front end")
+**Completed:** 2026-12-04 · commit ace60e6
+
+**Scope:** sitewide (the shell around every applet) · **Depends on:** 28 · **Spec:** [`SPEC.md`](../../../SPEC.md) ("UI shell", "Saved projects", "Front end")
 
 ## Goal
 StepStudio gets a shell that every applet sits in:
