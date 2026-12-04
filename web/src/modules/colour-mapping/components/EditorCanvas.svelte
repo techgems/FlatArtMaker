@@ -1,9 +1,14 @@
 <script lang="ts">
+  import MinusIcon from '@lucide/svelte/icons/minus';
+  import PlusIcon from '@lucide/svelte/icons/plus';
+  import { Button } from '$shared/ui/button/index.js';
+  import { Separator } from '$shared/ui/separator/index.js';
   import { paintLabels } from '../../preview-2d';
   import { CanvasView } from '../canvas-view.svelte';
   import type { ColourEditor } from '../editor.svelte';
   import { outline, regionAt } from '../utils/region';
   import AreaMenu from './AreaMenu.svelte';
+  import IconButton from './IconButton.svelte';
 
   interface Props {
     editor: ColourEditor;
@@ -160,9 +165,33 @@
     return view.hover === null ? null : areaAt(view.hover);
   });
 
+  /** Outlines take the theme's focus-ring colour; this blue stands in if it can't be read. */
+  const FALLBACK_RING: readonly [number, number, number] = [0, 120, 255];
+  // Read once per mount; the theme doesn't change while the editor is open.
+  let ring: readonly [number, number, number] | null = null;
+
+  /**
+   * The theme's `--ring` as sRGB bytes, for drawing into pixel data. The
+   * token is an `oklch()` value, so a 1×1 canvas does the conversion.
+   */
+  function ringOf(element: HTMLElement): readonly [number, number, number] {
+    const colour = getComputedStyle(element).getPropertyValue('--ring').trim();
+    const probe = document.createElement('canvas');
+    probe.width = 1;
+    probe.height = 1;
+    const context = probe.getContext('2d', { willReadFrequently: true });
+    if (colour === '' || context === null) return FALLBACK_RING;
+    context.fillStyle = colour;
+    context.fillRect(0, 0, 1, 1);
+    const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+    return [r, g, b];
+  }
+
   /** Highlights: a hovered detected colour's pixels, and the area paint would fill. */
   function drawOverlay(canvas: HTMLCanvasElement): void {
     if (mapped === null) return;
+    ring ??= ringOf(canvas);
+    const [r, g, b] = ring;
     const { width, height } = mapped;
     canvas.width = width;
     canvas.height = height;
@@ -179,18 +208,21 @@
     const mask = paintArea;
     if (mask) {
       outline(mask, width).forEach((edge, i) => {
-        if (edge === 1) set(i, [0, 120, 255, 255]);
-        else if (mask[i] === 1) set(i, [0, 120, 255, 60]);
+        if (edge === 1) set(i, [r, g, b, 255]);
+        else if (mask[i] === 1) set(i, [r, g, b, 60]);
       });
     }
     canvas.getContext('2d')?.putImageData(pixels, 0, 0);
   }
 
+  const groupClass =
+    'flex overflow-hidden rounded-lg border border-border bg-card text-card-foreground';
+
   // Only the zoom buttons use it, so it needn't be reactive.
   let viewport: HTMLElement | undefined;
 </script>
 
-<div class="canvas">
+<div class="relative min-h-0 min-w-0 overflow-hidden rounded-lg">
   <div
     {@attach (element: HTMLElement) => {
       viewport = element;
@@ -218,7 +250,9 @@
     {/if}
   </div>
 
-  <p class="hint">
+  <p
+    class="absolute top-2 right-2 m-0 max-w-1/2 rounded-lg bg-popover px-2 py-1 text-sm text-popover-foreground"
+  >
     Click an area to change its colour.{#if editor.paintColour !== null}
       Shift-drag repaints areas with the last colour.{/if}
   </p>
@@ -227,48 +261,67 @@
     <AreaMenu {editor} menu={editor.menu} {mapped} />
   {/if}
 
-  <div class="controls">
-    <div class="group" role="group" aria-label="History">
-      <button type="button" disabled={!editor.canUndo} onclick={() => editor.undo()}> Undo </button>
-      <button type="button" disabled={!editor.canRedo} onclick={() => editor.redo()}> Redo </button>
-    </div>
-    <div class="group" role="group" aria-label="Zoom">
-      <button type="button" aria-label="Zoom out" onclick={() => zoomCentre(viewport, 1 / 1.25)}>
-        −
-      </button>
-      <button type="button" aria-label="Zoom in" onclick={() => zoomCentre(viewport, 1.25)}>
-        +
-      </button>
-      <button
+  <div class="absolute bottom-2 left-2 flex gap-2">
+    <div class={groupClass} role="group" aria-label="History">
+      <Button
         type="button"
+        variant="ghost"
+        class="rounded-none"
+        disabled={!editor.canUndo}
+        onclick={() => editor.undo()}>Undo</Button
+      >
+      <Separator orientation="vertical" />
+      <Button
+        type="button"
+        variant="ghost"
+        class="rounded-none"
+        disabled={!editor.canRedo}
+        onclick={() => editor.redo()}>Redo</Button
+      >
+    </div>
+    <div class={groupClass} role="group" aria-label="Zoom">
+      <IconButton
+        label="Zoom out"
+        size="icon"
+        class="rounded-none"
+        onclick={() => zoomCentre(viewport, 1 / 1.25)}
+      >
+        <MinusIcon />
+      </IconButton>
+      <Separator orientation="vertical" />
+      <IconButton
+        label="Zoom in"
+        size="icon"
+        class="rounded-none"
+        onclick={() => zoomCentre(viewport, 1.25)}
+      >
+        <PlusIcon />
+      </IconButton>
+      <Separator orientation="vertical" />
+      <Button
+        type="button"
+        variant="ghost"
+        class="rounded-none"
         onclick={() =>
           viewport &&
           mapped &&
           view.fit(viewport.clientWidth, viewport.clientHeight, mapped.width, mapped.height)}
       >
         Fit
-      </button>
+      </Button>
     </div>
   </div>
 </div>
 
 <style>
-  .canvas {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-    border-radius: var(--radius);
-  }
-
   .viewport {
     position: absolute;
     inset: 0;
     overflow: hidden;
     cursor: pointer;
     touch-action: none;
-    background: repeating-conic-gradient(var(--color-check) 0 25%, var(--color-surface) 0 50%) 0 0 /
-      20px 20px;
+    /* Chrome behind transparent art: the neutral checkerboard pair. */
+    background: repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%) 0 0 / 20px 20px;
   }
 
   .layer {
@@ -284,52 +337,5 @@
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
-  }
-
-  .hint {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    max-width: 50%;
-    margin: 0;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.85rem;
-    background: var(--color-surface);
-    border-radius: var(--radius);
-  }
-
-  .controls {
-    position: absolute;
-    bottom: 0.5rem;
-    left: 0.5rem;
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .group {
-    display: flex;
-    overflow: hidden;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  .group button {
-    min-width: 2.2rem;
-    padding: 0.35rem 0.6rem;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    background: none;
-    border: none;
-  }
-
-  .group button + button {
-    border-left: 1px solid var(--color-border);
-  }
-
-  .group button:disabled {
-    cursor: default;
-    opacity: 0.4;
   }
 </style>

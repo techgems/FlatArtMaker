@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from '$shared/ui/button/index.js';
   import type { ColourCoverage } from '../../colours';
   import type { MappedPreview, Oklab } from '../../engine';
   import type { ColourEditor } from '../editor.svelte';
@@ -39,60 +40,84 @@
   }
 </script>
 
-<section class="mapping" aria-labelledby="mapping-heading">
-  <header>
-    <h3 id="mapping-heading">Mapping</h3>
-    <label class="clear">
-      <input type="checkbox" bind:checked={editor.resetClearsPaint} />
+<section class="grid gap-2" aria-labelledby="mapping-heading">
+  <header class="flex flex-wrap items-center gap-2">
+    <h3 id="mapping-heading" class="m-0 flex-1 text-[0.95rem] font-semibold">Mapping</h3>
+    <label class="flex items-center gap-1 text-[0.8rem] text-muted-foreground">
+      <input type="checkbox" class="accent-secondary" bind:checked={editor.resetClearsPaint} />
       and clear painted areas
     </label>
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onclick={() => editor.apply({ op: 'resetMapping', clear_paint: editor.resetClearsPaint })}
     >
       Reset mapping
-    </button>
+    </Button>
   </header>
 
   {#each sections as section, s (s)}
-    <ul class="grid">
+    <ul
+      class="m-0 grid list-none grid-cols-2 gap-1 rounded-lg border border-dashed border-border p-1"
+    >
       {#each section as label (label)}
         {@const detected = mapped.detected.colours[label]}
         {@const target = rowOf(mapped.mapping.targets[label] ?? -1)}
         {#if detected}
           <li
-            class={['cell', editor.hoverDetected === label && 'hovered']}
+            class={[
+              'flex min-w-0 items-center gap-1 rounded-sm p-0.5',
+              editor.hoverDetected === label && 'bg-muted',
+            ]}
             onpointerenter={() => (editor.hoverDetected = label)}
             onpointerleave={() => (editor.hoverDetected = null)}
           >
+            <!-- The swatch shows the detected colour: data, not theme. -->
             <span
-              class="detected"
+              class="size-6 flex-none rounded-full border border-border"
               style:background={css(fromOklab(detected.colour))}
               title="{((detected.pixels / total) * 100).toFixed(1)}% of the art"
             ></span>
-            <span class="arrow" aria-hidden="true">→</span>
-            <button
+            <span class="text-muted-foreground" aria-hidden="true">→</span>
+            <Button
               type="button"
-              class="target"
+              variant="outline"
+              size="xs"
+              class="h-auto min-h-6 min-w-0 shrink rounded-full px-1.5 py-0.5 aria-expanded:border-secondary"
               aria-expanded={editor.targetFor === label}
               aria-label="Detected colour {label + 1} prints as {target?.colour.name ?? 'nothing'}"
               onclick={() => (editor.targetFor = editor.targetFor === label ? null : label)}
             >
               {#if target}
-                <Chip display={target.colour.display} slot={target.slot} small />
-                <span class="name">{target.colour.name}</span>
+                <Chip display={target.colour.display} slotNumber={target.slot} small />
+                <span class="truncate">{target.colour.name}</span>
               {/if}
-            </button>
+            </Button>
           </li>
           {#if editor.targetFor === label}
-            <li class="picker">
+            <li
+              class="col-span-full flex flex-wrap gap-1 rounded-lg border border-secondary bg-card p-1.5"
+            >
               {#each rows as row (row.colour.id)}
-                <button type="button" onclick={() => map(detected.colour, row.colour.id)}>
-                  <Chip display={row.colour.display} slot={row.slot} small />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onclick={() => map(detected.colour, row.colour.id)}
+                >
+                  <Chip display={row.colour.display} slotNumber={row.slot} small />
                   {row.colour.name}
-                </button>
+                </Button>
               {/each}
-              <button type="button" onclick={() => mapToNew(detected.colour)}>+ New colour</button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onclick={() => mapToNew(detected.colour)}
+              >
+                + New colour
+              </Button>
             </li>
           {/if}
         {/if}
@@ -100,114 +125,3 @@
     </ul>
   {/each}
 </section>
-
-<style>
-  .mapping {
-    display: grid;
-    gap: 0.5rem;
-  }
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  h3 {
-    flex: 1;
-    margin: 0;
-    font-size: 0.95rem;
-  }
-
-  .clear {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.3rem;
-    margin: 0;
-    padding: 0.3rem;
-    list-style: none;
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  .cell {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    min-width: 0;
-    padding: 0.2rem;
-    border-radius: 4px;
-  }
-
-  .hovered {
-    background: var(--color-check);
-  }
-
-  .detected {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-    border: 1px solid var(--color-border);
-    border-radius: 50%;
-  }
-
-  .arrow {
-    color: var(--color-muted);
-  }
-
-  .target {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    min-width: 0;
-    padding: 0.1rem 0.3rem;
-    font: inherit;
-    font-size: 0.8rem;
-    color: inherit;
-    cursor: pointer;
-    background: none;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-  }
-
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .picker {
-    display: flex;
-    flex-wrap: wrap;
-    grid-column: 1 / -1;
-    gap: 0.3rem;
-    padding: 0.4rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-accent);
-    border-radius: var(--radius);
-  }
-
-  .picker button,
-  header > button {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem 0.5rem;
-    font: inherit;
-    font-size: 0.85rem;
-    color: inherit;
-    cursor: pointer;
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-  }
-</style>

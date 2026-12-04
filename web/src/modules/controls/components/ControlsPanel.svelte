@@ -10,8 +10,8 @@
 </script>
 
 {#if controls.ready}
-  <div class="panel">
-    <section class="group">
+  <div class="grid gap-4">
+    <section class="grid gap-3.5 border-b border-border pb-4">
       <NumberField
         label="Colour layer height (C)"
         value={controls.colourHeight}
@@ -29,26 +29,8 @@
       />
       <SizeControl {controls} />
     </section>
-    <section class="group">
+    <section class="grid gap-3.5 pb-4">
       <AdvancedSection {controls} />
     </section>
   </div>
 {/if}
-
-<style>
-  .panel {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .group {
-    display: grid;
-    gap: 0.9rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .group:last-child {
-    border-bottom: none;
-  }
-</style>

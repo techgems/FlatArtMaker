@@ -5,37 +5,21 @@
 
   interface Props {
     display: Rgb;
-    /** The filament slot; `null` for an empty colour, which shows a warning mark. */
-    slot: number | null;
+    /** The filament slot (not `slot`, which Svelte reserves inside a component's children); `null` for an empty colour, which shows a warning mark. */
+    slotNumber: number | null;
     small?: boolean;
   }
 
-  let { display, slot, small = false }: Props = $props();
+  let { display, slotNumber, small = false }: Props = $props();
 </script>
 
+<!-- The fill and text colours are data (the output colour), never theme colours. -->
 <span
-  class={['chip', small && 'small']}
+  class={[
+    'inline-grid flex-none place-items-center rounded-full border border-border font-bold',
+    small ? 'size-6 text-xs' : 'size-8 text-sm',
+  ]}
   style:background={css(display)}
   style:color={textOn(display)}
-  aria-hidden="true">{slot ?? '!'}</span
+  aria-hidden="true">{slotNumber ?? '!'}</span
 >
-
-<style>
-  .chip {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    font-size: 0.9rem;
-    font-weight: 700;
-    border: 1px solid var(--color-border);
-    border-radius: 50%;
-  }
-
-  .small {
-    width: 1.5rem;
-    height: 1.5rem;
-    font-size: 0.75rem;
-  }
-</style>

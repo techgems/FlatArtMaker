@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import type { EngineClient, MeshBuffers } from '../engine';
-import type { MeshViewer, MeshViewerFactory } from './mesh-viewer';
+import type { MeshViewer, MeshViewerFactory, MeshViewerOptions } from './mesh-viewer';
 
 export type MeshPreviewPhase = 'loading' | 'ready' | 'failed';
 
@@ -56,16 +56,17 @@ export class MeshPreview {
   }
 
   /**
-   * Puts a viewer in `container` once its code has loaded; the returned
-   * function frees it, or cancels it if it hasn't loaded yet.
+   * Puts a viewer in `container`, made with `options`, once its code has
+   * loaded; the returned function frees it, or cancels it if it hasn't
+   * loaded yet.
    */
-  attach(container: HTMLElement): () => void {
+  attach(container: HTMLElement, options: MeshViewerOptions): () => void {
     let viewer: MeshViewer | null = null;
     let detached = false;
     this.#loadViewer().then(
       (create) => {
         if (detached) return;
-        viewer = create(container);
+        viewer = create(container, options);
         this.viewer = viewer;
       },
       (cause: unknown) => {

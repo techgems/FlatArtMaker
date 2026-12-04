@@ -1,36 +1,123 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+
+/* Dark only (SPEC "UI shell"). index.html puts `class="dark"` on <html>, so
+   the components' `dark:` variants always apply. */
+@custom-variant dark (&:is(.dark *));
+
+/* The generated components use shorthand state variants (`data-open:` ...),
+   but bits-ui marks state with `data-state` and `data-orientation`. Without
+   these, Tailwind's defaults look for `[data-open]` and nothing matches. */
+@custom-variant data-open (&:is([data-state='open']));
+@custom-variant data-closed (&:is([data-state='closed']));
+@custom-variant data-active (&:is([data-state='active'], [data-active]));
+@custom-variant data-horizontal (&:is([data-orientation='horizontal']));
+@custom-variant data-vertical (&:is([data-orientation='vertical']));
+
+/* The shadcn-svelte tokens. Surfaces are neutral; orange is the primary and
+   blue/cyan the secondary and contrast colour (links, focus, selected tabs).
+   The contrast ratios are in .claude/work-split/NOTES.md. */
 :root {
-  --color-bg: #f7f7f8;
-  --color-surface: #ffffff;
-  --color-text: #1b1b1f;
-  --color-muted: #6b6b76;
-  --color-border: #dcdce2;
-  --color-check: #ececf0;
-  --color-accent: #2f5bd3;
-  --color-on-accent: #ffffff;
-  --color-danger: #b42318;
-  --color-warning: #9a5b00;
-  --radius: 8px;
-  font-family: system-ui, sans-serif;
-  color: var(--color-text);
-  background: var(--color-bg);
+  color-scheme: dark;
+  --radius: 0.5rem;
+
+  --background: oklch(0.155 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.195 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.215 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+
+  --primary: oklch(0.74 0.17 55);
+  --primary-foreground: oklch(0.17 0 0);
+  --secondary: oklch(0.8 0.12 215);
+  --secondary-foreground: oklch(0.17 0 0);
+  --accent: oklch(0.3 0.06 225);
+  --accent-foreground: oklch(0.93 0.04 210);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.74 0 0);
+  --destructive: oklch(0.72 0.19 25);
+  --destructive-foreground: oklch(0.17 0 0);
+  /* Amber, kept apart from the orange primary by hue and lightness. */
+  --warning: oklch(0.86 0.15 92);
+  --warning-foreground: oklch(0.17 0 0);
+
+  --border: oklch(0.32 0 0);
+  --input: oklch(0.52 0 0);
+  --ring: oklch(0.8 0.12 215);
+
+  /* Behind transparent art: a neutral checkerboard, never a theme colour. */
+  --check-a: oklch(0.27 0 0);
+  --check-b: oklch(0.22 0 0);
+
+  --chart-1: oklch(0.74 0.17 55);
+  --chart-2: oklch(0.8 0.12 215);
+  --chart-3: oklch(0.62 0.14 245);
+  --chart-4: oklch(0.86 0.15 92);
+  --chart-5: oklch(0.7 0.02 260);
+
+  --sidebar: oklch(0.175 0 0);
+  --sidebar-foreground: oklch(0.96 0 0);
+  --sidebar-primary: oklch(0.74 0.17 55);
+  --sidebar-primary-foreground: oklch(0.17 0 0);
+  --sidebar-accent: oklch(0.3 0.06 225);
+  --sidebar-accent-foreground: oklch(0.93 0.04 210);
+  --sidebar-border: oklch(0.32 0 0);
+  --sidebar-ring: oklch(0.8 0.12 215);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #141417;
-    --color-surface: #1d1d22;
-    --color-text: #ececf1;
-    --color-muted: #9a9aa5;
-    --color-border: #34343c;
-    --color-check: #26262c;
-    --color-accent: #7a9cff;
-    --color-on-accent: #0d1430;
-    --color-danger: #f97066;
-    --color-warning: #f5b955;
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-check-a: var(--check-a);
+  --color-check-b: var(--check-b);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  margin: 0;
-  background: var(--color-bg);
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
 }

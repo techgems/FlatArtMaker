@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MeshBuffers } from '../engine';
 import { MeshPreview } from './mesh-preview.svelte';
-import type { MeshViewer, MeshViewerFactory } from './mesh-viewer';
+import type { MeshViewer, MeshViewerFactory, MeshViewerOptions } from './mesh-viewer';
+
+const options: MeshViewerOptions = { background: '#101010' };
 
 const mesh = (name: string): MeshBuffers => ({
   parts: [
@@ -58,13 +60,25 @@ describe('MeshPreview', () => {
     const preview = new MeshPreview({ mesh: () => Promise.resolve(mesh('A')) }, () =>
       Promise.resolve(() => made),
     );
-    const detach = preview.attach({} as HTMLElement);
+    const detach = preview.attach({} as HTMLElement, options);
     await Promise.resolve();
     await Promise.resolve();
     expect(preview.viewer).toBe(made);
     detach();
     expect(dispose).toHaveBeenCalledOnce();
     expect(preview.viewer).toBeNull();
+  });
+
+  it('makes the viewer in the container with the given options', async () => {
+    const create = vi.fn<MeshViewerFactory>(() => ({ show: vi.fn(), dispose: vi.fn() }));
+    const preview = new MeshPreview({ mesh: () => Promise.resolve(mesh('A')) }, () =>
+      Promise.resolve(create),
+    );
+    const container = {} as HTMLElement;
+    preview.attach(container, options);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(create).toHaveBeenCalledWith(container, options);
   });
 
   it('never makes a viewer that was detached while its code loaded', async () => {
@@ -74,7 +88,7 @@ describe('MeshPreview', () => {
       { mesh: () => Promise.resolve(mesh('A')) },
       () => new Promise((resolve) => (load = resolve)),
     );
-    const detach = preview.attach({} as HTMLElement);
+    const detach = preview.attach({} as HTMLElement, options);
     detach();
     load(create);
     await Promise.resolve();

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Label } from '$shared/ui/label/index.js';
+  import { Slider } from '$shared/ui/slider/index.js';
   import type { Limit } from '../utils/limits';
   import NumberBox from './NumberBox.svelte';
 
@@ -18,19 +20,21 @@
   const id = $props.id();
 </script>
 
-<div class="field">
-  <label for="{id}-box">{label}</label>
-  <div class="inputs">
-    <input
-      type="range"
-      aria-label={label}
-      min={limit.min}
-      max={limit.max}
-      step={limit.step}
-      {value}
-      {disabled}
-      oninput={(event) => onchange(event.currentTarget.valueAsNumber)}
-    />
+<div class="grid gap-1.5">
+  <Label for="{id}-box" class="font-normal">{label}</Label>
+  <div class="flex items-center gap-2">
+    <div class="min-w-0 flex-1">
+      <Slider
+        type="single"
+        thumbLabel={label}
+        min={limit.min}
+        max={limit.max}
+        step={limit.step}
+        {value}
+        {disabled}
+        onValueChange={onchange}
+      />
+    </div>
     <NumberBox
       id="{id}-box"
       {value}
@@ -40,43 +44,9 @@
       {disabled}
       {onchange}
     />
-    <span class="unit">{unit}</span>
+    <span class="w-8 text-sm text-muted-foreground">{unit}</span>
   </div>
   {#if hint}
-    <p class="hint">{hint}</p>
+    <p class="text-xs text-muted-foreground">{hint}</p>
   {/if}
 </div>
-
-<style>
-  .field {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  label {
-    font-size: 0.9rem;
-  }
-
-  .inputs {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  input[type='range'] {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .unit {
-    width: 2rem;
-    font-size: 0.85rem;
-    color: var(--color-muted);
-  }
-
-  .hint {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-  }
-</style>

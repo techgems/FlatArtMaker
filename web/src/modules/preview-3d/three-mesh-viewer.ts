@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { MeshBuffers, Rgb } from '../engine';
-import type { MeshViewer } from './mesh-viewer';
+import type { MeshViewer, MeshViewerOptions } from './mesh-viewer';
 
 /** Where the camera looks from, relative to the model: in front, above (z up). */
 const VIEW_DIRECTION = new Vector3(0, -1, 1.1).normalize();
@@ -30,13 +30,17 @@ function colour({ r, g, b }: Rgb): Color {
  * A three.js viewer with orbit controls. It renders only when something
  * changes (the model, the camera or the size), not every frame.
  */
-export function createThreeMeshViewer(container: HTMLElement): MeshViewer {
+export function createThreeMeshViewer(
+  container: HTMLElement,
+  { background }: MeshViewerOptions,
+): MeshViewer {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.domElement.style.display = 'block';
   container.append(renderer.domElement);
 
   const scene = new Scene();
+  scene.background = new Color().setStyle(background, SRGBColorSpace);
   const sky = new HemisphereLight(0xffffff, 0x60606a, 1.6);
   sky.position.set(0, 0, 1);
   const sun = new DirectionalLight(0xffffff, 1.6);

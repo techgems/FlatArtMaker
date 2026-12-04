@@ -29,3 +29,69 @@ Flat art takes SVG only. The removed code is in commit `65856bd`, the last commi
 - This needed the zip host system pinned to Unix in `step-studio-3mf`. The `zip` crate records DOS on Windows and Unix elsewhere (WASM included), which changed 5 bytes of the central directory.
 - Browser decoding (`createImageBitmap` with `premultiplyAlpha: 'none'`, then a 2D canvas) gave the same pixels as the CLI's PNG decoder for Jolteon.
 - In the dev build (debug WASM), the export takes about 17 s with the browser pane hidden. The release build is much faster: about 1.4 s in Node.
+
+## UI stack and theme (task 28, 2026-12-03)
+
+**New web dependencies** (all self-hosted; nothing loads from third parties):
+
+| Package | Version | Licence | Notes |
+|---|---|---|---|
+| `tailwindcss`, `@tailwindcss/vite` | 4.3.5 | MIT | dev |
+| `tw-animate-css` | 1.4.0 | MIT | dev |
+| `bits-ui` | 2.22.0 | MIT | shadcn-svelte's primitives |
+| `tailwind-variants` | 3.3.1 | MIT | shadcn-svelte 1.8.2 pins v3, not the 4.1.0 named when approved |
+| `tailwind-merge` | 3.7.3 | MIT | |
+| `clsx` | 2.1.1 | MIT | |
+| `@lucide/svelte` | 1.87.0 | ISC | accepted by the user |
+| `@fontsource-variable/geist` | 5.3.0 | OFL-1.1 | accepted by the user |
+| `@internationalized/date` | 3.12.4 | Apache-2.0 | required peer of `bits-ui`; not listed when approved |
+
+**Build size** (`web/dist`, gzip -9):
+
+| | Before | After |
+|---|---|---|
+| JS | 184,755 B | 269,174 B |
+| CSS | 4,374 B | 11,908 B |
+| Geist woff2 | – | 76,749 B for 5 subsets; the browser fetches only the subsets a page uses (latin: 29,400 B) |
+
+**Tokens:** every colour is an oklch token in `web/src/app.css`. The only `--color-*` names left in `web/src` are the `@theme inline` mappings Tailwind needs.
+
+**bits-ui state variants:** the generated components use `data-open:`, `data-active:` and similar shorthands, but bits-ui marks state with `data-state` and `data-orientation`. `app.css` defines `@custom-variant`s that map them.
+
+**Contrast** (WCAG 2; alpha composited in gamma sRGB, as browsers do). Every pair passes:
+
+| Text / mark | On | Ratio | Needs | Use |
+|---|---|---|---|---|
+| `--foreground` | `--background` | 17.40:1 | 4.5:1 | body text |
+| `--card-foreground` | `--card` | 16.28:1 | 4.5:1 | text on cards and panels |
+| `--popover-foreground` | `--popover` | 15.59:1 | 4.5:1 | text in popovers, menus, dialogs |
+| `--muted-foreground` | `--background` | 8.47:1 | 4.5:1 | secondary text on the page |
+| `--muted-foreground` | `--card` | 7.93:1 | 4.5:1 | secondary text on cards |
+| `--muted-foreground` | `--muted` | 6.94:1 | 4.5:1 | secondary text on muted fills |
+| `--primary-foreground` | `--primary` | 7.89:1 | 4.5:1 | primary (orange) buttons |
+| `--secondary-foreground` | `--secondary` | 10.62:1 | 4.5:1 | secondary (cyan) buttons |
+| `--accent-foreground` | `--accent` | 11.03:1 | 4.5:1 | hover / selected items |
+| `--secondary` | `--background` | 10.85:1 | 4.5:1 | links and selected tabs on the page |
+| `--secondary` | `--card` | 10.15:1 | 4.5:1 | links and selected tabs on cards |
+| `--primary` | `--background` | 8.06:1 | 4.5:1 | orange text on the page |
+| `--destructive` | `--background` | 7.00:1 | 4.5:1 | error text on the page |
+| `--destructive` | `--card` | 6.55:1 | 4.5:1 | error text on cards |
+| `--destructive-foreground` | `--destructive` | 6.85:1 | 4.5:1 | solid destructive fill |
+| `--warning` | `--background` | 12.76:1 | 4.5:1 | warning text on the page |
+| `--warning` | `--card` | 11.94:1 | 4.5:1 | warning text on cards |
+| `--warning-foreground` | `--warning` | 12.48:1 | 4.5:1 | solid warning fill |
+| `--ring` | `--background` | 10.85:1 | 3:1 | focus ring (UI outline) |
+| `--ring` | `--card` | 10.15:1 | 3:1 | focus ring on cards |
+| `--input` | `--background` | 3.55:1 | 3:1 | form-control outline |
+| `--input` | `--card` | 3.32:1 | 3:1 | form-control outline on cards |
+| `--primary` | `--background` | 8.06:1 | 3:1 | primary button edge against the page |
+| `--destructive` | `--destructive` at 15% over `--background` | 5.81:1 | 4.5:1 | destructive button |
+| `--destructive` | `--destructive` at 20% over `--background` | 5.33:1 | 4.5:1 | destructive button, hover |
+| `--destructive` | `--destructive` at 15% over `--card` | 5.31:1 | 4.5:1 | destructive button on a card |
+| `--destructive` | `--destructive` at 20% over `--card` | 4.86:1 | 4.5:1 | destructive button on a card, hover |
+
+**Checks:**
+- Lighthouse 13.6.0 (headless Edge, mobile, start page): accessibility 98, the same as task 20.
+- Its one miss, no `<main>` landmark on the start screen, predates this task: `<main>` is only in the editor view.
+- No horizontal scroll at 390 px on the start screen or the editor.
+- With the browser pane hidden, `requestAnimationFrame` doesn't run, so bits-ui dialogs stay mounted (`data-state="closed"`) after closing. Check closing in a visible pane.

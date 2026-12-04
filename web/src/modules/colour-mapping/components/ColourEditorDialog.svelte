@@ -1,10 +1,14 @@
 <script lang="ts">
+  import XIcon from '@lucide/svelte/icons/x';
+  import { Button } from '$shared/ui/button/index.js';
+  import * as Dialog from '$shared/ui/dialog/index.js';
   import { coverage } from '../../colours';
   import { getColourEditor } from '../context';
   import ColourCount from './ColourCount.svelte';
   import ColoursInUse from './ColoursInUse.svelte';
   import EditorCanvas from './EditorCanvas.svelte';
   import EditorWarnings from './EditorWarnings.svelte';
+  import IconButton from './IconButton.svelte';
   import MappingGrid from './MappingGrid.svelte';
 
   const editor = getColourEditor();
@@ -13,8 +17,31 @@
   // No border map is built while editing, so a colour counts once any area uses it.
   const rows = $derived(preview ? coverage(preview.mapped) : []);
 
-  function show(dialog: HTMLDialogElement): void {
-    dialog.showModal();
+  /** Closing by the × button: the same as Cancel, so unsaved edits are thrown away. */
+  function setOpen(open: boolean): void {
+    if (!open) void editor.cancel();
+  }
+
+  /** Esc closes the area menu or a colour popover first, then closes like Cancel. */
+  function onEscapeKeydown(event: KeyboardEvent): void {
+    event.preventDefault();
+    if (!editor.leaveTool()) void editor.cancel();
+  }
+
+  let content = $state<HTMLElement | null>(null);
+
+  /**
+   * Focus the dialog itself on open, not its first button: the × button's
+   * tooltip would pop up and swallow the first Esc. Tab still reaches × first.
+   */
+  function focusDialog(event: Event): void {
+    event.preventDefault();
+    content?.focus();
+  }
+
+  /** A click outside doesn't close the editor, as with the old modal dialog. */
+  function keepOpen(event: Event): void {
+    event.preventDefault();
   }
 
   /** Whether the key went to a text field, which keeps its own keys. */
@@ -39,28 +66,33 @@
   }
 </script>
 
-{#if editor.isOpen}
-  <dialog
-    {@attach show}
-    aria-labelledby="editor-heading"
+<Dialog.Root bind:open={() => editor.isOpen, setOpen}>
+  <!-- Sized as the editor was: nearly the whole window. -->
+  <Dialog.Content
+    bind:ref={content}
+    tabindex={-1}
+    onOpenAutoFocus={focusDialog}
+    showCloseButton={false}
+    class="grid h-[min(92vh,60rem)] w-[min(96vw,90rem)] max-w-none grid-rows-[auto_1fr_auto] gap-0 overflow-hidden rounded-lg border border-border bg-background p-0 text-base text-foreground ring-0 outline-none sm:max-w-none"
     {onkeydown}
-    oncancel={(event) => {
-      // Esc closes the area menu or a colour popover first, then closes like Cancel.
-      event.preventDefault();
-      if (!editor.leaveTool()) void editor.cancel();
-    }}
+    {onEscapeKeydown}
+    onInteractOutside={keepOpen}
   >
-    <header>
-      <h2 id="editor-heading">Edit colours</h2>
-      {#if editor.refreshing}<span class="status" aria-live="polite">Updating…</span>{/if}
-      <button type="button" class="close" aria-label="Close" onclick={() => void editor.cancel()}>
-        ×
-      </button>
+    <header class="flex items-center gap-3 border-b border-border bg-card px-4 py-2.5">
+      <Dialog.Title class="m-0 flex-1 text-lg font-semibold">Edit colours</Dialog.Title>
+      {#if editor.refreshing}
+        <span class="text-sm text-muted-foreground" aria-live="polite">Updating…</span>
+      {/if}
+      <IconButton label="Close" onclick={() => void editor.cancel()}>
+        <XIcon />
+      </IconButton>
     </header>
 
-    <div class="body">
+    <div
+      class="grid min-h-0 grid-cols-[1fr_minmax(20rem,26rem)] gap-3 p-3 max-[50rem]:grid-cols-1 max-[50rem]:grid-rows-[45vh_auto] max-[50rem]:overflow-y-auto"
+    >
       <EditorCanvas {editor} />
-      <aside class="panel">
+      <aside class="grid min-h-0 content-start gap-[1.1rem] overflow-y-auto pr-1">
         {#if preview}
           <ColoursInUse {editor} {rows} />
           <ColourCount {editor} mapped={preview.mapped} />
@@ -70,107 +102,9 @@
       </aside>
     </div>
 
-    <footer>
-      <button type="button" onclick={() => void editor.cancel()}>Cancel</button>
-      <button type="button" class="primary" onclick={() => editor.confirm()}>Confirm</button>
+    <footer class="flex items-center justify-end gap-3 border-t border-border bg-card px-4 py-2.5">
+      <Button type="button" variant="outline" onclick={() => void editor.cancel()}>Cancel</Button>
+      <Button type="button" onclick={() => editor.confirm()}>Confirm</Button>
     </footer>
-  </dialog>
-{/if}
-
-<style>
-  dialog {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    width: min(96vw, 90rem);
-    height: min(92vh, 60rem);
-    padding: 0;
-    color: var(--color-text);
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
-
-  header,
-  footer {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.6rem 1rem;
-    background: var(--color-surface);
-  }
-
-  header {
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  footer {
-    justify-content: flex-end;
-    border-top: 1px solid var(--color-border);
-  }
-
-  h2 {
-    flex: 1;
-    margin: 0;
-    font-size: 1.1rem;
-  }
-
-  .status {
-    font-size: 0.85rem;
-    color: var(--color-muted);
-  }
-
-  .close {
-    font-size: 1.4rem;
-    line-height: 1;
-    cursor: pointer;
-    background: none;
-    border: none;
-    color: inherit;
-  }
-
-  .body {
-    display: grid;
-    grid-template-columns: 1fr minmax(20rem, 26rem);
-    gap: 0.75rem;
-    min-height: 0;
-    padding: 0.75rem;
-  }
-
-  .panel {
-    display: grid;
-    align-content: start;
-    gap: 1.1rem;
-    min-height: 0;
-    overflow-y: auto;
-    padding-right: 0.25rem;
-  }
-
-  footer button {
-    padding: 0.45rem 1.1rem;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  .primary {
-    font-weight: 600;
-    color: var(--color-on-accent);
-    background: var(--color-accent);
-    border-color: var(--color-accent);
-  }
-
-  @media (max-width: 50rem) {
-    .body {
-      grid-template-columns: 1fr;
-      grid-template-rows: 45vh auto;
-      overflow-y: auto;
-    }
-  }
-</style>
+  </Dialog.Content>
+</Dialog.Root>

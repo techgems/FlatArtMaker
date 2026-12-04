@@ -1,4 +1,7 @@
 <script lang="ts">
+  import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+  import { Button } from '$shared/ui/button/index.js';
+  import * as Select from '$shared/ui/select/index.js';
   import { getSession } from '../../session';
   import { Downloads } from '../downloads.svelte';
   import { SLICERS } from '../utils/slicer-choice';
@@ -11,106 +14,47 @@
   const disabled = $derived(
     session.phase !== 'ready' || session.updating || downloads.working !== null,
   );
+  const slicerLabel = $derived(SLICERS.find((s) => s.id === downloads.slicer)?.label ?? '');
 </script>
 
-<div class="downloads">
-  <label for="{id}-slicer" class="visually-hidden">Slicer</label>
-  <select
-    id="{id}-slicer"
+<div class="flex flex-wrap items-center gap-2">
+  <label id="{id}-slicer-label" for="{id}-slicer" class="sr-only">Slicer</label>
+  <Select.Root
+    type="single"
     value={downloads.slicer}
-    onchange={(event) => {
-      const choice = SLICERS.find((s) => s.id === event.currentTarget.value);
+    onValueChange={(value: string) => {
+      const choice = SLICERS.find((s) => s.id === value);
       if (choice) downloads.setSlicer(choice.id);
     }}
   >
-    {#each SLICERS as slicer (slicer.id)}
-      <option value={slicer.id}>{slicer.label}</option>
-    {/each}
-  </select>
-  <button type="button" class="primary" {disabled} onclick={() => void downloads.download('3mf')}>
-    {#if downloads.working === '3mf'}<span class="spinner" aria-hidden="true"></span>{/if}
+    <Select.Trigger id="{id}-slicer" aria-labelledby="{id}-slicer-label">
+      {slicerLabel}
+    </Select.Trigger>
+    <Select.Content>
+      {#each SLICERS as slicer (slicer.id)}
+        <Select.Item value={slicer.id} label={slicer.label} />
+      {/each}
+    </Select.Content>
+  </Select.Root>
+  <Button {disabled} onclick={() => void downloads.download('3mf')}>
+    {#if downloads.working === '3mf'}
+      <LoaderCircleIcon class="animate-spin" aria-hidden="true" />
+    {/if}
     Download 3MF
-  </button>
-  <button type="button" {disabled} onclick={() => void downloads.download('step')}>
-    {#if downloads.working === 'step'}<span class="spinner" aria-hidden="true"></span>{/if}
+  </Button>
+  <Button variant="outline" {disabled} onclick={() => void downloads.download('step')}>
+    {#if downloads.working === 'step'}
+      <LoaderCircleIcon class="animate-spin" aria-hidden="true" />
+    {/if}
     Download STEP
-  </button>
-  <button type="button" {disabled} onclick={() => void downloads.download('svg')}>
+  </Button>
+  <Button variant="outline" {disabled} onclick={() => void downloads.download('svg')}>
     Download SVG
-  </button>
-  <span class="visually-hidden" aria-live="polite">
+  </Button>
+  <span class="sr-only" aria-live="polite">
     {downloads.working ? `Preparing the ${downloads.working.toUpperCase()} file…` : ''}
   </span>
   {#if downloads.error}
-    <p class="error" role="alert">{downloads.error}</p>
+    <p class="basis-full text-sm text-destructive" role="alert">{downloads.error}</p>
   {/if}
 </div>
-
-<style>
-  .downloads {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  select,
-  button {
-    padding: 0.45rem 0.75rem;
-    font: inherit;
-    color: inherit;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    cursor: pointer;
-  }
-
-  button:disabled {
-    cursor: default;
-    opacity: 0.6;
-  }
-
-  .primary {
-    font-weight: 600;
-    color: var(--color-on-accent);
-    background: var(--color-accent);
-    border-color: var(--color-accent);
-  }
-
-  .spinner {
-    width: 0.9em;
-    height: 0.9em;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  .error {
-    flex-basis: 100%;
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--color-danger);
-  }
-
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-</style>

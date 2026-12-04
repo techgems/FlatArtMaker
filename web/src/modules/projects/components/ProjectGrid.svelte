@@ -1,5 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
+  import { SvelteMap } from 'svelte/reactivity';
+  import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
+  import * as AlertDialog from '$shared/ui/alert-dialog/index.js';
+  import { Badge } from '$shared/ui/badge/index.js';
+  import { Button } from '$shared/ui/button/index.js';
+  import * as Card from '$shared/ui/card/index.js';
+  import { Input } from '$shared/ui/input/index.js';
+  import * as Tooltip from '$shared/ui/tooltip/index.js';
   import { getProjects } from '../context';
   import { RecentList } from '../recent-list.svelte';
   import { originalFileName } from '../utils/original';
@@ -17,6 +26,16 @@
   const projects = getProjects();
   const list = new RecentList();
 
+  /** Each card's ⋮ button, so focus can return to it when the delete dialog is dismissed. */
+  const moreButtons = new SvelteMap<string, HTMLElement>();
+
+  function trackMore(id: string): Attachment<HTMLElement> {
+    return (button: HTMLElement) => {
+      moreButtons.set(id, button);
+      return () => moreButtons.delete(id);
+    };
+  }
+
   async function rename(id: string): Promise<void> {
     await projects.rename(id, list.draft);
     list.cancel();
@@ -33,6 +52,9 @@
     if (event.target instanceof Element && event.target.closest('.more, .menu')) return;
     list.menuFor = null;
   }
+
+  const panel =
+    'absolute inset-x-0 bottom-0 z-10 grid gap-2 border-t border-border bg-card p-3 text-sm';
 </script>
 
 <svelte:window
@@ -42,327 +64,178 @@
   }}
 />
 
-<section aria-labelledby="projects-heading">
-  <h2 id="projects-heading">My projects</h2>
-  <ul class="grid">
+<section class="grid gap-3" aria-labelledby="projects-heading">
+  <h2 id="projects-heading" class="m-0 text-base font-semibold">My projects</h2>
+  <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-6 p-0">
     {#if first}
-      <li class="card">{@render first()}</li>
+      <li class="relative aspect-square">{@render first()}</li>
     {/if}
     {#each projects.recent as project (project.id)}
       {@const url = projects.thumbnails.urls[project.id]}
       {@const date = updatedAt(project.updatedAt)}
       {@const supported = projects.isSupported(project.id)}
       {@const label = supported ? project.name : `${project.name} (no longer supported)`}
-      <li class="card" title={project.name}>
-        {#if onopen}
-          <button
-            type="button"
-            class="face"
-            aria-label="Open {label}, last updated {date}"
-            onclick={() => onopen(project.id)}
-          >
-            {#if url}<img src={url} alt="" />{:else}<span class="name">{project.name}</span>{/if}
-          </button>
-        {:else}
-          <div class="face" role="img" aria-label="{label}, last updated {date}">
-            {#if url}<img src={url} alt="" />{:else}<span class="name">{project.name}</span>{/if}
-          </div>
-        {/if}
-        {#if !supported}
-          <span class="badge" aria-hidden="true">No longer supported</span>
-        {/if}
-        <p class="date" aria-hidden="true">Last updated {date}</p>
-
-        <button
-          type="button"
-          class="more"
-          aria-label="Options for {project.name}"
-          aria-haspopup="menu"
-          aria-expanded={list.menuFor === project.id}
-          onclick={() => list.toggleMenu(project.id)}
-        >
-          <span aria-hidden="true">⋮</span>
-        </button>
-        {#if list.menuFor === project.id}
-          <ul class="menu" role="menu" aria-label="Options for {project.name}">
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                {@attach (button: HTMLButtonElement) => button.focus()}
-                onclick={() => list.startRename(project)}>Rename</button
-              >
-            </li>
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                class="danger"
-                onclick={() => list.askDelete(project.id)}>Delete</button
-              >
-            </li>
-          </ul>
-        {/if}
-
-        {#if list.renaming === project.id}
-          <form
-            class="panel"
-            onsubmit={(event) => {
-              event.preventDefault();
-              void rename(project.id);
-            }}
-          >
-            <input
-              aria-label="Project name"
-              bind:value={list.draft}
-              onkeydown={(event) => event.key === 'Escape' && list.cancel()}
-              {@attach (input: HTMLInputElement) => input.select()}
-            />
-            <div class="actions">
-              <button type="button" onclick={() => list.cancel()}>Cancel</button>
-              <button type="submit" class="primary">Save</button>
-            </div>
-          </form>
-        {:else if list.confirming === project.id}
-          <div class="panel" role="alertdialog" aria-label="Delete {project.name}?">
-            <p>Delete “{project.name}”? This can’t be undone.</p>
-            <div class="actions">
-              <button type="button" onclick={() => list.cancel()}>Keep</button>
-              <button type="button" class="danger" onclick={() => void remove(project.id)}>
-                Delete
-              </button>
-            </div>
-          </div>
-        {:else if projects.unsupported === project.id}
-          <div class="panel" role="alertdialog" aria-label="{project.name} no longer opens">
-            <p>
-              Made from an image, which no longer opens. Vectorise it first, for example in Affinity
-              (Vector → Image Trace) or Inkscape (Path → Trace Bitmap), and start a new project from
-              the SVG.
-            </p>
-            <div class="actions">
-              <button type="button" onclick={() => projects.dismissUnsupported()}>Close</button>
+      <li class="relative aspect-square" title={project.name}>
+        <Card.Root class="absolute inset-0 gap-0 p-0">
+          <!-- The image fills the whole card; the date sits over its bottom edge. -->
+          {#if onopen}
+            <button
+              type="button"
+              class="absolute inset-0 grid size-full cursor-pointer place-items-center bg-check-a p-0 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
+              aria-label="Open {label}, last updated {date}"
+              onclick={() => onopen(project.id)}
+            >
               {#if url}
-                <a
-                  class="primary"
-                  href={url}
-                  download={originalFileName(
-                    project.name,
-                    projects.thumbnails.types[project.id] ?? '',
-                  )}>Download original</a
-                >
+                <img class="size-full object-cover" src={url} alt="" />
+              {:else}
+                <span class="p-4 text-center font-semibold">{project.name}</span>
+              {/if}
+            </button>
+          {:else}
+            <div
+              class="absolute inset-0 grid size-full place-items-center bg-check-a"
+              role="img"
+              aria-label="{label}, last updated {date}"
+            >
+              {#if url}
+                <img class="size-full object-cover" src={url} alt="" />
+              {:else}
+                <span class="p-4 text-center font-semibold">{project.name}</span>
               {/if}
             </div>
-          </div>
-        {/if}
+          {/if}
+          {#if !supported}
+            <Badge
+              variant="outline"
+              class="pointer-events-none absolute top-2 left-2 bg-background/80"
+              aria-hidden="true">No longer supported</Badge
+            >
+          {/if}
+          <p
+            class="pointer-events-none absolute inset-x-0 bottom-0 m-0 border-t border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+            aria-hidden="true"
+          >
+            Last updated {date}
+          </p>
+
+          <Tooltip.Root>
+            <Tooltip.Trigger
+              class="more absolute top-2 right-2 bg-background/60 hover:bg-background/80 aria-expanded:bg-background/80"
+              aria-label="Options for {project.name}"
+              aria-haspopup="menu"
+              aria-expanded={list.menuFor === project.id}
+              onclick={() => list.toggleMenu(project.id)}
+              {@attach trackMore(project.id)}
+            >
+              {#snippet child({ props })}
+                <Button {...props} variant="ghost" size="icon-sm">
+                  <EllipsisVerticalIcon aria-hidden="true" />
+                </Button>
+              {/snippet}
+            </Tooltip.Trigger>
+            <Tooltip.Content>Options</Tooltip.Content>
+          </Tooltip.Root>
+          {#if list.menuFor === project.id}
+            <ul
+              class="menu absolute top-11 right-2 z-10 m-0 grid min-w-32 list-none rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+              role="menu"
+              aria-label="Options for {project.name}"
+            >
+              <li role="none">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="w-full justify-start focus-visible:bg-muted"
+                  role="menuitem"
+                  {@attach (button: HTMLElement) => button.focus()}
+                  onclick={() => list.startRename(project)}>Rename</Button
+                >
+              </li>
+              <li role="none">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="w-full justify-start text-destructive hover:text-destructive focus-visible:bg-muted"
+                  role="menuitem"
+                  onclick={() => list.askDelete(project.id)}>Delete</Button
+                >
+              </li>
+            </ul>
+          {/if}
+
+          {#if list.renaming === project.id}
+            <form
+              class={panel}
+              onsubmit={(event) => {
+                event.preventDefault();
+                void rename(project.id);
+              }}
+            >
+              <Input
+                aria-label="Project name"
+                bind:value={list.draft}
+                onkeydown={(event: KeyboardEvent) => event.key === 'Escape' && list.cancel()}
+                {@attach (input: HTMLInputElement) => input.select()}
+              />
+              <div class="flex justify-end gap-1.5">
+                <Button variant="outline" size="sm" onclick={() => list.cancel()}>Cancel</Button>
+                <Button type="submit" size="sm">Save</Button>
+              </div>
+            </form>
+          {:else if projects.unsupported === project.id}
+            <div class={panel} role="alertdialog" aria-label="{project.name} no longer opens">
+              <p class="m-0">
+                Made from an image, which no longer opens. Vectorise it first, for example in
+                Affinity (Vector → Image Trace) or Inkscape (Path → Trace Bitmap), and start a new
+                project from the SVG.
+              </p>
+              <div class="flex justify-end gap-1.5">
+                <Button variant="outline" size="sm" onclick={() => projects.dismissUnsupported()}>
+                  Close
+                </Button>
+                {#if url}
+                  <Button
+                    size="sm"
+                    href={url}
+                    download={originalFileName(
+                      project.name,
+                      projects.thumbnails.types[project.id] ?? '',
+                    )}>Download original</Button
+                  >
+                {/if}
+              </div>
+            </div>
+          {/if}
+        </Card.Root>
+
+        <AlertDialog.Root
+          bind:open={
+            () => list.confirming === project.id,
+            (open) => {
+              if (!open) list.cancel();
+            }
+          }
+        >
+          <AlertDialog.Content
+            onCloseAutoFocus={(event: Event) => {
+              // The Delete item that opened this is gone with its menu: back to the ⋮ button.
+              event.preventDefault();
+              moreButtons.get(project.id)?.focus();
+            }}
+          >
+            <AlertDialog.Header>
+              <AlertDialog.Title>Delete “{project.name}”?</AlertDialog.Title>
+              <AlertDialog.Description>This can’t be undone.</AlertDialog.Description>
+            </AlertDialog.Header>
+            <AlertDialog.Footer>
+              <AlertDialog.Cancel>Keep</AlertDialog.Cancel>
+              <AlertDialog.Action variant="destructive" onclick={() => void remove(project.id)}>
+                Delete
+              </AlertDialog.Action>
+            </AlertDialog.Footer>
+          </AlertDialog.Content>
+        </AlertDialog.Root>
       </li>
     {/each}
   </ul>
 </section>
-
-<style>
-  section {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 1.05rem;
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-    gap: 1.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .card {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 1;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
-  }
-
-  /* The image fills the whole card; the date sits over its bottom edge. */
-  .face {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    background: var(--color-check);
-    border: none;
-  }
-
-  button.face {
-    cursor: pointer;
-  }
-
-  button.face:focus-visible {
-    outline: 3px solid var(--color-accent);
-    outline-offset: -3px;
-  }
-
-  .face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .name {
-    padding: 1rem;
-    font-weight: 600;
-    text-align: center;
-  }
-
-  .badge {
-    position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-    padding: 0.2rem 0.45rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #fff;
-    pointer-events: none;
-    background: rgb(0 0 0 / 0.55);
-    border-radius: 4px;
-  }
-
-  .date {
-    position: absolute;
-    inset: auto 0 0;
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-    pointer-events: none;
-    background: var(--color-surface);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .more {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.9rem;
-    padding: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #fff;
-    cursor: pointer;
-    background: rgb(0 0 0 / 0.35);
-    border: none;
-    border-radius: 4px;
-  }
-
-  .more:hover,
-  .more[aria-expanded='true'] {
-    background: rgb(0 0 0 / 0.55);
-  }
-
-  .menu {
-    position: absolute;
-    top: 2.6rem;
-    right: 0.5rem;
-    z-index: 1;
-    display: grid;
-    min-width: 8rem;
-    margin: 0;
-    padding: 0.25rem;
-    list-style: none;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
-  }
-
-  .menu button {
-    width: 100%;
-    padding: 0.45rem 0.75rem;
-    font: inherit;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    background: none;
-    border: none;
-    border-radius: 4px;
-  }
-
-  .menu button:hover,
-  .menu button:focus-visible {
-    background: var(--color-check);
-  }
-
-  .panel {
-    position: absolute;
-    inset: auto 0 0;
-    z-index: 1;
-    display: grid;
-    gap: 0.5rem;
-    padding: 0.75rem;
-    font-size: 0.9rem;
-    background: var(--color-surface);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .panel p {
-    margin: 0;
-  }
-
-  .panel input {
-    padding: 0.35rem 0.5rem;
-    font: inherit;
-    color: inherit;
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-  }
-
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.4rem;
-  }
-
-  .actions a {
-    text-decoration: none;
-  }
-
-  .actions button,
-  .actions a {
-    padding: 0.3rem 0.7rem;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    background: none;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-  }
-
-  .primary {
-    color: var(--color-on-accent) !important;
-    background: var(--color-accent) !important;
-    border-color: var(--color-accent) !important;
-  }
-
-  .danger {
-    color: var(--color-danger) !important;
-  }
-
-  .actions .danger {
-    border-color: var(--color-danger);
-  }
-</style>

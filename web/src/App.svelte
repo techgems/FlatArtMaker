@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { Button } from '$shared/ui/button/index.js';
+  import * as Tooltip from '$shared/ui/tooltip/index.js';
   import { ColourEditor, ColourEditorDialog, setColourEditor } from './modules/colour-mapping';
   import { ColourSummary } from './modules/colours';
   import { ControlsPanel } from './modules/controls';
@@ -86,151 +88,63 @@
   }}
 />
 
-<div class="app">
-  <header>
-    <h1>StepStudio</h1>
-    {#if session.phase === 'ready'}
-      <button type="button" class="back" onclick={backToProjects}>← My projects</button>
-      <span class="file">{session.name}</span>
-      <div class="downloads"><DownloadBar /></div>
-    {/if}
-    <EngineBadge />
-  </header>
-  <div class="notices"><StorageNotice /></div>
-
-  {#if session.phase === 'ready'}
-    <main class="workspace">
-      <aside class="left" aria-label="Settings"><ControlsPanel /></aside>
-      <section class="centre" aria-label="Previews"><PreviewPanel /></section>
-      <aside class="right" aria-label="Output colours">
-        <ColourSummary onedit={() => editor.open()} />
-      </aside>
-    </main>
-    <ColourEditorDialog />
-  {:else if session.phase === 'loading'}
-    <p class="loading" aria-live="polite">Reading {session.name}…</p>
-  {:else}
-    <div class="start">
-      <UploadNotice />
-      {#if session.error}
-        <p class="error" role="alert">{session.error}</p>
+<!-- One provider for every tooltip in the app. -->
+<Tooltip.Provider>
+  <div
+    class="grid h-screen grid-rows-[auto_auto_1fr] bg-background text-foreground max-[60rem]:h-auto max-[60rem]:min-h-screen"
+  >
+    <header
+      class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border bg-card px-6 py-3"
+    >
+      <h1 class="m-0 text-xl font-semibold">StepStudio</h1>
+      {#if session.phase === 'ready'}
+        <Button variant="outline" size="sm" onclick={backToProjects}>← My projects</Button>
+        <span class="text-muted-foreground">{session.name}</span>
+        <div class="ml-auto"><DownloadBar /></div>
       {/if}
-      <ProjectGrid onopen={(id: string) => void reopen(id)}>
-        {#snippet first()}
-          <NewProjectCard onfile={(file: File) => void openFile(file)} />
-        {/snippet}
-      </ProjectGrid>
-    </div>
-  {/if}
-</div>
+      <EngineBadge />
+    </header>
+    <div><StorageNotice /></div>
 
-<style>
-  .app {
-    display: grid;
-    grid-template-rows: auto auto 1fr;
-    height: 100vh;
-  }
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1rem;
-    padding: 0.75rem 1.5rem;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 1.25rem;
-  }
-
-  .file {
-    color: var(--color-muted);
-  }
-
-  .back {
-    padding: 0.3rem 0.6rem;
-    font: inherit;
-    font-size: 0.85rem;
-    color: inherit;
-    cursor: pointer;
-    background: none;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  .downloads {
-    margin-left: auto;
-  }
-
-  .workspace {
-    display: grid;
-    grid-template-columns: minmax(16rem, 20rem) 1fr minmax(12rem, 16rem);
-    min-height: 0;
-  }
-
-  .left,
-  .right {
-    padding: 1rem;
-    overflow-y: auto;
-    background: var(--color-surface);
-  }
-
-  .left {
-    border-right: 1px solid var(--color-border);
-  }
-
-  .right {
-    border-left: 1px solid var(--color-border);
-  }
-
-  .centre {
-    min-width: 0;
-    min-height: 0;
-    padding: 1rem;
-  }
-
-  .start {
-    display: grid;
-    align-content: start;
-    gap: 1.25rem;
-    width: 100%;
-    max-width: 90rem;
-    margin: 0 auto;
-    padding: 2rem 1.5rem 3rem;
-    overflow-y: auto;
-    box-sizing: border-box;
-  }
-
-  .error {
-    margin: 0;
-    color: var(--color-danger);
-  }
-
-  .loading {
-    margin: 3rem auto;
-    color: var(--color-muted);
-  }
-
-  @media (max-width: 60rem) {
-    .app {
-      height: auto;
-      min-height: 100vh;
-    }
-
-    .workspace {
-      grid-template-columns: 1fr;
-    }
-
-    .centre {
-      height: 70vh;
-    }
-
-    .left,
-    .right {
-      border: none;
-    }
-  }
-</style>
+    {#if session.phase === 'ready'}
+      <main
+        class="grid min-h-0 grid-cols-[minmax(16rem,20rem)_1fr_minmax(12rem,16rem)] max-[60rem]:grid-cols-1"
+      >
+        <aside
+          class="overflow-y-auto border-r border-border bg-card p-4 max-[60rem]:border-none"
+          aria-label="Settings"
+        >
+          <ControlsPanel />
+        </aside>
+        <section class="min-h-0 min-w-0 p-4 max-[60rem]:h-[70vh]" aria-label="Previews">
+          <PreviewPanel />
+        </section>
+        <aside
+          class="overflow-y-auto border-l border-border bg-card p-4 max-[60rem]:border-none"
+          aria-label="Output colours"
+        >
+          <ColourSummary onedit={() => editor.open()} />
+        </aside>
+      </main>
+      <ColourEditorDialog />
+    {:else if session.phase === 'loading'}
+      <p class="mx-auto my-12 text-muted-foreground" aria-live="polite">
+        Reading {session.name}…
+      </p>
+    {:else}
+      <div
+        class="mx-auto box-border grid w-full max-w-360 content-start gap-5 overflow-y-auto px-6 pt-8 pb-12"
+      >
+        <UploadNotice />
+        {#if session.error}
+          <p class="m-0 text-destructive" role="alert">{session.error}</p>
+        {/if}
+        <ProjectGrid onopen={(id: string) => void reopen(id)}>
+          {#snippet first()}
+            <NewProjectCard onfile={(file: File) => void openFile(file)} />
+          {/snippet}
+        </ProjectGrid>
+      </div>
+    {/if}
+  </div>
+</Tooltip.Provider>

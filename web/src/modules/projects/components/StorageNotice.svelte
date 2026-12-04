@@ -1,87 +1,71 @@
 <script lang="ts">
+  import InfoIcon from '@lucide/svelte/icons/info';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+  import * as Alert from '$shared/ui/alert/index.js';
+  import { Button } from '$shared/ui/button/index.js';
+  import * as Dialog from '$shared/ui/dialog/index.js';
   import { getProjects } from '../context';
   import ProjectGrid from './ProjectGrid.svelte';
 
   const projects = getProjects();
 
-  function show(dialog: HTMLDialogElement): void {
-    dialog.showModal();
-  }
+  /** The notices run the page's full width, as a strip under the header. */
+  const strip = 'rounded-none border-x-0 border-t-0 px-6 py-2';
 </script>
 
 {#if projects.notice === 'unavailable'}
-  <p class="notice" role="status">
-    This browser isn’t letting the app store anything (a private window, or blocked site data), so
-    projects won’t be kept. Everything else works.
-  </p>
+  <Alert.Root role="status" class={strip}>
+    <InfoIcon aria-hidden="true" />
+    <Alert.Description class="text-foreground">
+      This browser isn’t letting the app store anything (a private window, or blocked site data), so
+      projects won’t be kept. Everything else works.
+    </Alert.Description>
+  </Alert.Root>
 {:else if projects.notice === 'full'}
-  <p class="notice warning" role="alert">
-    Browser storage is full, so your latest changes aren’t saved.
-    <button type="button" onclick={() => (projects.managing = true)}>Delete old projects</button>
-  </p>
+  <Alert.Root class={[strip, 'text-warning']}>
+    <TriangleAlertIcon aria-hidden="true" />
+    <Alert.Description class="text-warning">
+      <p class="m-0">
+        Browser storage is full, so your latest changes aren’t saved.
+        <Button variant="outline" size="xs" class="ml-2" onclick={() => (projects.managing = true)}
+          >Delete old projects</Button
+        >
+      </p>
+    </Alert.Description>
+  </Alert.Root>
 {/if}
 {#if projects.error}
-  <p class="notice warning" role="alert">Saving projects failed: {projects.error}</p>
+  <Alert.Root class={[strip, 'text-warning']}>
+    <TriangleAlertIcon aria-hidden="true" />
+    <Alert.Description class="text-warning">
+      Saving projects failed: {projects.error}
+    </Alert.Description>
+  </Alert.Root>
 {/if}
 
-{#if projects.managing}
-  <dialog {@attach show} onclose={() => (projects.managing = false)} aria-labelledby="free-heading">
-    <h2 id="free-heading">Free up space</h2>
-    <p>Deleting a project frees its space, and your current work is then saved.</p>
+<Dialog.Root
+  bind:open={
+    () => projects.managing,
+    (open) => {
+      if (!open) projects.managing = false;
+    }
+  }
+>
+  <Dialog.Content
+    class="max-h-[calc(100vh-2rem)] gap-3 overflow-y-auto sm:max-w-lg"
+    showCloseButton={false}
+  >
+    <Dialog.Title id="free-heading">Free up space</Dialog.Title>
+    <Dialog.Description>
+      Deleting a project frees its space, and your current work is then saved.
+    </Dialog.Description>
     <ProjectGrid />
-    <form method="dialog"><button>Done</button></form>
-  </dialog>
-{/if}
-
-<style>
-  .notice {
-    margin: 0;
-    padding: 0.5rem 1.5rem;
-    font-size: 0.9rem;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .warning {
-    color: var(--color-warning);
-  }
-
-  button {
-    margin-left: 0.5rem;
-    padding: 0.2rem 0.6rem;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    background: none;
-    border: 1px solid currentColor;
-    border-radius: 4px;
-  }
-
-  dialog {
-    display: grid;
-    gap: 0.75rem;
-    width: min(32rem, calc(100vw - 2rem));
-    color: var(--color-text);
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-
-  dialog h2 {
-    margin: 0;
-    font-size: 1.1rem;
-  }
-
-  dialog p {
-    margin: 0;
-  }
-
-  dialog form {
-    justify-self: end;
-  }
-
-  dialog form button {
-    margin: 0;
-    padding: 0.4rem 1rem;
-  }
-</style>
+    <Dialog.Footer>
+      <Dialog.Close>
+        {#snippet child({ props })}
+          <Button {...props}>Done</Button>
+        {/snippet}
+      </Dialog.Close>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>

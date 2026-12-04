@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { Input } from '$shared/ui/input/index.js';
 
   interface Props {
     id: string;
@@ -24,26 +25,16 @@
   }
 </script>
 
-<input
+<Input
   {id}
   type="number"
+  class="h-8 w-18 px-2 tabular-nums"
   {min}
   {max}
   {step}
   {value}
   {disabled}
   aria-label={label}
-  onchange={(event) => void commit(event.currentTarget)}
+  onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
+    void commit(event.currentTarget)}
 />
-
-<style>
-  input {
-    width: 4.5rem;
-    padding: 0.2rem 0.3rem;
-    font: inherit;
-    color: inherit;
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-  }
-</style>

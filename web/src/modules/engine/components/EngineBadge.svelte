@@ -1,26 +1,17 @@
 <script lang="ts">
+  import { Badge } from '$shared/ui/badge/index.js';
   import { getEngineStatus } from '../context';
 
   const status = getEngineStatus();
 </script>
 
-<span class={['badge', status.phase]}>
-  {#if status.phase === 'loading'}
-    Engine loading…
-  {:else if status.phase === 'ready'}
-    Engine v{status.version}
-  {:else}
+{#if status.phase === 'loading'}
+  <Badge variant="outline" class="text-muted-foreground">Engine loading…</Badge>
+{:else if status.phase === 'ready'}
+  <Badge variant="outline" class="text-muted-foreground">Engine v{status.version}</Badge>
+{:else}
+  <!-- The error can be long: let it wrap instead of clipping. -->
+  <Badge variant="destructive" class="h-auto whitespace-normal">
     Engine failed: {status.error}
-  {/if}
-</span>
-
-<style>
-  .badge {
-    font-size: 0.85rem;
-    color: var(--color-muted);
-  }
-
-  .failed {
-    color: var(--color-danger);
-  }
-</style>
+  </Badge>
+{/if}

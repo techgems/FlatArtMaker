@@ -1,11 +1,15 @@
 <script lang="ts">
+  import PlusIcon from '@lucide/svelte/icons/plus';
+  import { Badge } from '$shared/ui/badge/index.js';
+  import { Button } from '$shared/ui/button/index.js';
+  import * as Popover from '$shared/ui/popover/index.js';
   import type { ColourCoverage } from '../../colours';
   import type { OutputColourId, Rgb } from '../../engine';
   import type { ColourEditor } from '../editor.svelte';
   import Chip from './Chip.svelte';
   import ChipDetails from './ChipDetails.svelte';
   import ColourForm from './ColourForm.svelte';
-  import Popover from './Popover.svelte';
+  import IconButton from './IconButton.svelte';
 
   interface Props {
     editor: ColourEditor;
@@ -15,15 +19,25 @@
   let { editor, rows }: Props = $props();
 
   const colours = $derived(rows.map((r) => r.colour));
-  const open = $derived(colours.find((c) => c.id === editor.selected) ?? null);
   let dragged: OutputColourId | null = null;
 
-  function choose(id: OutputColourId): void {
-    if (editor.selected === id) {
-      editor.selected = null;
-      return;
-    }
-    editor.selected = id;
+  // The popovers hold no state of their own: the editor says which one is open.
+  function chipOpen(id: OutputColourId): boolean {
+    return editor.selected === id;
+  }
+
+  function setChipOpen(id: OutputColourId, open: boolean): void {
+    if (open) editor.selected = id;
+    else if (editor.selected === id) editor.selected = null;
+  }
+
+  function addOpen(): boolean {
+    return editor.newColourIn === 'panel';
+  }
+
+  function setAddOpen(open: boolean): void {
+    if (open) editor.newColourIn = 'panel';
+    else if (editor.newColourIn === 'panel') editor.newColourIn = null;
   }
 
   /** Adds the colour confirmed in the New colour form. */
@@ -31,69 +45,79 @@
     editor.newColourIn = null;
     editor.addColour(display);
   }
+
+  // Sized to its form, as wide as fits; the form draws its own frame.
+  const popoverClass =
+    'w-max max-w-[min(18rem,calc(100vw-16px))] gap-0 bg-transparent p-0 shadow-lg ring-0';
 </script>
 
-<section class="in-use" aria-labelledby="in-use-heading">
-  <header>
-    <h3 id="in-use-heading">Colours in use</h3>
-    <span class="counter">{colours.length}</span>
-    <span class="anchor">
-      <button
-        type="button"
-        class="add"
-        aria-label="Add a colour"
-        aria-expanded={editor.newColourIn === 'panel'}
-        onclick={() => (editor.newColourIn = editor.newColourIn === 'panel' ? null : 'panel')}
-      >
-        +
-      </button>
-      {#if editor.newColourIn === 'panel'}
-        <Popover label="New colour" onclose={() => (editor.newColourIn = null)}>
-          <ColourForm
-            label="New colour"
-            onconfirm={add}
-            oncancel={() => (editor.newColourIn = null)}
-          />
-        </Popover>
-      {/if}
-    </span>
+<section class="grid gap-2" aria-labelledby="in-use-heading">
+  <header class="flex items-center gap-2">
+    <h3 id="in-use-heading" class="m-0 flex-1 text-[0.95rem] font-semibold">Colours in use</h3>
+    <Badge variant="secondary">{colours.length}</Badge>
+    <Popover.Root bind:open={addOpen, setAddOpen}>
+      <Popover.Trigger>
+        {#snippet child({ props })}
+          <IconButton {...props} label="Add a colour" variant="outline">
+            <PlusIcon />
+          </IconButton>
+        {/snippet}
+      </Popover.Trigger>
+      <Popover.Content align="start" class={popoverClass} aria-label="New colour">
+        <ColourForm
+          label="New colour"
+          onconfirm={add}
+          oncancel={() => (editor.newColourIn = null)}
+        />
+      </Popover.Content>
+    </Popover.Root>
   </header>
 
-  <ul class="chips">
+  <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
     {#each rows as row (row.colour.id)}
       <li>
-        <button
-          type="button"
-          class={['chip-button', editor.selected === row.colour.id && 'selected']}
-          draggable="true"
-          title={row.slot === null
-            ? `${row.colour.name}: empty, so it takes no slot`
-            : `${row.colour.name}: slot ${row.slot}`}
-          aria-label={row.colour.name}
-          onclick={() => choose(row.colour.id)}
-          ondragstart={(event) => {
-            dragged = row.colour.id;
-            event.dataTransfer?.setData('text/plain', String(row.colour.id));
-          }}
-          ondragover={(event) => event.preventDefault()}
-          ondrop={(event) => {
-            event.preventDefault();
-            if (dragged !== null && dragged !== row.colour.id) editor.move(dragged, row.colour.id);
-            dragged = null;
-          }}
+        <Popover.Root
+          bind:open={
+            () => chipOpen(row.colour.id), (open: boolean) => setChipOpen(row.colour.id, open)
+          }
         >
-          <Chip display={row.colour.display} slot={row.slot} />
-          <span class="name">{row.colour.name}</span>
-        </button>
-        {#if open?.id === row.colour.id}
-          <Popover label={open.name} onclose={() => (editor.selected = null)}>
-            <ChipDetails {editor} colour={open} {colours} />
-          </Popover>
-        {/if}
+          <Popover.Trigger
+            draggable="true"
+            title={row.slot === null
+              ? `${row.colour.name}: empty, so it takes no slot`
+              : `${row.colour.name}: slot ${row.slot}`}
+            aria-label={row.colour.name}
+            ondragstart={(event: DragEvent) => {
+              dragged = row.colour.id;
+              event.dataTransfer?.setData('text/plain', String(row.colour.id));
+            }}
+            ondragover={(event: DragEvent) => event.preventDefault()}
+            ondrop={(event: DragEvent) => {
+              event.preventDefault();
+              if (dragged !== null && dragged !== row.colour.id)
+                editor.move(dragged, row.colour.id);
+              dragged = null;
+            }}
+          >
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="ghost"
+                class="h-auto w-[4.2rem] flex-col gap-0.5 rounded-lg border-2 px-0.5 py-1 aria-expanded:border-secondary"
+              >
+                <Chip display={row.colour.display} slotNumber={row.slot} />
+                <span class="max-w-full truncate text-[0.7rem]">{row.colour.name}</span>
+              </Button>
+            {/snippet}
+          </Popover.Trigger>
+          <Popover.Content align="start" class={popoverClass} aria-label={row.colour.name}>
+            <ChipDetails {editor} colour={row.colour} {colours} />
+          </Popover.Content>
+        </Popover.Root>
       </li>
     {/each}
     <li
-      class="end"
+      class="min-w-4 flex-1"
       aria-hidden="true"
       ondragover={(event) => event.preventDefault()}
       ondrop={(event) => {
@@ -103,96 +127,7 @@
       }}
     ></li>
   </ul>
-  <p class="note">Click a colour to change or delete it; drag to change the slot order.</p>
+  <p class="m-0 text-[0.8rem] text-muted-foreground">
+    Click a colour to change or delete it; drag to change the slot order.
+  </p>
 </section>
-
-<style>
-  .in-use {
-    display: grid;
-    gap: 0.5rem;
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  h3 {
-    flex: 1;
-    margin: 0;
-    font-size: 0.95rem;
-  }
-
-  .counter {
-    font-size: 0.85rem;
-    color: var(--color-muted);
-  }
-
-  .anchor {
-    display: inline-flex;
-  }
-
-  .add {
-    width: 2rem;
-    height: 1.8rem;
-    padding: 0;
-    font: inherit;
-    font-weight: 700;
-    color: inherit;
-    cursor: pointer;
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-  }
-
-  .add[aria-expanded='true'] {
-    border-color: var(--color-accent);
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .chip-button {
-    display: grid;
-    justify-items: center;
-    gap: 0.15rem;
-    width: 4.2rem;
-    padding: 0.3rem 0.2rem;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    background: none;
-    border: 2px solid transparent;
-    border-radius: var(--radius);
-  }
-
-  .selected {
-    border-color: var(--color-accent);
-  }
-
-  .name {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 0.7rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .end {
-    flex: 1;
-    min-width: 1rem;
-  }
-
-  .note {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-  }
-</style>

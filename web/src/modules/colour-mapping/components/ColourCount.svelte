@@ -1,8 +1,12 @@
 <script lang="ts">
+  import MinusIcon from '@lucide/svelte/icons/minus';
+  import PlusIcon from '@lucide/svelte/icons/plus';
+  import { Input } from '$shared/ui/input/index.js';
   import type { MappedPreview } from '../../engine';
   import type { ColourEditor } from '../editor.svelte';
   import { css, fromOklab } from '../utils/colour';
   import { members, nextMerge } from '../utils/similarity';
+  import IconButton from './IconButton.svelte';
 
   interface Props {
     editor: ColourEditor;
@@ -23,115 +27,60 @@
   );
 </script>
 
-<section class="count" aria-labelledby="count-heading">
-  <header>
-    <h3 id="count-heading">Colour count</h3>
-    <div class="stepper">
-      <button
-        type="button"
-        aria-label="Fewer colours"
+<section class="grid gap-1.5" aria-labelledby="count-heading">
+  <header class="flex items-center justify-between">
+    <h3 id="count-heading" class="m-0 text-[0.95rem] font-semibold">Colour count</h3>
+    <div class="flex gap-1">
+      <IconButton
+        label="Fewer colours"
+        variant="outline"
         disabled={editor.colourCount <= 1}
-        onclick={() => editor.setCount(editor.colourCount - 1)}>−</button
+        onclick={() => editor.setCount(editor.colourCount - 1)}
       >
-      <input
+        <MinusIcon />
+      </IconButton>
+      <Input
         type="number"
+        class="h-8 w-14 px-1 text-center"
         aria-labelledby="count-heading"
         min="1"
         max={editor.detectedCount}
         value={editor.colourCount}
-        onchange={(event) => {
+        onchange={(event: Event & { currentTarget: HTMLInputElement }) => {
           editor.setCount(event.currentTarget.valueAsNumber);
           event.currentTarget.value = String(editor.colourCount);
         }}
       />
-      <button
-        type="button"
-        aria-label="More colours"
+      <IconButton
+        label="More colours"
+        variant="outline"
         disabled={editor.colourCount >= editor.detectedCount}
-        onclick={() => editor.setCount(editor.colourCount + 1)}>+</button
+        onclick={() => editor.setCount(editor.colourCount + 1)}
       >
+        <PlusIcon />
+      </IconButton>
     </div>
   </header>
-  <p class="note">
+  <p class="m-0 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
     {editor.detectedCount === 1 ? '1 colour' : `${editor.detectedCount} colours`} detected. Lower the
     count to merge the most similar ones.
   </p>
   {#if merge}
-    <p class="preview">
+    <p class="m-0 flex flex-wrap items-center gap-1 text-sm">
       At {editor.colourCount - 1}, these merge:
       {#each sides as side, i (i)}
-        <span class="side">
-          {#each side as colour, k (k)}<span class="dot" style:background={colour}></span>{/each}
+        <span class="inline-flex gap-0.5">
+          {#each side as colour, k (k)}<span
+              class="size-4 rounded-full border border-border"
+              style:background={colour}
+            ></span>{/each}
         </span>
         {#if i === 0}+{/if}
       {/each}
-      <span class="distance">(ΔE {merge.distance.toFixed(1)})</span>
+      <span class="text-muted-foreground">(ΔE {merge.distance.toFixed(1)})</span>
     </p>
   {/if}
-  <p class="note">Changing the count redoes the automatic mapping; your edits apply on top.</p>
+  <p class="m-0 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+    Changing the count redoes the automatic mapping; your edits apply on top.
+  </p>
 </section>
-
-<style>
-  .count {
-    display: grid;
-    gap: 0.4rem;
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  h3 {
-    margin: 0;
-    font-size: 0.95rem;
-  }
-
-  .stepper {
-    display: flex;
-    gap: 0.25rem;
-  }
-
-  .stepper button,
-  .stepper input {
-    padding: 0.2rem 0.5rem;
-    font: inherit;
-    color: inherit;
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-  }
-
-  .stepper input {
-    width: 3.5rem;
-    text-align: center;
-  }
-
-  .preview,
-  .note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem;
-    margin: 0;
-    font-size: 0.85rem;
-  }
-
-  .note,
-  .distance {
-    color: var(--color-muted);
-  }
-
-  .side {
-    display: inline-flex;
-    gap: 2px;
-  }
-
-  .dot {
-    width: 1rem;
-    height: 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: 50%;
-  }
-</style>
