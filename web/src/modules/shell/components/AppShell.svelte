@@ -28,6 +28,13 @@
   <title>{documentTitle(router.route, APPLETS)}</title>
 </svelte:head>
 
+<!-- First in the tab order: straight past the sidebar and top bar. -->
+<a
+  href="#main"
+  class="sr-only rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  >Skip to content</a
+>
+
 <Sidebar.Provider
   bind:open
   onOpenChange={(value: boolean) => writeSidebarOpen(storage, value)}
@@ -38,7 +45,7 @@
   <Sidebar.Inset class="min-h-0 min-w-0">
     <TopBar />
     <!-- The only <main> on every page. -->
-    <main class="min-h-0 flex-1 overflow-y-auto">
+    <main id="main" tabindex="-1" class="min-h-0 flex-1 overflow-y-auto outline-none">
       {@render children()}
     </main>
   </Sidebar.Inset>

@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "wasm": "npm run wasm:engine && npm run wasm:step",
     "wasm:dev": "npm run wasm:engine:dev && npm run wasm:step:dev",

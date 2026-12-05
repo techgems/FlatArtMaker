@@ -1,0 +1,62 @@
+/* The named text styles and the motion curve from the landing-page-design
+   skill (B1, B7). Each style is one Tailwind scale step plus a weight, so
+   `heading-3 md:heading-1` works like any utility. Used by the home page;
+   the applets keep their own sizes (skill scope, set by the user 2026-12-03). */
+
+@theme {
+  /* Weighted, decelerating: the skill's base curve. */
+  --ease-weighted: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@utility heading-1 {
+  @apply text-6xl font-semibold;
+}
+@utility heading-2 {
+  @apply text-5xl font-semibold;
+}
+@utility heading-3 {
+  @apply text-4xl font-semibold;
+}
+@utility heading-4 {
+  @apply text-3xl font-semibold;
+}
+@utility heading-5 {
+  @apply text-2xl font-semibold;
+}
+@utility heading-6 {
+  @apply text-xl font-semibold;
+}
+
+@utility title-1 {
+  @apply text-xl font-medium;
+}
+@utility title-2 {
+  @apply text-lg font-medium;
+}
+@utility title-3 {
+  @apply text-base font-medium;
+}
+@utility title-4 {
+  @apply text-sm font-medium;
+}
+
+@utility body-1 {
+  @apply text-base font-semibold;
+}
+@utility body-3 {
+  @apply text-base font-normal;
+}
+@utility body-6 {
+  @apply text-sm font-normal;
+}
+
+@utility button-md {
+  @apply text-base font-semibold;
+}
+
+@utility caption-2 {
+  @apply text-sm font-normal;
+}
+@utility caption-4 {
+  @apply text-xs font-medium;
+}

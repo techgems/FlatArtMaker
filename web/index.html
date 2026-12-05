@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StepStudio</title>
+    <!-- No icon yet (task 23 makes one): an empty one stops a 404 for /favicon.ico. -->
+    <link rel="icon" href="data:," />
+    <script>
+      // On the home page, start fetching the hero image before the app's
+      // JavaScript arrives. Same srcset and sizes as HeroSection.svelte.
+      if (location.pathname === '/') {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.fetchPriority = 'high';
+        link.imageSrcset = '/home/dragonite-model-640.webp 640w, /home/dragonite-model.webp 992w';
+        link.imageSizes = '(min-width: 864px) 768px, calc(100vw - 48px)';
+        document.head.append(link);
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>

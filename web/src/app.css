@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@fontsource-variable/geist';
+@import './shared/styles/text-styles.css';
 
 /* Dark only (SPEC "UI shell"). index.html puts `class="dark"` on <html>, so
    the components' `dark:` variants always apply. */

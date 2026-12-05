@@ -11,7 +11,7 @@
   } from './modules/engine';
   import { createBrowserProjectStore, setProjectStore } from './modules/projects';
   import { RouterView, createAppRouter, setAppRouter } from './modules/router';
-  import { AppShell, HomePlaceholder, NotFound } from './modules/shell';
+  import { AppShell, NotFound } from './modules/shell';
 
   // The wiring: the only place that names the concrete adapters, so a desktop
   // build swaps them here. The engine starts when a page first uses it.
@@ -21,7 +21,7 @@
   setAppRouter(
     createAppRouter({
       layout: AppShell,
-      home: HomePlaceholder,
+      home: () => import('./modules/home').then((module) => ({ default: module.HomePage })),
       notFound: NotFound,
       applets: readyApplets(),
     }),

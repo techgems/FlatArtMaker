@@ -2,14 +2,14 @@ import type { Component, Snippet } from 'svelte';
 import { createRouter, type Routes } from 'sv-router';
 import { appletUrl, parsePath, type Route, type RoutedApplet } from './parse-path';
 
-/** An applet's page, loaded the first time the applet is opened. */
+/** A page loaded the first time it's opened: the home page, or an applet's. */
 export type LazyPage = () => Promise<{ readonly default: Component }>;
 
 /** What the app routes to. Only the wiring (App.svelte) builds one. */
 export interface RouteTable {
   /** Wraps every page: the app shell. */
   readonly layout: Component<{ children: Snippet }>;
-  readonly home: Component;
+  readonly home: LazyPage;
   readonly notFound: Component;
   readonly applets: readonly (RoutedApplet & { readonly page: LazyPage })[];
 }

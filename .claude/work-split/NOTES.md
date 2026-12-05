@@ -118,3 +118,18 @@ Flat art takes SVG only. The removed code is in commit `65856bd`, the last commi
 **Sidebar links:** handlers go on `Sidebar.MenuButton`, which chains them with the tooltip's. Set on the `<a>` in the `child` snippet, the spread `props` replace them.
 
 **Old projects:** records without `applet` (schema 2) migrate to flat-art in memory and are written as schema 3 on their next save.
+
+## Home page (task 30, 2026-12-04)
+
+**`"sideEffects": ["*.css"]` in `web/package.json`:** it tells the bundler that importing one of our modules does nothing but define things, so a barrel's (`index.ts`) unused re-exports are dropped. Before it, the home page pulled flat art's project grid and its dialogs into the shared chunk through `modules/projects`. If a module ever has to run something on import, list it there too.
+
+**Hero preload:** `index.html` preloads the hero image on `/` only, with the same `srcset` and `sizes` as `HeroSection.svelte`. Swapping the art means changing both.
+
+**Lighthouse on this machine:** run it with a fixed port. Without one, chrome-launcher waits for Edge to print its debugging port on stderr, which this Edge doesn't do.
+```powershell
+$env:CHROME_PATH = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+npx --no-install lighthouse@13.6.0 http://localhost:4173/ --port=9333 --form-factor=mobile --chrome-flags="--headless=new" --output=json --output-path=lh.json
+```
+Performance runs at 95 on all three runs, at the edge of the target. The rest of the critical JavaScript is the Svelte runtime, bits-ui and the class-name helpers (`tailwind-variants`, `tailwind-merge`) that the shell needs.
+
+**Text styles:** `src/shared/styles/text-styles.css` defines the skill's named styles (`heading-1`, `title-2`, `body-6`, `caption-2` …) as Tailwind utilities, plus the `ease-weighted` curve. They're for the home page; the applets keep their own sizes.

@@ -10,5 +10,6 @@ export { ProjectNotFoundError, StorageFullError, StorageUnavailableError } from 
 export { createBrowserProjectStore, createMemoryProjectStore } from './local-project-store';
 export { Projects, type LoadResult } from './projects.svelte';
 export { getProjects, setProjects, getProjectStore, setProjectStore } from './context';
+export { updatedAt } from './utils/updated-at';
 export { default as ProjectGrid } from './components/ProjectGrid.svelte';
 export { default as StorageNotice } from './components/StorageNotice.svelte';

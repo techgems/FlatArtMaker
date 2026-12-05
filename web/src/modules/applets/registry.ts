@@ -36,7 +36,7 @@ export const APPLETS: readonly Applet[] = [
   {
     id: 'flat-art',
     name: 'Flat art',
-    description: 'A flat-colour SVG to an editable STEP model and a colour-separated 3MF.',
+    description: 'A flat colour SVG to an editable STEP model and a colour separated 3MF.',
     icon: LayersIcon,
     path: '/flat-art',
     status: 'ready',
@@ -45,7 +45,7 @@ export const APPLETS: readonly Applet[] = [
   {
     id: 'acrylic-flat-to-paint',
     name: 'Acrylic flat to paint',
-    description: 'Black-and-white line art to raised lines you paint by hand.',
+    description: 'Black and white line art to raised lines you paint by hand.',
     icon: BrushIcon,
     path: '/acrylic-flat-to-paint',
     status: 'soon',
