@@ -1,6 +1,8 @@
 # 30: Home page
 
-**Scope:** sitewide (the home page at `/`) · **Depends on:** 29 · **Spec:** [`SPEC.md`](../../SPEC.md) ("UI shell"); skill [`landing-page-design`](../skills/landing-page-design/SKILL.md)
+**Completed:** 2026-12-04 · commit 44dd5b1
+
+**Scope:** sitewide (the home page at `/`) · **Depends on:** 29 · **Spec:** [`SPEC.md`](../../../SPEC.md) ("UI shell"); skill [`landing-page-design`](../../skills/landing-page-design/SKILL.md)
 
 ## Goal
 Replace 29's placeholder at `/` with StepStudio's real home page. It says what StepStudio does, leads with **editable STEP files for CAD** (3MF comes second, per the spec's positioning) and gets the visitor into an applet. It's built with the `landing-page-design` skill, inside 29's shell and 28's theme.
