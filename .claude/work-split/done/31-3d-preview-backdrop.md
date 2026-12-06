@@ -1,6 +1,8 @@
 # 31: 3D preview backdrop and idle motion
 
-**Scope:** flat art applet (the 3D tab) · **Depends on:** 17, 28 · **Spec:** [`specs/flat-art.md`](../../specs/flat-art.md) (UI, 3D tab), [`SPEC.md`](../../SPEC.md) ("UI shell" theme)
+**Completed:** 2026-12-05 · commit e8655e3
+
+**Scope:** flat art applet (the 3D tab) · **Depends on:** 17, 28 · **Spec:** [`specs/flat-art.md`](../../../specs/flat-art.md) (UI, 3D tab), [`SPEC.md`](../../../SPEC.md) ("UI shell" theme)
 
 ## Goal
 The 3D tab's background is the flat theme colour, near black, so the canvas looks like an image rather than something you can drag. Give it a grid and a slow idle camera pan so it reads as interactive, and stop the pan the moment the user touches it.
@@ -42,7 +44,7 @@ The 3D tab's background is the flat theme colour, near black, so the canvas look
 - The exported STEP, 3MF and SVG are byte-identical to before the change.
 
 ## Outcome (2026-12-04)
-- **Built, not committed.** `./ci.ps1` passes (180 web tests, production build). `svelte-autofixer` reports no issues on `ModelView.svelte`.
+- **Done.** `./ci.ps1` passes (180 web tests, production build). `svelte-autofixer` reports no issues on `ModelView.svelte`.
 - **How:**
   - Floor grid: a transparent shader plane in `three-mesh-viewer.ts` (shader source in `utils/grid-shader.ts`, round cell size from `utils/grid-cell.ts`), one minor line per cell and a stronger one every fifth, fading out three model widths from the centre.
   - Backdrop: a radial gradient from `--muted` to `--background` on `ModelView.svelte`; the canvas is transparent. `MeshViewerOptions.background` is replaced by `gridColour` (from `--muted-foreground`), `idlePan` and `onInteract`.
