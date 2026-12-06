@@ -16,8 +16,19 @@ export interface MeshViewer {
 
 /** How a viewer looks, fixed when it's made. */
 export interface MeshViewerOptions {
-  /** The view's background, a CSS hex colour (`#rrggbb`) in sRGB. */
-  readonly background: string;
+  /**
+   * The colour of the floor grid's lines, a CSS hex colour (`#rrggbb`) in
+   * sRGB. The grid is drawn with transparency, so the page behind the
+   * canvas (the view's backdrop) shows through.
+   */
+  readonly gridColour: string;
+  /**
+   * Whether the camera drifts slowly around the model until the user
+   * touches the view. False under reduced motion.
+   */
+  readonly idlePan: boolean;
+  /** Called once, the first time the user drags, scrolls or touches the view. */
+  readonly onInteract?: () => void;
 }
 
 /** Makes a viewer that draws into `container`, sized to it. */

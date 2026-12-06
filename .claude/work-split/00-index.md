@@ -1,6 +1,6 @@
 # Work split
 
-Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–26 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy), 23 (SEO), 27 (crate rename), 28 (shadcn and theme), 29 (app shell) and 30 (home page), which are for the whole site. Rules:
+Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–26 and 31 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy), 23 (SEO), 27 (crate rename), 28 (shadcn and theme), 29 (app shell) and 30 (home page), which are for the whole site. Rules:
 - **One task at a time.** A task is done when every item under **Acceptance** passes.
 - **Each task has its own commit (or PR).** When it's done, close it as `.claude/CLAUDE.md` describes: move the file to `done/`, then record the date and commit here and in the file.
 - If a task needs a spec change, stop and ask the user. `SPEC.md` and `specs/` are never edited silently.
@@ -39,6 +39,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 28 | [shadcn-svelte and the dark theme](done/28-shadcn-and-theme.md) | 27 | sitewide (UI shell) | 2026-12-03 · aa498d7 |
 | - [x] 29 | [App shell, applet sidebar and routing](done/29-app-shell-and-sidebar.md) | 28 | sitewide (UI shell) | 2026-12-04 · ace60e6 |
 | - [x] 30 | [Home page](done/30-home-page.md) | 29 | sitewide (UI shell) | 2026-12-04 · 44dd5b1 |
+| - [ ] 31 | [3D preview backdrop and idle motion](31-3d-preview-backdrop.md) | 17, 28 | 3 | – |
 
 ## Tasks that can run in parallel
 

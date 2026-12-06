@@ -16,6 +16,8 @@ export class MeshPreview {
   refreshing = $state(false);
   error = $state<string | null>(null);
   viewer = $state.raw<MeshViewer | null>(null);
+  /** The user has dragged, scrolled or touched the current view. */
+  interacted = $state(false);
 
   readonly #client: Pick<EngineClient, 'mesh'>;
   readonly #loadViewer: () => Promise<MeshViewerFactory>;
@@ -63,10 +65,18 @@ export class MeshPreview {
   attach(container: HTMLElement, options: MeshViewerOptions): () => void {
     let viewer: MeshViewer | null = null;
     let detached = false;
+    // A new view starts untouched: its idle pan and hint begin again.
+    this.interacted = false;
     this.#loadViewer().then(
       (create) => {
         if (detached) return;
-        viewer = create(container, options);
+        viewer = create(container, {
+          ...options,
+          onInteract: () => {
+            this.interacted = true;
+            options.onInteract?.();
+          },
+        });
         this.viewer = viewer;
       },
       (cause: unknown) => {

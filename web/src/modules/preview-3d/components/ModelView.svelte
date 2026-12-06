@@ -9,12 +9,18 @@
     import('../three-mesh-viewer').then((m) => m.createThreeMeshViewer),
   );
 
-  // The view's background follows the theme's page background.
+  // The canvas is transparent: the backdrop is this component's own gradient,
+  // so only the grid's line colour comes from the theme, as a resolved hex.
+  // The camera only drifts on its own for people who haven't asked for less motion.
   function mount(container: HTMLElement): () => void {
     return preview.attach(container, {
-      background: resolveThemeColour('--background', container),
+      gridColour: resolveThemeColour('--muted-foreground', container),
+      idlePan: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
   }
+
+  // Tells people the view is theirs to move; gone after the first touch.
+  const showHint = $derived(preview.mesh !== null && preview.phase !== 'failed');
 
   // New engine results (any settings or edit change) mean a new mesh.
   $effect(() => {
@@ -27,8 +33,22 @@
   });
 </script>
 
-<div class="relative size-full">
+<div
+  class="relative size-full bg-[radial-gradient(ellipse_at_50%_45%,var(--muted),var(--background)_80%)]"
+>
   <div class="absolute inset-0" {@attach mount}></div>
+  {#if showHint}
+    <!-- Not announced: it only repeats what the controls do. -->
+    <p
+      class={[
+        'pointer-events-none absolute inset-x-0 top-3 m-0 text-center text-muted-foreground transition-opacity duration-500 motion-reduce:transition-none',
+        preview.interacted ? 'opacity-0' : 'opacity-100',
+      ]}
+      aria-hidden="true"
+    >
+      Drag to rotate · scroll to zoom
+    </p>
+  {/if}
   {#if preview.phase === 'loading'}
     <p class="absolute inset-x-0 bottom-2 m-0 text-center text-muted-foreground">
       Building the 3D model…

@@ -3,7 +3,7 @@ import type { MeshBuffers } from '../engine';
 import { MeshPreview } from './mesh-preview.svelte';
 import type { MeshViewer, MeshViewerFactory, MeshViewerOptions } from './mesh-viewer';
 
-const options: MeshViewerOptions = { background: '#101010' };
+const options: MeshViewerOptions = { gridColour: '#808080', idlePan: false };
 
 const mesh = (name: string): MeshBuffers => ({
   parts: [
@@ -78,7 +78,25 @@ describe('MeshPreview', () => {
     preview.attach(container, options);
     await Promise.resolve();
     await Promise.resolve();
-    expect(create).toHaveBeenCalledWith(container, options);
+    expect(create).toHaveBeenCalledWith(container, expect.objectContaining(options));
+  });
+
+  it('notes the first touch of a view, and starts a new view untouched', async () => {
+    const create = vi.fn<MeshViewerFactory>(() => ({ show: vi.fn(), dispose: vi.fn() }));
+    const preview = new MeshPreview({ mesh: () => Promise.resolve(mesh('A')) }, () =>
+      Promise.resolve(create),
+    );
+    const onInteract = vi.fn();
+    preview.attach({} as HTMLElement, { ...options, onInteract });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(preview.interacted).toBe(false);
+    create.mock.calls[0]?.[1].onInteract?.();
+    expect(preview.interacted).toBe(true);
+    expect(onInteract).toHaveBeenCalledOnce();
+
+    preview.attach({} as HTMLElement, options);
+    expect(preview.interacted).toBe(false);
   });
 
   it('never makes a viewer that was detached while its code loaded', async () => {
