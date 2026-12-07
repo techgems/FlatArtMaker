@@ -1,13 +1,12 @@
 <script lang="ts">
   import { getSession } from '../../session';
+  import { loadMeshViewer } from '../load-viewer';
   import { MeshPreview } from '../mesh-preview.svelte';
   import { resolveThemeColour } from '../utils/theme-colour';
 
   const session = getSession();
   // three.js is fetched the first time the 3D tab opens.
-  const preview = new MeshPreview(session.client, () =>
-    import('../three-mesh-viewer').then((m) => m.createThreeMeshViewer),
-  );
+  const preview = new MeshPreview(session.client, loadMeshViewer);
 
   // The canvas is transparent: the backdrop is this component's own gradient,
   // so only the grid's line colour comes from the theme, as a resolved hex.

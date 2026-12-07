@@ -1,6 +1,6 @@
 # Work split
 
-Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–26 and 31 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy), 23 (SEO), 27 (crate rename), 28 (shadcn and theme), 29 (app shell) and 30 (home page), which are for the whole site. Rules:
+Each file is one self-contained task, derived from `SPEC.md` and the applet specs in `specs/`. Tasks 01–26 and 31 are flat-art applet work ([specs/flat-art.md](../../specs/flat-art.md)), except 20 (deploy), 23 (SEO), 27 (crate rename), 28 (shadcn and theme), 29 (app shell), 30 (home page) and 32 (live model on the home page), which are for the whole site. Tasks 33–44 are acrylic-applet work ([specs/acrylic-flat-to-paint.md](../../specs/acrylic-flat-to-paint.md)): 33–39 the hand-made SVG path, 40–44 the image path, which the user wants only after the SVG path is polished (2026-12-03). Rules:
 - **One task at a time.** A task is done when every item under **Acceptance** passes.
 - **Each task has its own commit (or PR).** When it's done, close it as `.claude/CLAUDE.md` describes: move the file to `done/`, then record the date and commit here and in the file.
 - If a task needs a spec change, stop and ask the user. `SPEC.md` and `specs/` are never edited silently.
@@ -40,6 +40,19 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 29 | [App shell, applet sidebar and routing](done/29-app-shell-and-sidebar.md) | 28 | sitewide (UI shell) | 2026-12-04 · ace60e6 |
 | - [x] 30 | [Home page](done/30-home-page.md) | 29 | sitewide (UI shell) | 2026-12-04 · 44dd5b1 |
 | - [x] 31 | [3D preview backdrop and idle motion](done/31-3d-preview-backdrop.md) | 17, 28 | 3 | 2026-12-05 · e8655e3 |
+| - [ ] 32 | [Live Dragonite model on the home page](32-home-hero-live-model.md) | 30, 31 | sitewide (UI shell) | – |
+| - [ ] 33 | [Acrylic: SVG fills to base and art](33-acrylic-fills-to-base-and-art.md) | 26 | acrylic: SVG path | – |
+| - [ ] 34 | [Acrylic: base and art model, 3MF and STEP](34-acrylic-two-colour-model-and-exports.md) | 33 | acrylic: SVG path | – |
+| - [ ] 35 | [Acrylic: thin-line check for SVG art](35-acrylic-thin-line-check.md) | 33 | acrylic: SVG path | – |
+| - [ ] 36 | [Acrylic: pipeline, CLI and WASM engine](36-acrylic-engine-wiring.md) | 33, 34, 35 | acrylic: SVG path | – |
+| - [ ] 37 | [Acrylic: engine client, session and saved projects](37-acrylic-session-and-projects.md) | 36 | acrylic: SVG path | – |
+| - [ ] 38 | [Acrylic: page, upload, controls, previews and downloads](38-acrylic-page.md) | 37 | acrylic: SVG path | – |
+| - [ ] 39 | [Acrylic: thin-line warning in the UI](39-acrylic-thin-line-warning-ui.md) | 35, 38 | acrylic: SVG path | – |
+| - [ ] 40 | [Acrylic: spec wording for the image path](40-acrylic-image-path-spec.md) | 39 | acrylic: image path (later) | – |
+| - [ ] 41 | [Acrylic: brightness threshold](41-acrylic-brightness-threshold.md) | 40 | acrylic: image path (later) | – |
+| - [ ] 42 | [Acrylic: thicken thin lines](42-acrylic-thicken-thin-lines.md) | 40 | acrylic: image path (later) | – |
+| - [ ] 43 | [Acrylic: image pipeline, traced-art SVG and wiring](43-acrylic-image-pipeline.md) | 41, 42, 34, 36 | acrylic: image path (later) | – |
+| - [ ] 44 | [Acrylic: image input in the UI](44-acrylic-image-input-ui.md) | 43, 38 | acrylic: image path (later) | – |
 
 ## Tasks that can run in parallel
 
@@ -48,6 +61,8 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | 01 | 02, 03 and 04 |
 | 04 | 05, 07 and 09 |
 | 15 | 16, 17 and 18 (each touches a different module) |
+| 33 | 34 and 35 (different crates) |
+| 40 | 41 and 42 (different crates) |
 
 ## Shared conventions
 - **Architecture and style:** `.claude/CLAUDE.md`.

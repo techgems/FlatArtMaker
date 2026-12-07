@@ -19,11 +19,12 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { MeshBuffers, Rgb } from '../engine';
-import type { MeshViewer, MeshViewerOptions } from './mesh-viewer';
+import type { Rgb } from '../engine';
+import type { DisplayMesh, MeshViewer, MeshViewerOptions } from './mesh-viewer';
 import { gridCell } from './utils/grid-cell';
 import { GRID_FRAGMENT, GRID_VERTEX } from './utils/grid-shader';
 import { createIdlePan } from './utils/idle-pan';
+import { swayAt } from './utils/sway';
 
 /** Where the camera looks from, relative to the model: in front, above (z up). */
 const VIEW_DIRECTION = new Vector3(0, -1, 1.1).normalize();
@@ -49,7 +50,7 @@ function colour({ r, g, b }: Rgb): Color {
  */
 export function createThreeMeshViewer(
   container: HTMLElement,
-  { gridColour, idlePan, onInteract }: MeshViewerOptions,
+  { gridColour, idlePan, sway, interactive = true, onInteract }: MeshViewerOptions,
 ): MeshViewer {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -86,6 +87,14 @@ export function createThreeMeshViewer(
   const camera = new PerspectiveCamera(35, 1, 0.1, 10_000);
   camera.up.set(0, 0, 1);
   const controls = new OrbitControls(camera, renderer.domElement);
+  if (!interactive) {
+    // Let go of the canvas entirely: no listeners, and `touch-action` back
+    // to the page's, so a touch over the view scrolls the page as usual.
+    // `controls.target` is still the point the camera looks at.
+    controls.disconnect();
+    controls.enabled = false;
+    renderer.domElement.style.touchAction = '';
+  }
 
   let meshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
   let fitted = false;
@@ -96,19 +105,41 @@ export function createThreeMeshViewer(
   // --- Idle pan -------------------------------------------------------
   const pan = createIdlePan({ enabled: idlePan, turnSeconds: PAN_TURN_SECONDS });
   const offset = new Vector3();
+  /** Where the camera sat when the model was framed: the sway's centre. */
+  const restingOffset = new Vector3();
+  const sideways = new Vector3();
+  let swayFrom: number | null = null;
   let frame = 0;
   let interacted = false;
   let onScreen = true;
 
+  /**
+   * Swings the camera gently either side of the framed view. The angles
+   * are absolute, so a late or dropped frame can't make it drift.
+   */
+  function swayFrame(now: number, options: NonNullable<MeshViewerOptions['sway']>): void {
+    swayFrom ??= now;
+    const { azimuth, elevation } = swayAt(now - swayFrom, options);
+    offset.copy(restingOffset).applyAxisAngle(UP, azimuth);
+    sideways.crossVectors(offset, UP).normalize();
+    camera.position.copy(controls.target).add(offset.applyAxisAngle(sideways, elevation));
+    camera.lookAt(controls.target);
+    render();
+  }
+
   /** Turns the camera about the model's centre; the controls' `change` renders it. */
-  function panFrame(now: number): void {
-    frame = 0;
+  function orbitFrame(now: number): void {
     const angle = pan.step(now);
-    if (angle !== 0) {
-      offset.copy(camera.position).sub(controls.target).applyAxisAngle(UP, angle);
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
-    }
+    if (angle === 0) return;
+    offset.copy(camera.position).sub(controls.target).applyAxisAngle(UP, angle);
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+  }
+
+  function motionFrame(now: number): void {
+    frame = 0;
+    if (sway === undefined) orbitFrame(now);
+    else swayFrame(now, sway);
     schedulePan();
   }
 
@@ -116,7 +147,7 @@ export function createThreeMeshViewer(
   function schedulePan(): void {
     const running = pan.active && fitted && onScreen && !document.hidden;
     if (running && frame === 0) {
-      frame = requestAnimationFrame(panFrame);
+      frame = requestAnimationFrame(motionFrame);
     } else if (!running && frame !== 0) {
       cancelAnimationFrame(frame);
       frame = 0;
@@ -173,6 +204,7 @@ export function createThreeMeshViewer(
     camera.updateProjectionMatrix();
     controls.target.copy(centre);
     controls.update();
+    restingOffset.copy(camera.position).sub(controls.target);
   }
 
   /** Lays the grid under the model: round cells, fading out beyond the model. */
@@ -193,7 +225,7 @@ export function createThreeMeshViewer(
   }
 
   return {
-    show(mesh: MeshBuffers): void {
+    show(mesh: DisplayMesh): void {
       clear();
       for (const part of mesh.parts) {
         const geometry = new BufferGeometry();

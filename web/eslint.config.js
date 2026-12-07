@@ -37,8 +37,9 @@ export default ts.config(
     },
   },
   {
-    // Config files sit outside tsconfig.json, so they get syntax-only linting.
-    files: ['*.config.js', '*.config.ts'],
+    // Config files and build scripts sit outside tsconfig.json, so they get
+    // syntax-only linting.
+    files: ['*.config.js', '*.config.ts', 'scripts/**/*.mjs'],
     extends: [ts.configs.disableTypeChecked],
     languageOptions: { globals: { ...globals.node } },
   },

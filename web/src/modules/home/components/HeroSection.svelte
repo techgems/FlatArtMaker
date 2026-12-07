@@ -1,5 +1,6 @@
 <script lang="ts">
   import { HERO, PICTURES } from '../content';
+  import HeroModel from './HeroModel.svelte';
   import PrimaryAction from './PrimaryAction.svelte';
 
   const picture = PICTURES.model;
@@ -24,14 +25,5 @@
     <p class="m-0 title-2 text-pretty text-muted-foreground">{HERO.subheadline}</p>
     <PrimaryAction />
   </div>
-  <img
-    src={picture.src}
-    srcset={picture.srcset}
-    sizes={HERO_SIZES}
-    alt={picture.alt}
-    width={picture.width}
-    height={picture.height}
-    fetchpriority="high"
-    class="h-auto w-full max-w-3xl rounded-2xl border"
-  />
+  <HeroModel {picture} sizes={HERO_SIZES} />
 </section>
