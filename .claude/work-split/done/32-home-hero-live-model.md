@@ -1,6 +1,8 @@
 # 32: Live Dragonite model on the home page
 
-**Scope:** sitewide (the home page at `/`) · **Depends on:** 30, 31 · **Spec:** [`SPEC.md`](../../SPEC.md) ("UI shell"); skill [`landing-page-design`](../skills/landing-page-design/SKILL.md)
+**Completed:** 2026-12-07 · commit 272a327
+
+**Scope:** sitewide (the home page at `/`) · **Depends on:** 30, 31 · **Spec:** [`SPEC.md`](../../../SPEC.md) ("UI shell"); skill [`landing-page-design`](../../skills/landing-page-design/SKILL.md)
 
 ## Goal
 The home hero shows Dragonite's 3D output as a flat WebP, so the page says "3D model" but looks like a screenshot. Make it the real model, moving with the same slow pan and tilt as the 3D tab (task 31), so a visitor sees it is a solid, printable object. It must not cost the home page its speed: the page still loads no engine and no WASM, and the WebP stays as the instant first paint and the fallback.
@@ -43,8 +45,8 @@ Changes to `preview-3d` must be additive (new options such as motion shape, cont
 - The canvas has one accessible name (the poster's alt text, or `aria-hidden` on the canvas), never two.
 - The baked mesh's size and the regeneration script's command are recorded in this file.
 
-## Outcome (2026-12-06)
-- **Built, not committed.** `./ci.ps1` passes (191 web tests, release build). `svelte-autofixer` reports no issues on the new and changed components.
+## Outcome (2026-12-07)
+- **Done.** `./ci.ps1` passes (191 web tests, release build). `svelte-autofixer` reports no issues on the new and changed components.
 
 ### How
 - **Baking:** `web/scripts/bake-home-mesh.mjs` turns the CLI's 3MF into `web/public/home/dragonite-model.ssm`. No new CLI or engine entry point: the 3MF already carries the mesh and each part's display colour.

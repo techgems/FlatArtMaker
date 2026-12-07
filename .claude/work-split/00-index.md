@@ -40,7 +40,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 29 | [App shell, applet sidebar and routing](done/29-app-shell-and-sidebar.md) | 28 | sitewide (UI shell) | 2026-12-04 · ace60e6 |
 | - [x] 30 | [Home page](done/30-home-page.md) | 29 | sitewide (UI shell) | 2026-12-04 · 44dd5b1 |
 | - [x] 31 | [3D preview backdrop and idle motion](done/31-3d-preview-backdrop.md) | 17, 28 | 3 | 2026-12-05 · e8655e3 |
-| - [ ] 32 | [Live Dragonite model on the home page](32-home-hero-live-model.md) | 30, 31 | sitewide (UI shell) | – |
+| - [x] 32 | [Live Dragonite model on the home page](done/32-home-hero-live-model.md) | 30, 31 | sitewide (UI shell) | 2026-12-07 · 272a327 |
 | - [ ] 33 | [Acrylic: SVG fills to base and art](33-acrylic-fills-to-base-and-art.md) | 26 | acrylic: SVG path | – |
 | - [ ] 34 | [Acrylic: base and art model, 3MF and STEP](34-acrylic-two-colour-model-and-exports.md) | 33 | acrylic: SVG path | – |
 | - [ ] 35 | [Acrylic: thin-line check for SVG art](35-acrylic-thin-line-check.md) | 33 | acrylic: SVG path | – |
