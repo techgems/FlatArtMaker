@@ -17,7 +17,7 @@ The app is a set of **applets**. Each one turns one kind of input into files for
 | Applet | Spec | Status |
 |---|---|---|
 | Flat art: a flat-colour SVG to a colour-separated 3MF, STEP and SVG | [specs/flat-art.md](specs/flat-art.md) | v1 built and deployed (milestones 0–5); image input dropped 2026-11-28 |
-| Acrylic flat to paint: black-and-white line art (an image, or the user's own SVG) to a white base with raised black lines, painted by hand with acrylic markers after printing | [specs/acrylic-flat-to-paint.md](specs/acrylic-flat-to-paint.md) | Exploratory; design not settled |
+| Acrylic flat to paint: line art (the user's own SVG, or a black-and-white image) to a white base with raised black lines, painted by hand with acrylic markers after printing. The output is only ever black and white | [specs/acrylic-flat-to-paint.md](specs/acrylic-flat-to-paint.md) | Exploratory; design not settled |
 
 ## Rules for every applet
 - **No server:** nothing is uploaded and all processing happens on the client.

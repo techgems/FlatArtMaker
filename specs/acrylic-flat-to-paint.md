@@ -2,27 +2,35 @@
 
 Everything in the [master spec](../SPEC.md) applies. **Pipeline**, its numbered steps, **SVG import** and the controls refer to the [flat-art spec](flat-art.md).
 
-**History:** this started as **outline mode** in the flat-art spec. On 2026-11-24 it became the **outline art** applet, and the same day the user renamed and redefined it as this one. Outline art's regions, colour suggestions and grouping are gone. On 2026-11-25 the user limited the inputs to black-and-white art.
+**History:** this started as **outline mode** in the flat-art spec. On 2026-11-24 it became the **outline art** applet, and the same day the user renamed and redefined it as this one. Outline art's regions, colour suggestions and grouping are gone. On 2026-11-25 the user limited the inputs to black-and-white art. On 2026-12-07 the user lifted that limit for SVGs: an SVG of any colours is accepted, and its colours are read as base or art, while the **output** stays black and white.
 
 **When:** after flat-art v1 (its milestones 0–5).
 
 ## Goal
-Turn black-and-white line art into a model that the user **paints by hand with acrylic markers** after printing:
+Turn line art into a model that the user **paints by hand with acrylic markers** after printing:
 - a **base**, always **white**: the surface that gets painted
 - the **art** (the lines), always **black**, raised on top of the base
 
 The raised black lines wall off each area, so the marker paint stays inside them.
 
-**All colouring happens on the printed object.** The two colours are fixed, and the tool does no colour work of any kind:
-- no colour detection, output colour count, colour-mapping editor, painting or edit log
-- no paint guide or marking of the areas to paint
+**There is no colour output of any kind other than black and white.** Exactly two output colours, fixed, whatever the input looks like. The tool never adds, mixes, suggests or exports a third colour, and it has:
+- no output colour count, no colour-mapping editor, no painting, no edit log
+- no paint guide and no marking of the areas to paint
+
+**All colouring happens on the printed object.**
+
+**Reading the input's colours is not colour output.** An input may hold more than two colours. Each one is read as either base or art (see **From an SVG** and **From an image**), and that only decides which of the two fixed output colours a shape ends up in. Set by the user, 2026-12-07.
 
 ## Inputs
 Exactly one of:
 - **A black-and-white image** (PNG, JPG or WebP). The tool traces it into an SVG (see **From an image**).
 - **An SVG the user made beforehand**, for example with Inkscape's "Trace Bitmap". It is used as it is; no SVG is generated (see **From an SVG**).
 
-Colour images and colour SVGs are not inputs. The UI says this before upload, as flat art says what art it takes.
+**An SVG may hold any number of colours.** It is never refused for its colours: every colour is read as base or art (see **From an SVG**, **Colours**). Art that isn't already black and white is accepted with a warning, so the user knows the output drops to two colours.
+
+**An image should be black and white.** A colour image isn't refused either, but the tool only splits it by brightness (see **From an image**), which rarely gives a usable result.
+
+The UI says what art the applet takes before upload, as flat art says what art it takes.
 
 ## From an image
 - **Outside:** a transparent background marks "outside the piece", as in Pipeline step 1.
@@ -38,11 +46,25 @@ Colour images and colour SVGs are not inputs. The UI says this before upload, as
 
 ## From an SVG
 - **No SVG generation:** the file is read and flattened as in flat-art's **SVG import**, steps 1 and 2, and never traced. Only what's visible counts, the same content is supported and refused, and the curves are kept.
-- **Colours:**
-  - **Black** fills (`#000000`, including the default fill) are art.
-  - **White** fills (`#ffffff`) are base.
-  - **Any other fill colour is refused,** with a message naming the colour.
+- **Colours:** every fill is read as **art** (printed black) or **base** (printed white). No fill colour is refused.
+  - **Grouping:** fills that look the same are one colour, by flat art's rule for detected colours (near black, then 2.5 ΔE chains). A vectoriser that left one real colour as a dozen near-identical fills gives one colour here.
+  - **The suggestion:** a colour whose **HSL lightness** is below **0.50** is suggested as **art**; **0.50** or above as **base**. It is only a suggestion, and it is wrong often enough to be worth overruling: a fully saturated red, blue or yellow sits at exactly 0.50 and so is suggested as base.
+  - **Two colours or fewer: nothing is asked.** With two, the **darker** is art and the lighter is base, whatever the suggestion says, so light grey on white still gives lines on a base. With one, the suggestion decides.
+  - **More than two colours: the user decides,** in a **pre-screen** before any model is built.
+  - **At least one colour must be art.** A choice that leaves nothing as art is refused, with a message saying why. Every colour as art is allowed.
+  - **When the engine can't decide** — two colours of equal lightness, or a single colour the suggestion calls base, which would leave no art — the pre-screen opens as it does for three colours.
+  - **Everything else the SVG may hold** is as flat art's **SVG import** says: gradients, patterns, embedded images, text, masks, filters and partial opacity are still refused, naming what's wrong.
+  - Set by the user, 2026-12-07. Before that, only `#000000` and `#ffffff` were accepted and any other fill was refused.
 - **No threshold:** the colours already say which faces are art.
+
+### Pre-screen (an SVG with more than two colours)
+Shown once, after upload, before any model is built:
+- A warning that the art holds more colours than the output has, that nothing is rejected, and that each colour needs a role.
+- One row per colour, largest area first: the colour, its share of the art, and a **base / art** choice, preset to the suggestion and marked as the suggestion. A role is never shown by colour alone.
+- The picture, redrawn in black and white as the choices change, so the user sees the lines they'll get.
+- **Continue** builds the model. It is disabled while no colour is art, with the reason shown.
+
+The roles are an ordinary setting: saved with the project, and changed later by reopening the pre-screen from the model page. A black-and-white SVG never shows it.
 
 ## Output model
 - **Base:** white, from z=0 to z=B.
@@ -69,15 +91,17 @@ Colour images and colour SVGs are not inputs. The UI says this before upload, as
   - **Default:** on.
   - **Minimum line width:** 0.25–1.2 mm, step 0.05, default 0.25 mm. As with `MinFeatureWidth` in flat art, the domain type can't hold less than 0.25 mm.
   - **The exact method** (which morphological operations) is settled by the task that implements it, with tests.
-- **From an SVG:** the pixel and tracing settings are hidden, as in flat-art's **SVG import**. The art is never thickened. Instead, a warning says the art has lines thinner than the minimum line width and shows where they are. For an SVG, the minimum line width is still shown (default 0.25 mm), because it sets this check. The user fixes the lines in their own editor and uploads the SVG again. How thin lines are measured on vector shapes is settled by the task that implements it. Set by the user, 2026-11-25.
-- **Not shown:** everything about colours: the colour count, detected colours, the base colour and the colour editor.
+- **From an SVG:** the pixel and tracing settings are hidden, as in flat-art's **SVG import**. The art is used **as drawn**: it is never thickened, and **nothing checks its line widths**. There is no minimum line width control for an SVG and no thin-line warning.
+  - **Why:** the check sounded useful in theory and has never been needed in practice — not here, and not in flat art, where the thin-feature fix was dropped unused (2026-11-28). It can come back if a real print calls for it. Set by the user, 2026-12-08; this replaces the warning set on 2026-11-25.
+- **Colour roles:** which of the SVG's colours are art and which are base (see **Pre-screen**). Shown only when the SVG holds more than two colours; the model page links back to it.
+- **Not shown:** everything about **output** colours: an output colour count, the base colour and the colour editor. The output is always the two fixed colours.
 
 ## Preview tabs
 - **From an image:** **Original**, **Vector (SVG)** (the traced art, which is also the SVG download) and **3D**, opening on **Vector (SVG)**. There is no **Mapped colours** tab.
-- **From an SVG:** only **Original** and **3D**, opening on **3D**, the same rule flat art follows for an SVG.
+- **From an SVG:** only **Original** and **3D**, opening on **3D**, the same rule flat art follows for an SVG. An SVG that needs the **pre-screen** shows it first; the tabs open once the user continues.
 
 ## Saved projects
-As flat art: the original file, the settings (with the threshold and the thickening settings) and `schemaVersion`. There is no edit log.
+As flat art: the original file, the settings (with the threshold and the thickening settings, and an SVG project's colour roles) and `schemaVersion`. There is no edit log. A saved project opens on its model, never back at the pre-screen.
 
 ## Expected strengths
 - **Robust tracing:** only two levels, so there are no slivers from in-between edge colours.
@@ -88,6 +112,8 @@ As flat art: the original file, the settings (with the threshold and the thicken
 - **Paint only stays in areas a line closes.** A gap in a line lets two areas run together.
 - **One threshold sets line width and closure.** Too high breaks thin lines, so gaps open; too low thickens lines, so small areas close up or vanish.
 - **Thickening eats into the areas to paint.** At small print sizes, small areas can close up.
+- **Nothing checks line width on an SVG.** A line too thin to print, or too thin to hold the paint back, prints as it is. The user judges that in their own editor.
+- **Two colours is a lossy reading.** Art with real colour in it loses that colour: every shape becomes either a raised line or a space to paint. That's the point of the applet, but it means a colour illustration rarely makes a good input.
 
 ## Open questions
 - None at present.
