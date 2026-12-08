@@ -6,7 +6,7 @@ use step_studio_domain::Result;
 use step_studio_flatten_linesweeper::LinesweeperFlattener;
 use step_studio_mapping::MergeMapper;
 use step_studio_mesh::Extruder;
-use step_studio_pipeline::Pipeline;
+use step_studio_pipelines::FlatArtPipeline;
 use step_studio_raster::PixelStages;
 use step_studio_read_usvg::UsvgReader;
 use step_studio_svg::SvgExporter;
@@ -15,8 +15,8 @@ use step_studio_vector::InHouseVectorStages;
 
 /// A pipeline with every stage and exporter: `svg`, `3mf-prusa` and
 /// `3mf-bambu`.
-pub fn pipeline() -> Result<Pipeline> {
-    Pipeline::builder()
+pub fn pipeline() -> Result<FlatArtPipeline> {
+    FlatArtPipeline::builder()
         .shape_reader(Box::new(UsvgReader))
         .shape_flattener(Box::new(LinesweeperFlattener))
         .vector_stages(Box::new(InHouseVectorStages))

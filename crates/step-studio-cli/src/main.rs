@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use step_studio_cli::{Job, Slicer};
 use step_studio_domain::{EditLog, ExportOptions};
-use step_studio_pipeline::THUMBNAIL_SIDE;
+use step_studio_pipelines::THUMBNAIL_SIDE;
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 enum SlicerArg {

@@ -9,8 +9,8 @@
 //! Asking for any result runs only the stages whose inputs changed since
 //! their last run.
 
-use crate::PipelineBuilder;
-use crate::builder::Ports;
+use super::builder::Ports;
+use crate::FlatArtPipelineBuilder;
 use crate::cache::{Cache, key_of};
 use step_studio_domain::settings::{FlattenSettings, ReadSettings};
 use step_studio_domain::{
@@ -41,15 +41,15 @@ struct Caches {
 }
 
 /// One project's pipeline. Set the inputs, then ask for any stage's result.
-pub struct Pipeline {
+pub struct FlatArtPipeline {
     ports: Ports,
     inputs: Inputs,
     caches: Caches,
 }
 
-impl Pipeline {
-    pub fn builder() -> PipelineBuilder {
-        PipelineBuilder::default()
+impl FlatArtPipeline {
+    pub fn builder() -> FlatArtPipelineBuilder {
+        FlatArtPipelineBuilder::default()
     }
 
     pub(crate) fn new(ports: Ports) -> Self {

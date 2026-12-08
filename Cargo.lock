@@ -1393,7 +1393,7 @@ dependencies = [
  "step-studio-flatten-linesweeper",
  "step-studio-mapping",
  "step-studio-mesh",
- "step-studio-pipeline",
+ "step-studio-pipelines",
  "step-studio-ports",
  "step-studio-raster",
  "step-studio-read-usvg",
@@ -1473,7 +1473,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "step-studio-pipeline"
+name = "step-studio-pipelines"
 version = "0.1.0"
 dependencies = [
  "step-studio-domain",
@@ -1565,7 +1565,7 @@ dependencies = [
  "step-studio-flatten-linesweeper",
  "step-studio-mapping",
  "step-studio-mesh",
- "step-studio-pipeline",
+ "step-studio-pipelines",
  "step-studio-raster",
  "step-studio-read-usvg",
  "step-studio-svg",

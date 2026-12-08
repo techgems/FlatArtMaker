@@ -3,7 +3,7 @@
 use crate::wiring;
 use step_studio_domain::settings::{LayerHeight, OutputColourTarget, PrintScale};
 use step_studio_domain::{EditLog, Error, Mm, MmPerPx, Result, Settings};
-use step_studio_pipeline::Pipeline;
+use step_studio_pipelines::FlatArtPipeline;
 
 /// Which slicer the 3MF is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,7 +65,7 @@ impl Job {
 
     /// A wired pipeline with the SVG, edits and settings set. The scale
     /// comes from the art's width once the SVG is read.
-    pub fn pipeline(&self) -> Result<Pipeline> {
+    pub fn pipeline(&self) -> Result<FlatArtPipeline> {
         if !(self.size_x.is_finite() && self.size_x > 0.0) {
             return Err(Error::InvalidInput(format!(
                 "the X size must be above 0 mm, got {}",

@@ -188,8 +188,8 @@ fn settings() -> Settings {
 const SVG: &[u8] = b"<svg/>";
 
 /// Every port wired and an SVG set; no settings yet.
-fn wired(calls: &Calls) -> Pipeline {
-    let mut pipeline = Pipeline::builder()
+fn wired(calls: &Calls) -> FlatArtPipeline {
+    let mut pipeline = FlatArtPipeline::builder()
         .shape_reader(Box::new(FakeReader(calls.clone())))
         .shape_flattener(Box::new(FakeFlattener(calls.clone())))
         .vector_stages(Box::new(FakeVector(calls.clone())))
@@ -205,20 +205,15 @@ fn wired(calls: &Calls) -> Pipeline {
     pipeline
 }
 
-fn full_pipeline(calls: &Calls) -> Pipeline {
+fn full_pipeline(calls: &Calls) -> FlatArtPipeline {
     let mut pipeline = wired(calls);
     pipeline.set_settings(settings());
     pipeline
 }
 
 #[test]
-fn reports_crate_version() {
-    assert_eq!(engine_info().version, env!("CARGO_PKG_VERSION"));
-}
-
-#[test]
 fn missing_inputs_are_reported() {
-    let mut pipeline = Pipeline::builder().build().unwrap();
+    let mut pipeline = FlatArtPipeline::builder().build().unwrap();
     assert_eq!(pipeline.mesh().unwrap_err(), Error::MissingInput("SVG"));
     let mut pipeline = wired(&Calls::default());
     assert!(pipeline.detection().is_ok(), "detection needs no settings");
@@ -230,7 +225,7 @@ fn missing_inputs_are_reported() {
 
 #[test]
 fn stages_without_an_adapter_are_not_implemented() {
-    let mut pipeline = Pipeline::builder().build().unwrap();
+    let mut pipeline = FlatArtPipeline::builder().build().unwrap();
     pipeline.set_svg(SVG.to_vec());
     pipeline.set_settings(settings());
     assert_eq!(
@@ -245,7 +240,7 @@ fn stages_without_an_adapter_are_not_implemented() {
     );
 
     let calls = Calls::default();
-    let mut pipeline = Pipeline::builder()
+    let mut pipeline = FlatArtPipeline::builder()
         .shape_reader(Box::new(FakeReader(calls.clone())))
         .shape_flattener(Box::new(FakeFlattener(calls.clone())))
         .build()
@@ -380,7 +375,7 @@ fn exports_go_to_the_exporter_with_that_id() {
 
 #[test]
 fn duplicate_exporter_ids_are_rejected() {
-    let result = Pipeline::builder()
+    let result = FlatArtPipeline::builder()
         .vector_exporter(Box::new(FakeExporter("same")))
         .mesh_exporter(Box::new(FakeExporter("same")))
         .build();

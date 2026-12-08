@@ -11,7 +11,7 @@
 
 use std::fmt::Write;
 use std::path::PathBuf;
-use step_studio_cli::{Job, Pipeline};
+use step_studio_cli::{FlatArtPipeline, Job};
 use step_studio_domain::settings::FlattenSettings;
 use step_studio_domain::{Error, ExportOptions, MeshModel, PartKind, Rgb};
 use step_studio_ports::SAME_COLOUR_MAX;
@@ -34,7 +34,7 @@ fn svg(body: &str) -> Job {
     )
 }
 
-fn options(name: &str, pipeline: &mut Pipeline) -> ExportOptions {
+fn options(name: &str, pipeline: &mut FlatArtPipeline) -> ExportOptions {
     ExportOptions {
         name: name.into(),
         thumbnail: Some(pipeline.thumbnail(256).unwrap()),
@@ -50,7 +50,7 @@ fn fnv1a(bytes: &[u8]) -> u64 {
 
 /// Each output colour's share of the art's area, by display colour, with
 /// its face count; sorted by colour.
-fn shares(pipeline: &mut Pipeline) -> Vec<(Rgb, usize, f64)> {
+fn shares(pipeline: &mut FlatArtPipeline) -> Vec<(Rgb, usize, f64)> {
     let map = pipeline.border_map().unwrap().clone();
     let palette = pipeline.mapped().unwrap().palette.clone();
     let total: f64 = map.faces.iter().map(|f| face_area(&map, f)).sum();
@@ -86,7 +86,7 @@ fn assert_same_shares(a: &[(Rgb, usize, f64)], b: &[(Rgb, usize, f64)], case: &s
 
 /// Reads the STEP back: every body a closed solid, one component per mesh
 /// part under a root named `name`, and one body per area of each colour.
-fn check_step(pipeline: &mut Pipeline, name: &str, bytes: &[u8]) {
+fn check_step(pipeline: &mut FlatArtPipeline, name: &str, bytes: &[u8]) {
     let summary = check::check(std::str::from_utf8(bytes).unwrap()).unwrap();
     let model = pipeline.mesh().unwrap().clone();
     let mut products = vec![name.to_owned()];
@@ -120,7 +120,7 @@ fn check_step(pipeline: &mut Pipeline, name: &str, bytes: &[u8]) {
     assert!(rest.is_empty(), "bodies with no component: {rest:?}");
 }
 
-fn summarise(name: &str, pipeline: &mut Pipeline) -> (String, Vec<(String, Vec<u8>)>) {
+fn summarise(name: &str, pipeline: &mut FlatArtPipeline) -> (String, Vec<(String, Vec<u8>)>) {
     let options = options(name, pipeline);
     let mut summary = String::new();
     let mut files = Vec::new();

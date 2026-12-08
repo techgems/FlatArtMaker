@@ -8,7 +8,7 @@ use step_studio_domain::{
     DroppedEdit, EditLog, Error, ExportOptions, Label, Mesh, Mm, MmPerPx, Result, Settings,
     VectorModel,
 };
-use step_studio_pipeline::{Pipeline, THUMBNAIL_SIDE};
+use step_studio_pipelines::{FlatArtPipeline, THUMBNAIL_SIDE};
 
 /// The default print size: the art's longest side (SPEC "X/Y size").
 const DEFAULT_LONGEST_SIDE: Mm = Mm(100.0);
@@ -16,7 +16,7 @@ const DEFAULT_LONGEST_SIDE: Mm = Mm(100.0);
 /// One open project. Its pipeline caches every stage, so a call re-runs only
 /// what its inputs changed.
 pub struct Project {
-    pipeline: Pipeline,
+    pipeline: FlatArtPipeline,
 }
 
 impl Project {

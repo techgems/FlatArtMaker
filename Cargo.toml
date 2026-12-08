@@ -14,7 +14,7 @@ publish = false
 # Internal crates
 step-studio-domain = { path = "crates/step-studio-domain" }
 step-studio-ports = { path = "crates/step-studio-ports" }
-step-studio-pipeline = { path = "crates/step-studio-pipeline" }
+step-studio-pipelines = { path = "crates/step-studio-pipelines" }
 
 # External crates (each one is used only inside its own adapter or wiring crate)
 thiserror = "2"

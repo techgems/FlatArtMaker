@@ -26,7 +26,7 @@ pub fn start() {
 /// Engine version string, used by the UI to confirm the module loaded.
 #[wasm_bindgen(js_name = engineVersion)]
 pub fn engine_version() -> String {
-    step_studio_pipeline::engine_info().version.to_owned()
+    step_studio_pipelines::engine_info().version.to_owned()
 }
 
 type JsResult<T> = Result<T, JsError>;

@@ -3,7 +3,7 @@ use crate::types::Slicer;
 use step_studio_cli::Job;
 use step_studio_domain::ExportOptions;
 use step_studio_domain::settings::OutputColourTarget;
-use step_studio_pipeline::THUMBNAIL_SIDE;
+use step_studio_pipelines::THUMBNAIL_SIDE;
 
 fn dragonite() -> Vec<u8> {
     let path = concat!(

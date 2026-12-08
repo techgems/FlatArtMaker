@@ -35,7 +35,7 @@
 
 ## Deploying
 The site is a Cloudflare Pages Direct Upload project, `flatartmaker`, deployed with `./release.ps1` (see the README). `release.ps1` needs a clean tree; commit only if the user says so.
-- **Before any deploy, ask:** preview or production? Never assume either.
+- **Until the v2 general spec stories begin, every deploy goes to production.** Don't ask preview or production, and don't cut a preview branch: run `./release.ps1` on `master`. Once that v2 work starts, this reverts to asking each time, and the preview procedure below applies again.
 - **Production:** run `./release.ps1` on `master`.
 - **Preview:** also ask when to drop it (for example: after the user has looked at it, at the end of this session, or on a date). Previews are short-lived.
   1. Cut a branch named `preview-<topic>` at the commit to show, run `./release.ps1` on it, then switch back to `master`.
@@ -53,11 +53,11 @@ Modularity is imperative. Every unit has one clear job and a narrow public surfa
 ## Rust
 - **Modularity is 100% paramount.** Single responsibility at every level: crate, module, type, function.
 - **Consumers and providers are separate:**
-  - **Consumers** (`step-studio-pipeline`, wiring crates) depend only on **capability interfaces** in `step-studio-ports`, named for what they do: `ShapeReader` (read the SVG), `BorderTracer` (vectorise), `CurveFitter`, `Triangulator`, `Exporter<VectorModel>` (SVG, STEP), `Exporter<MeshModel>` (3MF), `SlicerDialect`.
+  - **Consumers** (`step-studio-pipelines`, wiring crates) depend only on **capability interfaces** in `step-studio-ports`, named for what they do: `ShapeReader` (read the SVG), `BorderTracer` (vectorise), `CurveFitter`, `Triangulator`, `Exporter<VectorModel>` (SVG, STEP), `Exporter<MeshModel>` (3MF), `SlicerDialect`.
   - **Providers** (adapter crates) implement one interface each. The third-party library is a private implementation detail of that crate.
 - **Swapping a dependency touches only its adapter crate plus one line in the wiring crates.** Examples: the in-house tracer → vtracer, `truck` → `monstertruck`.
   - If a change would alter a port signature, a domain type or the pipeline flow, stop and flag it to the user.
-- **No third-party types in the public API** of `step-studio-domain`, `step-studio-ports` or `step-studio-pipeline`. Adapters convert at their edge.
+- **No third-party types in the public API** of `step-studio-domain`, `step-studio-ports` or `step-studio-pipelines`. Adapters convert at their edge.
 - **Every port** has a documented contract and a conformance suite in `step-studio-ports::testkit`. Every adapter runs that suite.
 - **Only wiring crates name concrete adapters** (`step-studio-cli`, `step-studio-wasm*`). Everything else takes `Box<dyn Trait>`.
 - **Stages:**

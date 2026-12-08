@@ -38,7 +38,9 @@ crates/
                            VectorModel, MeshModel, Settings, units (Mm, Px), errors. No third-party deps except serde.
   step-studio-ports/           the interfaces (traits) and their documented contracts, plus `testkit`,
                            the shared conformance tests every adapter must pass
-  step-studio-pipeline/        runs the stages and caches each result; depends only on domain + ports
+  step-studio-pipelines/       one pipeline type per applet, named for it (flat art's is `flat_art::FlatArtPipeline`):
+                           runs that applet's stages and caches each result; depends only on domain + ports.
+                           The stage cache and the thumbnail builder sit at its root, shared by every applet
   step-studio-read-usvg/       adapter: ShapeReader
   step-studio-flatten-linesweeper/  adapter: ShapeFlattener
   step-studio-vector/          in-house vector stages (rasterise, recolour): implements VectorStages
@@ -296,7 +298,7 @@ Derived data is **not** stored: the label map, border map, meshes and exports. I
        - Fusion ignores names on solids, and one component per body was too cluttered.
        - Details: `spikes/step/FINDINGS.md`.
 1. **Native engine and CLI:**
-   - Set up the workspace: `step-studio-domain`, `step-studio-ports` with `testkit` conformance suites, and `step-studio-pipeline`.
+   - Set up the workspace: `step-studio-domain`, `step-studio-ports` with `testkit` conformance suites, and `step-studio-pipelines`.
    - Write the first adapters, and `stepstudio in.png out.3mf --slicer prusa|bambu --output-colors 8 ...` running stages 1–9 (3MF + SVG).
    - Conformance tests run in CI from day one. Golden test: Jolteon PNG → no gaps between colours, each dialect opens in its slicer as separate parts on the right extruders, about 100 mm, no repair warnings, and much smaller than the 10.8 MB reference. A second golden test with B = 0 checks that there is no base part, and that the colours start at z=0 and still meet with no gaps.
 2. WASM build and worker, plus a minimal Svelte UI with the 2D tabs and download.

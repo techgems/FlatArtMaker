@@ -1,6 +1,6 @@
 //! Collects the adapters a wiring crate hands in.
 
-use crate::Pipeline;
+use crate::FlatArtPipeline;
 use std::collections::HashSet;
 use step_studio_domain::{Error, MeshModel, Result, VectorModel};
 use step_studio_ports::{
@@ -23,13 +23,13 @@ pub(crate) struct Ports {
     pub mesh_exporters: Vec<Box<dyn Exporter<MeshModel>>>,
 }
 
-/// Builds a [`Pipeline`]. Created by [`Pipeline::builder`].
+/// Builds a [`FlatArtPipeline`]. Created by [`FlatArtPipeline::builder`].
 #[derive(Default)]
-pub struct PipelineBuilder {
+pub struct FlatArtPipelineBuilder {
     ports: Ports,
 }
 
-impl PipelineBuilder {
+impl FlatArtPipelineBuilder {
     /// Step 5, region painting (the only pixel stage flat art uses).
     pub fn raster_stages(mut self, adapter: Box<dyn RasterStages>) -> Self {
         self.ports.raster = Some(adapter);
@@ -84,7 +84,7 @@ impl PipelineBuilder {
     }
 
     /// Fails when two exporters share an id.
-    pub fn build(self) -> Result<Pipeline> {
+    pub fn build(self) -> Result<FlatArtPipeline> {
         let mut ids = HashSet::new();
         let vector = self.ports.vector_exporters.iter().map(|e| e.id());
         let mesh = self.ports.mesh_exporters.iter().map(|e| e.id());
@@ -95,6 +95,6 @@ impl PipelineBuilder {
                 )));
             }
         }
-        Ok(Pipeline::new(self.ports))
+        Ok(FlatArtPipeline::new(self.ports))
     }
 }

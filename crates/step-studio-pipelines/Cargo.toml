@@ -1,6 +1,6 @@
 [package]
-name = "step-studio-pipeline"
-description = "Runs the stages through port traits and caches each result. Knows no concrete adapter."
+name = "step-studio-pipelines"
+description = "One pipeline per applet, each running its stages through port traits and caching every result. Knows no concrete adapter."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
