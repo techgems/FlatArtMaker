@@ -41,7 +41,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 30 | [Home page](done/30-home-page.md) | 29 | sitewide (UI shell) | 2026-12-04 · 44dd5b1 |
 | - [x] 31 | [3D preview backdrop and idle motion](done/31-3d-preview-backdrop.md) | 17, 28 | 3 | 2026-12-05 · e8655e3 |
 | - [x] 32 | [Live Dragonite model on the home page](done/32-home-hero-live-model.md) | 30, 31 | sitewide (UI shell) | 2026-12-07 · 272a327 |
-| - [ ] 46 | [One pipeline per applet: `step-studio-pipelines`](46-pipelines-crate-per-applet.md) | – | sitewide (engine layout) | – |
+| - [x] 46 | [One pipeline per applet: `step-studio-pipelines`](done/46-pipelines-crate-per-applet.md) | – | sitewide (engine layout) | 2026-12-08 · cb09c59 |
 | - [ ] 33 | [Acrylic: SVG colours to base and art](33-acrylic-fills-to-base-and-art.md) | 26 | acrylic: SVG path | – |
 | - [ ] 34 | [Acrylic: base and art model, 3MF and STEP](34-acrylic-two-colour-model-and-exports.md) | 33 | acrylic: SVG path | – |
 | - [ ] 36 | [Acrylic: pipeline, CLI and WASM engine](36-acrylic-engine-wiring.md) | 33, 34, 46 | acrylic: SVG path | – |

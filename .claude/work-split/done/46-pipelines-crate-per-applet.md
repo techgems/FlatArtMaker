@@ -1,6 +1,8 @@
 # 46: One pipeline per applet: `step-studio-pipelines`
 
-**Scope:** sitewide (engine layout) · **Depends on:** – · **Spec:** [`SPEC.md`](../../SPEC.md) ("Crates"), [`specs/flat-art.md`](../../specs/flat-art.md) ("Engine layout", "Interface rules")
+**Completed:** 2026-12-08 · commit cb09c59
+
+**Scope:** sitewide (engine layout) · **Depends on:** – · **Spec:** [`SPEC.md`](../../../SPEC.md) ("Crates"), [`specs/flat-art.md`](../../../specs/flat-art.md) ("Engine layout", "Interface rules")
 
 ## Goal
 The crate was created when flat art was the only applet, so its one pipeline type is called `Pipeline` and the crate is singular. The app is going to have **many applets, one pipeline each** (set by the user, 2026-12-08). Rename the crate to the plural and give every pipeline type a name that says which applet it serves, so no call site has to infer it from context.
@@ -20,10 +22,10 @@ The crate was created when flat art was the only applet, so its one pipeline typ
 - **No behaviour changes.** This is a rename and a module move, nothing else.
 
 ## Blast radius (checked 2026-12-08)
-- **Workspace:** [`Cargo.toml`](../../Cargo.toml), `crates/step-studio-pipeline/Cargo.toml`.
+- **Workspace:** [`Cargo.toml`](../../../Cargo.toml), `crates/step-studio-pipeline/Cargo.toml`.
 - **Consumers,** the only two: `step-studio-cli` (`Cargo.toml`, `src/job.rs`, `src/lib.rs`, `src/main.rs`, `src/wiring.rs`, `tests/svg_import.rs`) and `step-studio-wasm` (`Cargo.toml`, `src/lib.rs`, `src/project.rs`, `src/tests.rs`, `src/wiring.rs`). `step-studio-wasm-step` doesn't use it.
 - **`step-studio-cli` re-exports the type** (`pub use step_studio_pipeline::Pipeline;`), so its public surface changes too.
-- **Docs:** [`specs/flat-art.md`](../../specs/flat-art.md)'s **Engine layout** tree and its **Interface rules**; [`SPEC.md`](../../SPEC.md) if it names the crate; [`README.md`](../../README.md) if it does; `.claude/CLAUDE.md`'s Rust section ("**Consumers** (`step-studio-pipeline`, wiring crates)").
+- **Docs:** [`specs/flat-art.md`](../../../specs/flat-art.md)'s **Engine layout** tree and its **Interface rules**; [`SPEC.md`](../../../SPEC.md) if it names the crate; [`README.md`](../../../README.md) if it does; `.claude/CLAUDE.md`'s Rust section ("**Consumers** (`step-studio-pipeline`, wiring crates)").
   - **`.claude/CLAUDE.md` has the user's own uncommitted edits.** Change only that crate name in it, and leave everything else exactly as found.
   - **Don't rewrite `.claude/work-split/done/`.** Those files record what was true when each task closed.
 - **The spec edit is the rename itself,** which the user asked for, so it needs no separate approval. Any other spec wording: stop and ask.
