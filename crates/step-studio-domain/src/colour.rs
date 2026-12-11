@@ -14,6 +14,22 @@ pub struct Rgb {
     pub b: u8,
 }
 
+impl Rgb {
+    pub const BLACK: Self = Self { r: 0, g: 0, b: 0 };
+    pub const WHITE: Self = Self {
+        r: 255,
+        g: 255,
+        b: 255,
+    };
+
+    /// HSL lightness: the mean of the brightest and darkest channel, 0–1.
+    pub fn hsl_lightness(self) -> f64 {
+        let max = self.r.max(self.g).max(self.b);
+        let min = self.r.min(self.g).min(self.b);
+        (f64::from(max) + f64::from(min)) / 510.0
+    }
+}
+
 /// An sRGB pixel with straight (not premultiplied) alpha.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Rgba {
@@ -69,6 +85,30 @@ impl Oklab {
         let (dl, da, db) = (self.l - other.l, self.a - other.a, self.b - other.b);
         DeltaE(100.0 * (dl * dl + da * da + db * db).sqrt())
     }
+
+    /// The nearest displayable sRGB colour; out-of-gamut channels are
+    /// clamped. After Björn Ottosson's reference implementation.
+    pub fn to_rgb(self) -> Rgb {
+        let (lightness, a, b) = (self.l, self.a, self.b);
+        let l = (lightness + 0.396_337_777_4 * a + 0.215_803_757_3 * b).powi(3);
+        let m = (lightness - 0.105_561_345_8 * a - 0.063_854_172_8 * b).powi(3);
+        let s = (lightness - 0.089_484_177_5 * a - 1.291_485_548_0 * b).powi(3);
+        let linear = [
+            4.076_741_662_1 * l - 3.307_711_591_3 * m + 0.230_969_929_2 * s,
+            -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s,
+            -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701_0 * s,
+        ];
+        let [r, g, b] = linear.map(|c| (to_gamma(c.clamp(0.0, 1.0)) * 255.0).round() as u8);
+        Rgb { r, g, b }
+    }
+}
+
+fn to_gamma(c: f64) -> f64 {
+    if c <= 0.003_130_8 {
+        12.92 * c
+    } else {
+        1.055 * c.powf(1.0 / 2.4) - 0.055
+    }
 }
 
 impl Eq for Oklab {}
@@ -110,6 +150,31 @@ impl From<Oklab> for OklabRepr {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hsl_lightness_is_the_mean_of_max_and_min() {
+        let rgb = |r, g, b| Rgb { r, g, b };
+        assert_eq!(Rgb::BLACK.hsl_lightness(), 0.0);
+        assert_eq!(Rgb::WHITE.hsl_lightness(), 1.0);
+        for saturated in [rgb(255, 0, 0), rgb(0, 0, 255), rgb(255, 255, 0)] {
+            assert_eq!(saturated.hsl_lightness(), 0.5, "{saturated:?}");
+        }
+        assert!((rgb(0x1a, 0x2b, 0x6e).hsl_lightness() - 136.0 / 510.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn oklab_to_rgb_matches_reference_values_and_clamps() {
+        let at = |l, a, b| Oklab::new(l, a, b).unwrap().to_rgb();
+        assert_eq!(at(0.0, 0.0, 0.0), Rgb::BLACK);
+        assert_eq!(at(1.0, 0.0, 0.0), Rgb::WHITE);
+        // Ottosson's reference value for sRGB red.
+        assert_eq!(
+            at(0.627_955, 0.224_863, 0.125_846),
+            Rgb { r: 255, g: 0, b: 0 }
+        );
+        assert_eq!(at(1.5, 0.0, 0.0), Rgb::WHITE, "out of gamut clamps");
+        assert_eq!(at(-0.5, 0.0, 0.0), Rgb::BLACK, "out of gamut clamps");
+    }
 
     #[test]
     fn rejects_non_finite_oklab() {

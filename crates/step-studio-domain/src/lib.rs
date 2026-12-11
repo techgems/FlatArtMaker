@@ -4,6 +4,7 @@
 //! third-party type ever crosses a port boundary. Constructors reject invalid
 //! values, so a value of these types is always valid.
 
+mod acrylic;
 mod border_map;
 mod bounded;
 mod colour;
@@ -20,6 +21,9 @@ mod stages;
 mod units;
 mod vector;
 
+pub use acrylic::{
+    AcrylicSettings, ColourInventory, ColourRoles, InventoryColour, Role, RoleChoice, Verdict,
+};
 pub use border_map::{
     Border, BorderEnds, BorderId, BorderMap, Face, Junction, JunctionId, Loop, LoopStep,
 };

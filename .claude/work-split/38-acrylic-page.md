@@ -11,13 +11,13 @@ Open the applet: flip it from `soon` to `ready` and give it a page where the use
 - **Colour SVGs are accepted** (set by the user, 2026-12-07): the colour warning and the pre-screen are task 45's. Until 45 lands, this page builds the model for a `Ready` verdict and shows a plain "this SVG has more than two colours, choosing them comes later" message for `NeedsChoice`, with no half-open project.
 - **Refusals:** unsupported SVG content (gradients, text and the rest, with the engine's message) and a PNG/JPG/WebP ("SVG only, for now"); neither leaves a half-open project.
 - **Controls** (reuse the shared controls module where it fits, per the 60–70% DRY rule; write separate components where reuse would need a pile of mode flags):
-  - art height C, base height B (**never 0**: the slider has no "no base" end), X/Y size
+  - line height C, base height B (**never 0**: the slider has no "no base" end), X/Y size
   - **Fill holes in base** (default on)
   - **Not shown:** a colour count, base colour or colour editor, and threshold and thickening (image only). The colour roles are task 45's.
   - changing a control re-runs only the stages after it (task 36's caching), with the same progress and error behaviour as flat art
-- **Preview tabs (SVG):** **Original** and **3D**, opening on **3D**. The 3D tab shows the white base and black art with the shared viewer and its backdrop (task 31); no new three.js code in the page.
+- **Preview tabs (SVG):** **Original** and **3D**, opening on **3D**. The 3D tab shows the white base and black lines with the shared viewer and its backdrop (task 31); no new three.js code in the page.
 - **Downloads:** 3MF with the slicer choice (**PrusaSlicer**, **Bambu Studio / Orca**) and STEP. **No SVG download** for an SVG project (spec).
-- **Naming:** files are named from the project; parts in the 3MF and components in the STEP are `Base` and `Art`.
+- **Naming:** files are named from the project; parts in the 3MF and components in the STEP are `Base` and `Lines`.
 
 ## Rules
 - Svelte and TypeScript skills and `svelte-autofixer` for every changed file, as in `.claude/CLAUDE.md`. The page imports other modules only through their `index.ts`.

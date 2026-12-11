@@ -14,6 +14,7 @@
 //! Every pipeline takes its adapters as `Box<dyn Trait>` from a wiring
 //! crate, through its own builder, and never names a concrete adapter.
 
+pub mod acrylic;
 mod cache;
 pub mod flat_art;
 mod thumbnail;

@@ -25,6 +25,6 @@ Make a black-and-white **image** an input to the acrylic engine: load → thresh
 ## Acceptance
 - `cargo test --workspace`, clippy and fmt pass; `cargo tree -p step-studio-wasm` now lists the tracer and fitter again (this is the expected, spec'd reversal of task 26's removal for the acrylic engine only).
 - A threshold or thickening change re-runs only the stages after it (stage-run counts in a test).
-- The same line drawing as an image (traced here) and as a hand-made SVG produce models whose base, art heights and part names are identical in structure.
+- The same line drawing as an image (traced here) and as a hand-made SVG produce models whose base and line heights and part names are identical in structure.
 - CLI and browser engine give identical bytes for the same image and settings.
 - The SVG project's outputs and flat art's goldens are byte-identical to before.

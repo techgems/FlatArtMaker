@@ -20,7 +20,7 @@ The acrylic page accepts a **black-and-white image** (PNG, JPG, WebP) as well as
 ## Acceptance
 - `./ci.ps1` passes.
 - In the built-in browser, dev server:
-  - a black-and-white PNG opens on **Vector (SVG)**; moving the threshold changes the art; thickening on and off differ at a thin line; the 3D tab shows the white base and black art; the 3MF, STEP and SVG downloads work and match the CLI's output
+  - a black-and-white PNG opens on **Vector (SVG)**; moving the threshold changes the lines; thickening on and off differ at a thin line; the 3D tab shows the white base and black lines; the 3MF, STEP and SVG downloads work and match the CLI's output
   - an SVG still opens on **3D** with no threshold, thickening or Vector tab
   - a transparent PNG treats the transparent area as outside
   - a project saves and reopens with the same threshold and thickening settings
