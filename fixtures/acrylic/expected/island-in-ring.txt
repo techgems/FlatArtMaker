@@ -1,0 +1,6 @@
+colours 1  ready
+prusa.3mf       2498 bytes  fnv1a 1ea81c90a887051c
+bambu.3mf       2383 bytes  fnv1a c8478075944a763e
+step           20752 bytes  fnv1a 608cf6839cf478e1
+base   Base   slot 1      44 triangles     33933.691 mm³
+colour Lines  slot 2      44 triangles      4522.413 mm³

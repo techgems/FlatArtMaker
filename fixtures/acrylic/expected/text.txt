@@ -1,0 +1,1 @@
+refused: invalid input: This SVG uses text, which can't be printed. Convert the text to paths (outlines) first.

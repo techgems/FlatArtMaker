@@ -1,0 +1,1 @@
+refused: invalid input: This SVG uses an embedded image, which can't be printed. Only vector shapes can be printed.

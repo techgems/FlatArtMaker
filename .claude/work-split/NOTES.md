@@ -9,6 +9,7 @@ Measurements and findings that later tasks may need.
 | 2026-11-11 | 14 | 707,917 B | 299,555 B | 707.92 kB (304.29 kB) | All adapters: k-means, mapping, raster, graph tracer, kurbo fitter, mesh, i_triangle, SVG, 3MF (zip + zlib-rs + png). `opt-level = "s"`, LTO, wasm-opt. |
 | 2026-11-18 | 22 | 1,381,900 B | 583,448 B | – | Plus SVG import: usvg, linesweeper and the in-house vector stages. Kept in the main engine at the user's choice. |
 | 2026-12-03 | 26 | 1,284,397 B | 544,879 B | – | SVG only: k-means, the graph tracer and kurbo fitting leave the engine. Was 1,399,402 B (591,327 B gzip) just before. |
+| 2026-12-11 | 36 | 1,348,219 B | 567,493 B | – | Plus the acrylic engine: `AcrylicEngine`, `AcrylicPipeline` and the closing gap finder. Was 1,285,008 B (544,828 B gzip) just before. |
 
 ## Removed in task 26 (2026-12-03)
 

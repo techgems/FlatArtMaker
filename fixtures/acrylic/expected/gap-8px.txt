@@ -1,0 +1,1 @@
+refused: invalid input: the lines don't close into an outline: a gap (near the top left, 24% across and 0% down) would leave the outside behind it with no base. Close it, so the lines make a closed shape

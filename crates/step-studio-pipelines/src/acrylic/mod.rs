@@ -2,10 +2,16 @@
 //! and flatten an SVG and detect its colours as flat art does, refuse it
 //! for a gap in a line that encloses outside, then read each detected
 //! colour as lines or base, then make the model the exporters take.
-//!
-//! Only these stages are here so far; the pipeline that caches and runs
-//! every stage comes with the engine wiring.
+//! [`AcrylicPipeline`] chains and caches them.
 
+mod builder;
 pub mod colours;
 pub mod gaps;
 pub mod model;
+mod pipeline;
+
+pub use builder::AcrylicPipelineBuilder;
+pub use pipeline::AcrylicPipeline;
+
+#[cfg(test)]
+mod tests;

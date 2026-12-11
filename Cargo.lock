@@ -1572,6 +1572,7 @@ dependencies = [
  "step-studio-cli",
  "step-studio-domain",
  "step-studio-flatten-linesweeper",
+ "step-studio-gaps",
  "step-studio-mapping",
  "step-studio-mesh",
  "step-studio-pipelines",

@@ -2,14 +2,10 @@
 //! "Output model", "Outputs"), on the hand-made SVGs in `fixtures/acrylic/`:
 //! a white base from 0 to B under the whole art, and black lines from B to
 //! B + C. Built by flat art's mesh builder and exporters.
-//!
-//! The outputs are recorded in `fixtures/acrylic/expected/`; re-record with
-//! `UPDATE_GOLDEN=1 cargo test -p step-studio-cli --test acrylic_exports`,
-//! which also writes the files to `target/golden/` for a slicer check.
+//! The files' recorded bytes are pinned by `acrylic_cli`, through the
+//! acrylic pipeline.
 
-use std::fmt::Write;
 use std::io::{Cursor, Read};
-use std::path::PathBuf;
 use step_studio_3mf::{BambuDialect, PrusaDialect, ThreeMfExporter};
 use step_studio_cli::Job;
 use step_studio_domain::{
@@ -88,13 +84,6 @@ fn config(bytes: &[u8], path: &str) -> String {
     text
 }
 
-/// 64-bit FNV-1a: small, stable and good enough to notice any change.
-fn fnv1a(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, &b| {
-        (hash ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    })
-}
-
 /// The three downloads of `model`, by exporter id and file extension.
 fn exports(name: &str, model: &VectorModel, mesh: &MeshModel) -> Vec<(&'static str, Vec<u8>)> {
     let options = options(name);
@@ -113,59 +102,6 @@ fn exports(name: &str, model: &VectorModel, mesh: &MeshModel) -> Vec<(&'static s
         ),
         ("step", StepExporter.export(model, &options).unwrap()),
     ]
-}
-
-fn summarise(files: &[(&str, Vec<u8>)], mesh: &MeshModel) -> String {
-    let mut summary = String::new();
-    for (extension, bytes) in files {
-        let _ = writeln!(
-            summary,
-            "{extension:<10} {:>9} bytes  fnv1a {:016x}",
-            bytes.len(),
-            fnv1a(bytes)
-        );
-    }
-    for part in &mesh.parts {
-        let (low, high) = z_range(part);
-        let _ = writeln!(
-            summary,
-            "{:<6} slot {}  z {low:.2}-{high:.2}  {:>6} triangles  {:>12.3} mm³",
-            mesh.part_name(part).unwrap(),
-            mesh.slot(part).unwrap().get(),
-            part.mesh.triangles.len(),
-            signed_volume(&part.mesh),
-        );
-    }
-    summary
-}
-
-/// Compares `summary` with the recorded one, or records it.
-fn check_golden(case: &str, summary: &str, files: &[(&str, Vec<u8>)]) {
-    let expected_path = PathBuf::from(format!("{FIXTURES}/expected/{case}.txt"));
-    let out = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/golden"));
-    let write_files = || {
-        std::fs::create_dir_all(&out).unwrap();
-        for (extension, bytes) in files {
-            std::fs::write(out.join(format!("acrylic-{case}.{extension}")), bytes).unwrap();
-        }
-    };
-    if std::env::var_os("UPDATE_GOLDEN").is_some() {
-        std::fs::create_dir_all(expected_path.parent().unwrap()).unwrap();
-        std::fs::write(&expected_path, summary).unwrap();
-        write_files();
-        return;
-    }
-    let expected = std::fs::read_to_string(&expected_path).unwrap_or_default();
-    if expected.replace("\r\n", "\n") != summary {
-        write_files();
-        panic!(
-            "acrylic {case}: outputs differ from {}.\nExpected:\n{expected}\nActual:\n{summary}\n\
-             The actual files are in {}. If the change is intended, re-record with \
-             UPDATE_GOLDEN=1 cargo test -p step-studio-cli --test acrylic_exports",
-            expected_path.display(),
-            out.display()
-        );
-    }
 }
 
 #[test]
@@ -348,16 +284,5 @@ fn the_step_has_base_and_lines_components_of_closed_solids() {
             low[2].abs() < 1e-6 && (high[2] - (b + c)).abs() < 1e-6,
             "{name}: z {low:?} {high:?}"
         );
-    }
-}
-
-#[test]
-fn the_downloads_match_the_recorded_ones_and_are_deterministic() {
-    for name in READY {
-        let (model, settings) = model(name, true);
-        let mesh = mesh(&model, &settings);
-        let files = exports(name, &model, &mesh);
-        assert_eq!(files, exports(name, &model, &mesh), "{name}: deterministic");
-        check_golden(name, &summarise(&files, &mesh), &files);
     }
 }

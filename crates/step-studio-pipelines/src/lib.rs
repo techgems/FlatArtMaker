@@ -1,8 +1,8 @@
 //! Every applet's pipeline: each runs its own stages through port traits
 //! and caches each result.
 //!
-//! **One pipeline type per applet, named for it** — [`FlatArtPipeline`]
-//! today, one more per applet as they arrive. An applet never gets a mode
+//! **One pipeline type per applet, named for it**: [`FlatArtPipeline`] and
+//! [`AcrylicPipeline`], one more per applet as they arrive. An applet never gets a mode
 //! flag on another applet's pipeline: the flows diverge early, so a shared
 //! type would be mostly branching.
 //!
@@ -19,6 +19,7 @@ mod cache;
 pub mod flat_art;
 mod thumbnail;
 
+pub use acrylic::{AcrylicPipeline, AcrylicPipelineBuilder};
 pub use flat_art::{FlatArtPipeline, FlatArtPipelineBuilder};
 
 use step_studio_domain::EngineInfo;

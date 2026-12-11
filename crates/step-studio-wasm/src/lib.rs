@@ -1,16 +1,24 @@
 //! Browser entry point, loaded by `web/src/modules/engine/engine.worker.ts`.
 //!
 //! - `wiring`: the adapters the browser ships (the CLI's set, without STEP).
-//! - `project`: one project's pipeline, in plain Rust.
+//! - `project`: one flat-art project's pipeline, in plain Rust.
+//! - `acrylic_project`: one acrylic project's pipeline, in plain Rust.
+//! - `mesh_buffers`: a mesh model as typed-array buffers, for both.
 //! - `types`: results that aren't domain types, with generated TypeScript.
 //!
-//! [`Engine`] is the JavaScript face of a [`project::Project`]: values go
+//! [`Engine`] is the JavaScript face of a [`project::Project`] and
+//! [`AcrylicEngine`] of an [`acrylic_project::AcrylicProject`]: values go
 //! through serde (their TypeScript types come from tsify), big buffers as
 //! typed arrays, and every error becomes a thrown `Error`, never a panic.
 
+mod acrylic_engine;
+mod acrylic_project;
+mod mesh_buffers;
 mod project;
 mod types;
 mod wiring;
+
+pub use acrylic_engine::AcrylicEngine;
 
 use project::Project;
 use serde::Serialize;
@@ -155,5 +163,7 @@ impl Engine {
     }
 }
 
+#[cfg(test)]
+mod acrylic_tests;
 #[cfg(test)]
 mod tests;

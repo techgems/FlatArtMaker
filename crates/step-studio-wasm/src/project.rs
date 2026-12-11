@@ -2,16 +2,15 @@
 //! JavaScript; keeping the logic here lets it be tested natively.
 
 use crate::types::{LoadedSvgInfo, MappedInfo, MeshPartInfo, Report, Slicer};
-use crate::wiring;
+use crate::{mesh_buffers, wiring};
 use step_studio_domain::settings::PrintScale;
 use step_studio_domain::{
-    DroppedEdit, EditLog, Error, ExportOptions, Label, Mesh, Mm, MmPerPx, Result, Settings,
-    VectorModel,
+    DroppedEdit, EditLog, ExportOptions, Label, Mm, MmPerPx, Result, Settings, VectorModel,
 };
 use step_studio_pipelines::{FlatArtPipeline, THUMBNAIL_SIDE};
 
 /// The default print size: the art's longest side (SPEC "X/Y size").
-const DEFAULT_LONGEST_SIDE: Mm = Mm(100.0);
+pub(crate) const DEFAULT_LONGEST_SIDE: Mm = Mm(100.0);
 
 /// One open project. Its pipeline caches every stage, so a call re-runs only
 /// what its inputs changed.
@@ -97,47 +96,18 @@ impl Project {
     }
 
     pub fn mesh_parts(&mut self) -> Result<Vec<MeshPartInfo>> {
-        let model = self.pipeline.mesh()?;
-        Ok(model
-            .parts
-            .iter()
-            .map(|part| MeshPartInfo {
-                kind: part.kind,
-                colour: part.colour,
-                name: model.part_name(part).unwrap_or_default().to_owned(),
-                display: model
-                    .palette
-                    .get(part.colour)
-                    .map_or(step_studio_domain::Rgb { r: 0, g: 0, b: 0 }, |c| c.display),
-                slot: model.slot(part).map(|s| s.get()),
-            })
-            .collect())
-    }
-
-    fn part_mesh(&mut self, part: usize) -> Result<&Mesh> {
-        let parts = &self.pipeline.mesh()?.parts;
-        let count = parts.len();
-        parts
-            .get(part)
-            .map(|p| &p.mesh)
-            .ok_or_else(|| Error::InvalidInput(format!("no part {part}: there are {count}")))
+        Ok(mesh_buffers::part_infos(self.pipeline.mesh()?))
     }
 
     /// The part's vertices as x, y, z triples in mm, z up.
     pub fn mesh_positions(&mut self, part: usize) -> Result<Vec<f32>> {
-        let mesh = self.part_mesh(part)?;
-        Ok(mesh
-            .vertices
-            .iter()
-            .flat_map(|v| [v.x.0 as f32, v.y.0 as f32, v.z.0 as f32])
-            .collect())
+        mesh_buffers::positions(self.pipeline.mesh()?, part)
     }
 
     /// The part's triangles as vertex-index triples, anticlockwise seen from
     /// outside.
     pub fn mesh_indices(&mut self, part: usize) -> Result<Vec<u32>> {
-        let mesh = self.part_mesh(part)?;
-        Ok(mesh.triangles.iter().flatten().copied().collect())
+        mesh_buffers::indices(self.pipeline.mesh()?, part)
     }
 
     /// The same file the CLI writes for the same SVG, settings and edits.

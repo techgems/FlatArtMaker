@@ -1,0 +1,1 @@
+refused: invalid input: This SVG uses a gradient, which can't be printed. Use solid colours: each colour is printed in one filament.

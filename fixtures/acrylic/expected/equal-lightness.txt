@@ -1,0 +1,1 @@
+refused: invalid input: no colour is set as lines: at least one colour must be lines, or the model has nothing raised to hold the paint back
