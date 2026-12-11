@@ -45,7 +45,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 33 | [Acrylic: SVG colours to base and lines](done/33-acrylic-fills-to-base-and-art.md) | 26 | acrylic: SVG path | 2026-12-10 · 39bf758 |
 | - [x] 47 | [Acrylic: refuse gaps in enclosing lines](done/47-acrylic-gap-check.md) | 33 | acrylic: SVG path | 2026-12-11 · 18f4ab2 |
 | - [x] 34 | [Acrylic: base and lines model, 3MF and STEP](done/34-acrylic-two-colour-model-and-exports.md) | 33 | acrylic: SVG path | 2026-12-11 · ba0c3fd |
-| - [ ] 36 | [Acrylic: pipeline, CLI and WASM engine](36-acrylic-engine-wiring.md) | 33, 34, 46, 47 | acrylic: SVG path | – |
+| - [x] 36 | [Acrylic: pipeline, CLI and WASM engine](done/36-acrylic-engine-wiring.md) | 33, 34, 46, 47 | acrylic: SVG path | 2026-12-11 · ca7bb81 |
 | - [ ] 37 | [Acrylic: engine client, session and saved projects](37-acrylic-session-and-projects.md) | 36 | acrylic: SVG path | – |
 | - [ ] 38 | [Acrylic: page, upload, controls, previews and downloads](38-acrylic-page.md) | 37 | acrylic: SVG path | – |
 | - [ ] 45 | [Acrylic: colour pre-screen and colour warning](45-acrylic-colour-prescreen.md) | 33, 37, 38 | acrylic: SVG path | – |

@@ -1,5 +1,7 @@
 # 36: Acrylic: pipeline, CLI and WASM engine
 
+**Completed:** 2026-12-11 · commit ca7bb81
+
 **Scope:** acrylic applet · **Depends on:** 33, 34, 46, 47 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) ("From an SVG", "Outputs", "Saved projects")
 
 ## Goal
@@ -18,7 +20,7 @@ read → flatten (flat art's adapters) → detect colours (flat art's step 3) �
 - **CLI (`step-studio-cli`):** an acrylic command that takes an SVG and writes a 3MF (`--slicer prusa|bambu`) or STEP, with flags for B, C, size and fill holes. **Colours:** the CLI can't ask, so with more than two colours it uses the engine's suggestions and prints the colour warning with each colour's role; `--lines <hex>` and `--base <hex>` (repeatable) set roles explicitly, and `--roles-from-suggestion` isn't needed because that is the default. A PNG is refused with a clear message (it becomes valid in task 43).
 - **WASM (`step-studio-wasm`):** an acrylic engine class beside `Engine`, same style (values through serde, typed arrays for buffers, every error a thrown `Error`, no panics): `loadSvg` (returns the colour inventory and verdict, task 33; builds nothing yet if the verdict is `NeedsChoice`), `detectedLabels` (the detected label map, for the pre-screen's picture), `setSettings` (including the colour roles), `report` (sizes, parts, and the colour warning), `meshParts`, `meshPositions`, `meshIndices`, `export3mf`, `exportStep` (STEP stays in `step-studio-wasm-step`, as for flat art). Generated TypeScript types, never hand-copied.
 - **Goldens:** the CLI builds every `fixtures/acrylic/` SVG to 3MF (both slicers) and STEP; bytes pinned, as flat art's goldens are.
-- **Size:** the WASM size before and after, in [`NOTES.md`](NOTES.md)'s table.
+- **Size:** the WASM size before and after, in [`NOTES.md`](../NOTES.md)'s table.
 
 ## Acceptance
 - `cargo test --workspace`, clippy and `cargo fmt --all --check` pass.
