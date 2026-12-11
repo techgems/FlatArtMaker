@@ -1,6 +1,8 @@
 # 47: Acrylic: refuse gaps in enclosing lines
 
-**Scope:** acrylic applet · **Depends on:** 33 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) ("From an SVG" → **Gaps**, "Output model")
+**Completed:** 2026-12-11 · commit 18f4ab2
+
+**Scope:** acrylic applet · **Depends on:** 33 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md) ("From an SVG" → **Gaps**, "Output model")
 
 ## Goal
 Refuse an SVG whose lines have a **gap that lets outside in**: an outside area enclosed by the art except for an opening up to **5 px** wide in the 1024 px image space. The base fills only the outside areas the art fully encloses (task 34's "Fill holes in base"), so a gap of any width leaves every area behind it with no base. Set by the user, 2026-12-10. This check, not a colour count, is what refuses a black-only line drawing that can't be built (task 33 accepts one colour).
