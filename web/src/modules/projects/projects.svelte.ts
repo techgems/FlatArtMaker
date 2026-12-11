@@ -14,8 +14,8 @@ import { isSupportedOriginal } from './utils/original';
 export type StorageNotice = 'full' | 'unavailable' | null;
 
 /** What opening a saved project came to. */
-export type LoadResult =
-  | { readonly kind: 'opened'; readonly project: SavedProject }
+export type LoadResult<W extends ProjectWork = ProjectWork> =
+  | { readonly kind: 'opened'; readonly project: SavedProject<W> }
   /** It belongs to another applet, which opens it instead. */
   | { readonly kind: 'elsewhere'; readonly applet: string }
   /** Nothing is stored under that id: it was deleted, or never existed. */
@@ -35,9 +35,9 @@ function message(cause: unknown): string {
 /**
  * One applet's saved projects: its Recent list, the project being worked
  * on, and its autosave. Storage trouble becomes a notice; the work itself
- * carries on.
+ * carries on. `W` is the applet's work, as its session gives it.
  */
-export class Projects {
+export class Projects<W extends ProjectWork = ProjectWork> {
   /** The applet whose projects these are. */
   readonly applet: string;
   recent = $state.raw<readonly ProjectSummary[]>([]);
@@ -56,7 +56,7 @@ export class Projects {
   readonly #delayMs: number;
   #timer: ReturnType<typeof setTimeout> | undefined;
   /** The latest work not yet saved. */
-  #pending: ProjectWork | null = null;
+  #pending: W | null = null;
 
   constructor(store: ProjectStore, applet: string, options: ProjectsOptions = {}) {
     this.#store = store;
@@ -85,7 +85,7 @@ export class Projects {
   }
 
   /** Starts a project for a newly opened SVG, named after its file. */
-  async create(name: string, image: Blob, work: ProjectWork): Promise<void> {
+  async create(name: string, image: Blob, work: W): Promise<void> {
     this.#forget();
     if (!this.#store.available) return;
     await this.#attempt(async () => {
@@ -99,16 +99,18 @@ export class Projects {
    * Reads a saved project to reopen. If flat art no longer opens it,
    * `unsupported` names it, so the user is told.
    */
-  async load(id: string): Promise<LoadResult> {
+  async load(id: string): Promise<LoadResult<W>> {
     this.#forget();
     this.unsupported = null;
-    let result: LoadResult = { kind: 'failed' };
+    let result: LoadResult<W> = { kind: 'failed' };
     await this.#attempt(async () => {
       try {
         const loaded = await this.#store.load(id);
         if (loaded.applet !== this.applet) result = { kind: 'elsewhere', applet: loaded.applet };
         else if (isSupportedOriginal(loaded.image.type))
-          result = { kind: 'opened', project: loaded };
+          // This applet saved it, so its work is this applet's `W`; the
+          // engine checks the settings when the project opens.
+          result = { kind: 'opened', project: loaded as SavedProject<W> };
         else this.unsupported = id;
       } catch (cause) {
         // A missing project is an answer, not a storage failure.
@@ -130,7 +132,7 @@ export class Projects {
   }
 
   /** The work changed: save it once it settles. */
-  changed(work: ProjectWork): void {
+  changed(work: W): void {
     if (this.currentId === null || !this.#store.available) return;
     this.#pending = work;
     clearTimeout(this.#timer);

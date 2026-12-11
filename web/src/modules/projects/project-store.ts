@@ -1,4 +1,4 @@
-import type { EditLog, Settings } from '../engine';
+import type { EditLog } from '../engine';
 
 /** What the Recent projects list shows. Times are milliseconds since 1970. */
 export interface ProjectSummary {
@@ -13,11 +13,19 @@ export interface ProjectSummary {
   readonly updatedAt: number;
 }
 
-/** The user's work: everything else is recomputed from it and the image. */
+/**
+ * The user's work, as the applet that made the project defines it:
+ * everything else is recomputed from it and the original file. The store
+ * keeps it as given; the applet's engine checks it when the project opens.
+ */
 export interface ProjectWork {
-  readonly settings: Settings;
-  /** The colour-mapping edits, with the undo position. */
-  readonly edits: EditLog;
+  /** The applet's own settings (flat art's `Settings`, acrylic's `AcrylicSettings`). */
+  readonly settings: object;
+  /**
+   * Flat art's colour-mapping edits, with the undo position. Applets with
+   * no edit log, such as acrylic, leave it out.
+   */
+  readonly edits?: EditLog;
 }
 
 export interface NewProject extends ProjectWork {
@@ -27,9 +35,11 @@ export interface NewProject extends ProjectWork {
   readonly image: Blob;
 }
 
-export interface SavedProject extends ProjectSummary, ProjectWork {
-  readonly image: Blob;
-}
+/** A stored project, with the work of type `W` its applet saved. */
+export type SavedProject<W extends ProjectWork = ProjectWork> = ProjectSummary &
+  W & {
+    readonly image: Blob;
+  };
 
 /**
  * Where projects are kept (SPEC "Saved projects"). Derived data (label

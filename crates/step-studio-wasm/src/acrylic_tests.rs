@@ -134,6 +134,18 @@ fn loading_builds_nothing_and_says_when_to_ask() {
 }
 
 #[test]
+fn roles_for_every_colour_make_the_verdict_ready() {
+    let mut project = AcrylicProject::new().unwrap();
+    let mut info = project.load_svg(&fixture("four-colours")).unwrap();
+    assert_eq!(info.inventory.verdict, Verdict::NeedsChoice);
+    for colour in &info.inventory.colours {
+        info.settings.roles.set(colour.colour, colour.suggested);
+    }
+    project.set_settings(info.settings);
+    assert_eq!(project.inventory().unwrap().verdict, Verdict::Ready);
+}
+
+#[test]
 fn a_gap_is_refused_at_load() {
     let mut project = AcrylicProject::new().unwrap();
     let error = project.load_svg(&fixture("gap-3px")).unwrap_err();

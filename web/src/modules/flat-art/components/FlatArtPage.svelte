@@ -17,7 +17,7 @@
     setProjects,
   } from '../../projects';
   import { getAppRouter } from '../../router';
-  import { Session, setSession } from '../../session';
+  import { Session, setSession, type SessionWork } from '../../session';
   import { NewProjectCard, UploadNotice } from '../../upload';
 
   /** This applet's id in the applet registry, which its projects are saved under. */
@@ -28,7 +28,8 @@
   const router = getAppRouter();
   const client = getEngineClient();
   const status = getEngineStatus();
-  const projects = setProjects(new Projects(getProjectStore(), APPLET_ID));
+  const projects = new Projects<SessionWork>(getProjectStore(), APPLET_ID);
+  setProjects(projects);
   const session = setSession(new Session(client, { onchange: (work) => projects.changed(work) }));
   // After Confirm the outputs are rebuilt; the open tab marks its result as
   // out of date until they arrive.

@@ -10,10 +10,14 @@ import type {
 } from '../../generated/step-studio-wasm/step_studio_wasm';
 
 export type {
+  AcrylicReport,
+  AcrylicSettings,
   Advanced,
   ArtBounds,
   Border,
   BorderMap,
+  ColourInventory,
+  ColourRoles,
   CubicBezier,
   DetectedColour,
   DetectedPalette,
@@ -22,6 +26,8 @@ export type {
   EditLog,
   EditOp,
   Face,
+  InventoryColour,
+  LoadedAcrylicSvg,
   LoadedSvgInfo,
   MappedInfo,
   MeshPartInfo,
@@ -33,10 +39,13 @@ export type {
   PxPoint,
   Report,
   Rgb,
+  Role,
+  RoleChoice,
   Settings,
   SimilarityTree,
   Slicer,
   VectorModel,
+  Verdict,
 } from '../../generated/step-studio-wasm/step_studio_wasm';
 
 /**

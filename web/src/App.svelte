@@ -4,8 +4,11 @@
   import { readyApplets } from './modules/applets';
   import {
     EngineStatus,
+    createLazyAcrylicEngineClient,
     createLazyEngineClient,
+    createWorkerAcrylicEngineClient,
     createWorkerEngineClient,
+    setAcrylicEngineClient,
     setEngineClient,
     setEngineStatus,
   } from './modules/engine';
@@ -14,8 +17,11 @@
   import { AppShell, NotFound } from './modules/shell';
 
   // The wiring: the only place that names the concrete adapters, so a desktop
-  // build swaps them here. The engine starts when a page first uses it.
+  // build swaps them here. Each engine starts when a page first uses it.
   const client = setEngineClient(createLazyEngineClient(createWorkerEngineClient));
+  const acrylicClient = setAcrylicEngineClient(
+    createLazyAcrylicEngineClient(createWorkerAcrylicEngineClient),
+  );
   setEngineStatus(new EngineStatus(client));
   setProjectStore(createBrowserProjectStore());
   setAppRouter(
@@ -27,7 +33,10 @@
     }),
   );
 
-  onDestroy(() => client.dispose());
+  onDestroy(() => {
+    client.dispose();
+    acrylicClient.dispose();
+  });
 </script>
 
 <!-- One provider for every tooltip in the app. -->

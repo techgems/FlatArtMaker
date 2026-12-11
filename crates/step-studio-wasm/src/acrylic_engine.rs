@@ -50,6 +50,14 @@ impl AcrylicEngine {
         Ok(())
     }
 
+    /// The colours with their roles under the current settings, and the
+    /// verdict: after new roles, whether the model can be built yet.
+    /// Builds nothing.
+    #[wasm_bindgen(unchecked_return_type = "ColourInventory")]
+    pub fn inventory(&mut self) -> JsResult<JsValue> {
+        to_js(&self.project.inventory().map_err(fail)?)
+    }
+
     /// Builds the model and says what the user should know about it.
     #[wasm_bindgen(unchecked_return_type = "AcrylicReport")]
     pub fn report(&mut self) -> JsResult<JsValue> {

@@ -4,9 +4,16 @@ import { browserStorage, loadSlicer, saveSlicer, type SlicerStorage } from './ut
 
 export type DownloadFormat = '3mf' | 'step' | 'svg';
 
+/**
+ * The exports the downloads call. An applet with no SVG download (acrylic,
+ * `specs/acrylic-flat-to-paint.md`, "Outputs") has no `exportSvg`.
+ */
+export type DownloadClient = Pick<EngineClient, 'export3mf' | 'exportStep'> &
+  Partial<Pick<EngineClient, 'exportSvg'>>;
+
 /** What the downloads need from the session. */
 export interface DownloadSource {
-  readonly client: EngineClient;
+  readonly client: DownloadClient;
   /** Names the files, and the 3MF object and STEP root inside them. */
   readonly name: string;
 }
@@ -79,6 +86,7 @@ export class Downloads {
           mimeType: 'model/step',
         };
       case 'svg':
+        if (client.exportSvg === undefined) throw new Error('This applet has no SVG download');
         return {
           bytes: await client.exportSvg(name),
           fileName: `${name}.svg`,

@@ -43,6 +43,9 @@ function opened(result: LoadResult): SavedProject | undefined {
   return result.kind === 'opened' ? result.project : undefined;
 }
 
+/** A flat-art project's colour height. */
+const colourHeight = (project: SavedProject): number => (project.settings as Settings).colourHeight;
+
 const work = (colourHeight = 1): ProjectWork => ({ settings: settings(colourHeight), edits });
 const image = new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' });
 /** An original from before flat art took SVGs only. */
@@ -218,7 +221,7 @@ describe('Projects', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(save).toHaveBeenCalledOnce();
     const id = projects.currentId ?? '';
-    expect((await store.load(id)).settings.colourHeight).toBe(4);
+    expect(colourHeight(await store.load(id))).toBe(4);
   });
 
   it('when storage is full, says so, keeps the work, and saves once space is freed', async () => {
@@ -240,7 +243,7 @@ describe('Projects', () => {
     storage.full = false;
     await projects.remove(old);
     expect(projects.notice).toBeNull();
-    expect((await store.load(current)).settings.colourHeight).toBe(7);
+    expect(colourHeight(await store.load(current))).toBe(7);
     expect(projects.recent.map((p) => p.name)).toEqual(['dragonite.svg']);
   });
 
@@ -337,5 +340,64 @@ describe('original files', () => {
     expect(originalFileName('jolteon.png', 'image/png')).toBe('jolteon.png');
     expect(originalFileName('Jolteon', 'image/jpeg')).toBe('Jolteon.jpg');
     expect(originalFileName('Jolteon', 'application/octet-stream')).toBe('Jolteon');
+  });
+});
+
+describe('acrylic projects', () => {
+  const ACRYLIC = 'acrylic-flat-to-paint';
+  /** Acrylic's work: settings with the colour roles, and no edit log. */
+  const acrylic = {
+    settings: {
+      version: 1,
+      lineHeight: 1.2,
+      baseHeight: 2,
+      scale: 0.1,
+      fillBaseHoles: false,
+      curveTolerance: 0.02,
+      roles: [{ colour: { l: 0.4, a: 0.1, b: -0.2 }, role: 'lines' }],
+    },
+  };
+
+  it('keeps the settings and roles, with no edit log', async () => {
+    const store = createMemoryProjectStore();
+    const projects = new Projects<typeof acrylic>(store, ACRYLIC);
+    await projects.create('frame.svg', image, acrylic);
+    const id = projects.currentId ?? '';
+    const loaded = opened(await projects.load(id));
+    expect(loaded?.settings).toEqual(acrylic.settings);
+    expect(loaded).not.toHaveProperty('edits');
+  });
+
+  it('saves changed settings', async () => {
+    const store = createMemoryProjectStore();
+    const projects = new Projects<typeof acrylic>(store, ACRYLIC, { delayMs: 0 });
+    await projects.create('frame.svg', image, acrylic);
+    const id = projects.currentId ?? '';
+    const changed = { settings: { ...acrylic.settings, baseHeight: 5 } };
+    projects.changed(changed);
+    await projects.flush();
+    expect((await store.load(id)).settings).toEqual(changed.settings);
+  });
+
+  it('lists only its own projects, and flat art lists only its own', async () => {
+    const store = createMemoryProjectStore();
+    const flatArt = new Projects(store, FLAT_ART);
+    await flatArt.create('flat.svg', image, work());
+    const acrylics = new Projects(store, ACRYLIC);
+    await acrylics.create('frame.svg', image, acrylic);
+    await Promise.all([flatArt.refresh(), acrylics.refresh()]);
+    expect(flatArt.recent.map((p) => p.name)).toEqual(['flat.svg']);
+    expect(acrylics.recent.map((p) => p.name)).toEqual(['frame.svg']);
+  });
+
+  it('sends a flat-art project to flat art', async () => {
+    const store = createMemoryProjectStore();
+    const flatArt = new Projects(store, FLAT_ART);
+    await flatArt.create('flat.svg', image, work());
+    const id = flatArt.currentId ?? '';
+    expect(await new Projects(store, ACRYLIC).load(id)).toEqual({
+      kind: 'elsewhere',
+      applet: FLAT_ART,
+    });
   });
 });

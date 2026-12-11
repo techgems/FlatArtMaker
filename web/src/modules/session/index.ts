@@ -8,3 +8,4 @@ export {
   type SessionWork,
 } from './session.svelte';
 export { getSession, setSession } from './context';
+export { fileStem } from './utils/file-stem';

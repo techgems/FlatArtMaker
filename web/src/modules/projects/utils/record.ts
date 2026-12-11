@@ -1,4 +1,4 @@
-import type { EditLog, Settings } from '../../engine';
+import type { EditLog } from '../../engine';
 import { addApplet } from './add-applet';
 import { moveAddedIds } from './move-added-ids';
 
@@ -14,9 +14,10 @@ export interface ProjectRecord {
   readonly name: string;
   readonly createdAt: number;
   readonly updatedAt: number;
-  /** Versioned on its own; the engine migrates older settings. */
-  readonly settings: Settings;
-  readonly edits: EditLog;
+  /** The applet's settings, versioned on their own; its engine migrates older ones. */
+  readonly settings: object;
+  /** Flat art's edit log. An acrylic project has none. */
+  readonly edits?: EditLog;
 }
 
 /** Turns a record of one version into the next. */
@@ -66,7 +67,7 @@ export function migrate(
     typeof record.createdAt === 'number' &&
     typeof record.updatedAt === 'number' &&
     isObject(record.settings) &&
-    isObject(record.edits);
+    (record.edits === undefined || isObject(record.edits));
   if (!ok) throw new Error('This saved project is incomplete');
   // The shape is checked above; settings and edits are checked by the
   // engine when the project opens.

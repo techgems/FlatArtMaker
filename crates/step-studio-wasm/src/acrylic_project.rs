@@ -6,7 +6,9 @@ use crate::project::DEFAULT_LONGEST_SIDE;
 use crate::types::{AcrylicReport, LoadedAcrylicSvg, MeshPartInfo, Slicer};
 use crate::{mesh_buffers, wiring};
 use step_studio_domain::settings::PrintScale;
-use step_studio_domain::{AcrylicSettings, Error, ExportOptions, Label, Result, VectorModel};
+use step_studio_domain::{
+    AcrylicSettings, ColourInventory, Error, ExportOptions, Label, Result, VectorModel,
+};
 use step_studio_pipelines::{AcrylicPipeline, THUMBNAIL_SIDE};
 
 /// One open acrylic project. Its pipeline caches every stage, so a call
@@ -50,6 +52,12 @@ impl AcrylicProject {
     /// The settings, the colour roles among them.
     pub fn set_settings(&mut self, settings: AcrylicSettings) {
         self.pipeline.set_settings(settings);
+    }
+
+    /// The colours with their roles under the current settings, and the
+    /// verdict. Builds nothing.
+    pub fn inventory(&mut self) -> Result<ColourInventory> {
+        Ok(self.pipeline.inventory()?.clone())
     }
 
     /// The detected label map, one `u16` per source pixel: an index into

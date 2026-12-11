@@ -105,7 +105,8 @@ export function createLocalProjectStore(parts: LocalStoreParts): ProjectStore {
         createdAt: time,
         updatedAt: time,
         settings: project.settings,
-        edits: project.edits,
+        // An applet with no edit log stores none.
+        ...(project.edits === undefined ? {} : { edits: project.edits }),
       };
       const { images } = backends();
       await images.put(record.id, project.image);
@@ -134,7 +135,8 @@ export function createLocalProjectStore(parts: LocalStoreParts): ProjectStore {
       const record = readRecord(id);
       const image = await backends().images.get(id);
       if (image === undefined) throw new Error('That project’s image is missing');
-      return { ...summary(record), settings: record.settings, edits: record.edits, image };
+      const { settings, edits } = record;
+      return { ...summary(record), settings, ...(edits === undefined ? {} : { edits }), image };
     },
 
     async image(id) {

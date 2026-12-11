@@ -22,3 +22,14 @@ The web side of the acrylic engine, without any page yet: a client for the acryl
 - The engine client's contract tests pass against both the fake and the real worker client.
 - A saved acrylic project reopens with the same settings; a flat-art project list is unchanged.
 - `/` still loads no engine and no `.wasm` (task 30's rule).
+
+## Outcome
+- **Engine client** (in `modules/engine`, the only module that touches WASM or `Worker`): `AcrylicEngineClient` with `version`, `loadSvg`, `setSettings`, `inventory`, `detectedLabels`, `report`, `mesh`, `export3mf`, `exportStep` and `dispose`.
+  - `createWorkerAcrylicEngineClient` runs `acrylic-engine.worker.ts`, a worker of its own on the same `.wasm` as flat art's, using only `AcrylicEngine`. STEP loads on first use from `step-studio-wasm-step`, as for flat art.
+  - `createLazyAcrylicEngineClient` makes the worker on the first call. `App.svelte` wires it as `setAcrylicEngineClient(...)`, beside flat art's client.
+  - `createFakeAcrylicEngineClient` follows the engine's colour rule (darkness for two colours, otherwise lightness below 0.5 is lines; `ready` once every colour has a role) with canned geometry. The SVG reader both fakes use moved to `utils/fake-svg.ts`.
+  - `acrylicEngineClientContract` (12 cases) passes against the fake and the real WASM host, run in-process as flat art's contract is.
+- **One engine addition:** `AcrylicEngine.inventory()` (Rust, `step-studio-wasm`) gives the colours and verdict under the current settings without building, so reopening a project with saved roles gets its verdict. A Rust test covers it.
+- **Session** (`modules/acrylic-session`): `AcrylicSession` opens an SVG, holds the settings, and exposes `inventory`, `verdict`, `report` (size, parts, colour warning) and `progress`. Nothing is built while the verdict is `needsChoice`. Changes are debounced and stale results dropped, as in flat art's session; invalid saved settings fall back to the defaults with a message. Downloads reuse flat art's `Downloads` class, whose source now needs only `export3mf` and `exportStep` (`exportSvg` is optional, and an acrylic session has none).
+- **Saved projects:** `ProjectWork` is now the applet's own work (`settings`, plus `edits` only for flat art), and `Projects<W>` takes the applet's work type (flat art passes `SessionWork`, acrylic `AcrylicWork`). An acrylic record stores the original SVG, `applet: 'acrylic-flat-to-paint'`, the settings with the colour roles, and no `edits`. No schema bump: flat art's records keep their shape, and `migrate` accepts a record without `edits`. Thumbnails are the original file, as the store already does.
+- **Tests:** engine contract (fake + WASM) and the lazy client; session transitions (open, needs choice, roles, debounce, size, refused settings, failed SVG, saved round trip, fallback, autosave, downloads, close); acrylic project round trip, saving, per-applet lists, a flat-art project sent to flat art.

@@ -8,9 +8,10 @@ export class EngineStatus {
   version = $state<string | null>(null);
   error = $state<string | null>(null);
 
-  readonly #client: EngineClient;
+  readonly #client: Pick<EngineClient, 'version'>;
 
-  constructor(client: EngineClient) {
+  /** `client` is any engine client: each applet's has a `version`. */
+  constructor(client: Pick<EngineClient, 'version'>) {
     this.#client = client;
   }
 
