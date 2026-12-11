@@ -2,18 +2,28 @@
   import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
   import { Button } from '$shared/ui/button/index.js';
   import * as Select from '$shared/ui/select/index.js';
-  import { getSession } from '../../session';
-  import { Downloads } from '../downloads.svelte';
+  import { Downloads, type DownloadSource } from '../downloads.svelte';
   import { SLICERS } from '../utils/slicer-choice';
 
-  const session = getSession();
-  const downloads = new Downloads(session);
+  interface Props {
+    /** The open project's session; fixed for the bar's life. */
+    source: DownloadSource;
+    /**
+     * The model is current. Pending settings would be missed by an export
+     * started now.
+     */
+    ready: boolean;
+    /** Offer the SVG download (flat art; not an acrylic SVG project). */
+    svg?: boolean;
+  }
+
+  let { source, ready, svg = false }: Props = $props();
+
+  // svelte-ignore state_referenced_locally
+  const downloads = new Downloads(source);
   const id = $props.id();
 
-  // Pending settings would be missed by an export started now.
-  const disabled = $derived(
-    session.phase !== 'ready' || session.updating || downloads.working !== null,
-  );
+  const disabled = $derived(!ready || downloads.working !== null);
   const slicerLabel = $derived(SLICERS.find((s) => s.id === downloads.slicer)?.label ?? '');
 </script>
 
@@ -48,9 +58,11 @@
     {/if}
     Download STEP
   </Button>
-  <Button variant="outline" {disabled} onclick={() => void downloads.download('svg')}>
-    Download SVG
-  </Button>
+  {#if svg}
+    <Button variant="outline" {disabled} onclick={() => void downloads.download('svg')}>
+      Download SVG
+    </Button>
+  {/if}
   <span class="sr-only" aria-live="polite">
     {downloads.working ? `Preparing the ${downloads.working.toUpperCase()} file…` : ''}
   </span>

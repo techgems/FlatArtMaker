@@ -35,3 +35,43 @@ Open the applet: flip it from `soon` to `ready` and give it a page where the use
   - the project saves, appears under **Recent projects**, and reopens with the same settings
   - no console errors; no horizontal scroll at 390 px
 - `/` still loads no engine and no `.wasm`; its Lighthouse numbers (task 30) hold.
+
+## Outcome
+- **Registry:** `acrylic-flat-to-paint` is `ready` with a lazy `page` (`modules/acrylic`). The sidebar, router and home page link to it; `registry.test.ts` expects both applets ready.
+- **Page** (`modules/acrylic`, `AcrylicPage`): mirrors flat art's page on `AcrylicSession` (task 37). It has its own `Projects<AcrylicWork>`, follows `/acrylic-flat-to-paint/<id>`, and puts its own engine's version in the top bar badge.
+  - **Start screen:** the black-and-white SVG notice (colour images and colour SVGs aren't inputs; make the SVG beforehand in **Inkscape: Path → Trace Bitmap**, still the menu path in Inkscape 1.x; what an SVG may contain), then **My projects** with the new-project card.
+  - **Refusals:**
+    - A PNG/JPG/WebP gets "… isn't an SVG. SVG only, for now …" through a `refuse` prop that `NewProjectCard` and `UploadZone` now take; flat art keeps its own.
+    - Unsupported SVG content shows the engine's message, for example the gradient one.
+    - A `needsChoice` verdict closes the session and shows "more than two colours … comes later", without creating a project.
+  - **Controls** (`AcrylicControlsPanel`, `AcrylicControls`):
+    - Line height C reuses flat art's colour-height limits.
+    - Base height B runs 1–10 mm, so it never reaches 0.
+    - Size reuses `SizeControl`, through a new `SizeSource` interface instead of flat art's controls type.
+    - **Fill holes in base** is on by default.
+    - There is no colour, min-width, threshold or editor control.
+  - **Defaults** (set by the user, 2026-12-11): a new project opens with **B 1 mm** and the art's **longest side at 200 mm** (200 × 200 for square art), from `ACRYLIC_DEFAULTS` in `modules/acrylic-session`. The session sends them to the engine right after loading, and the saved-settings fallback uses them too. The engine's and CLI's defaults (3.4 mm, 100 mm) are unchanged, so matching the CLI needs `--base-height 1 --size-x <width>`.
+  - **Previews** (`AcrylicPreviewPanel`): **Original** and **3D**, opening on 3D. 3D is the shared viewer, through `MeshView` (split out of `ModelView`, which flat art still uses unchanged).
+  - **Downloads:** `DownloadBar` takes `ready` and an optional `svg` flag. Flat art passes `svg`; acrylic shows the slicer choice, **Download 3MF** and **Download STEP**, with no SVG.
+- **Shell:** the top bar's page items now have a 16rem flex basis, so under a long title ("Acrylic flat to paint") they wrap onto their own line at 390 px instead of overflowing. Wide screens are unchanged.
+- **Project cards** (set by the user, 2026-12-11): thumbnails in **My projects** sit on white instead of the dark card. Line art and traced SVGs leave everything outside the drawing transparent, so their dark lines vanished. This is the shared `ProjectGrid`, so flat art's cards get white too.
+- **Checks:**
+  - `./ci.ps1` passes.
+  - `npm test`: 28 files, 240 tests.
+- **In the browser** (dev server, fixtures from `fixtures/acrylic/`):
+  - The applet shows as ready in the sidebar, with the notice.
+  - `black-and-white.svg` opens on 3D, with a white base and black lines; Original shows the SVG.
+  - `gradient.svg` is refused, naming the gradient, and a PNG gets "SVG only".
+  - `navy-on-cream.svg` opens on 3D. A four-colour SVG gets the "comes later" message, with no project.
+  - Setting C to 8 raises the lines. Typing 0 for B gives 1.
+  - X 200 sets Y to 200 and rescales the model, and Fill holes toggles.
+  - There is no SVG button.
+  - With C 8, B 1, 200 mm and no fill, the PrusaSlicer 3MF, the Bambu 3MF and the STEP are **byte-identical** to `stepstudio acrylic` with the same flags.
+  - The project shows under My projects and reopens (by URL and by reload) with C 8, B 1, 200 × 200 and fill off.
+  - No console errors on the current loads.
+  - No horizontal scroll at 390 px on the acrylic start screen, the acrylic project, flat art's project and `/`.
+- **`/`:**
+  - The production build requests no `.wasm` and no worker. Scripts on the critical path come to about 95 kB gzipped: `index` and a new shared `context` chunk, the same code task 32 had in `index` and `check`.
+  - Lighthouse 13.6.0, headless Edge, mobile, `vite preview`: accessibility **100**, best practices **100**, CLS 0.0025 on every run.
+  - Performance ran 70–94 on this machine today. HEAD (2f44cae), built and measured alternately under the same load, scored 75–94, with the same simulated-LCP outliers (about 4.5–5.5 s; observed LCP 150–300 ms on the hero image). So the change doesn't move it; the machine was slower than for task 32's 97–98.
+- **Found along the way:** the Vite dev server's Tailwind scan didn't see the new `modules/acrylic` folder until the server restarted (its grid classes were missing). The production build is unaffected.

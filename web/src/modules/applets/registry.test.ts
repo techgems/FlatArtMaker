@@ -20,9 +20,12 @@ describe('applet registry', () => {
     }
   });
 
-  it('lists flat art as ready and acrylic flat to paint as coming soon', () => {
-    expect(readyApplets().map((applet) => applet.id)).toEqual(['flat-art']);
-    expect(findApplet('acrylic-flat-to-paint')?.status).toBe('soon');
+  it('lists flat art and acrylic flat to paint as ready', () => {
+    expect(readyApplets().map((applet) => applet.id)).toEqual([
+      'flat-art',
+      'acrylic-flat-to-paint',
+    ]);
+    expect(findApplet('acrylic-flat-to-paint')?.status).toBe('ready');
   });
 
   it('finds nothing for an unknown id', () => {

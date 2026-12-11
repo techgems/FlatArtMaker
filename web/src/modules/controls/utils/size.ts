@@ -10,6 +10,13 @@ export interface PrintSize {
 /** Which size the user set: a box, or the slider (the longest side). */
 export type SizeSide = 'x' | 'y' | 'longest';
 
+/** What the size control shows and sets: each applet's controls give it. */
+export interface SizeSource {
+  readonly size: PrintSize;
+  readonly longestSide: number;
+  setSize(side: SizeSide, mm: number): void;
+}
+
 export function printSize(scale: number, bounds: ArtBounds): PrintSize {
   return { x: scale * bounds.width, y: scale * bounds.height };
 }

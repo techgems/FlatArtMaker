@@ -77,7 +77,9 @@
       {@const label = supported ? project.name : `${project.name} (no longer supported)`}
       <li class="relative aspect-square" title={project.name}>
         <Card.Root class="absolute inset-0 gap-0 p-0">
-          <!-- The image fills the whole card; the date sits over its bottom edge. -->
+          <!-- The image fills the whole card; the date sits over its bottom edge.
+               White behind it: line art and traced SVGs leave everything outside the
+               drawing transparent, and dark lines vanish on the dark card. -->
           {#if onopen}
             <button
               type="button"
@@ -86,7 +88,7 @@
               onclick={() => onopen(project.id)}
             >
               {#if url}
-                <img class="size-full object-cover" src={url} alt="" />
+                <img class="size-full bg-white object-cover" src={url} alt="" />
               {:else}
                 <span class="p-4 text-center font-semibold">{project.name}</span>
               {/if}
@@ -98,7 +100,7 @@
               aria-label="{label}, last updated {date}"
             >
               {#if url}
-                <img class="size-full object-cover" src={url} alt="" />
+                <img class="size-full bg-white object-cover" src={url} alt="" />
               {:else}
                 <span class="p-4 text-center font-semibold">{project.name}</span>
               {/if}

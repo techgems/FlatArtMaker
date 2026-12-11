@@ -22,8 +22,9 @@
     <h1 class="m-0 text-base font-semibold">{pageTitle(router.route, APPLETS)}</h1>
   {/if}
   {#if slot.content}
-    <!-- The open page's own items, such as its file name and downloads. -->
-    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+    <!-- The open page's own items, such as its file name and downloads. Their 16rem basis
+         moves them under a long title on narrow screens instead of squeezing them. -->
+    <div class="flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-x-3 gap-y-2">
       {#key slot.content}
         <TopBarOutlet content={slot.content} />
       {/key}

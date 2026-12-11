@@ -161,7 +161,9 @@
     <span class="min-w-0 truncate text-muted-foreground">{session.name}</span>
   {/if}
   <div class="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
-    {#if session.phase === 'ready'}<DownloadBar />{/if}
+    {#if session.phase === 'ready'}
+      <DownloadBar source={session} ready={!session.updating} svg />
+    {/if}
     <EngineBadge />
   </div>
 </TopBarActions>

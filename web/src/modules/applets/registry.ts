@@ -48,7 +48,8 @@ export const APPLETS: readonly Applet[] = [
     description: 'Black and white line art to raised lines you paint by hand.',
     icon: BrushIcon,
     path: '/acrylic-flat-to-paint',
-    status: 'soon',
+    status: 'ready',
+    page: () => import('../acrylic').then((module) => ({ default: module.AcrylicPage })),
   },
 ];
 

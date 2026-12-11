@@ -1,15 +1,20 @@
 <script lang="ts">
   import * as Card from '$shared/ui/card/index.js';
   import { UploadZone } from '../upload-zone.svelte';
-  import { SVG_TYPE } from '../utils/accepted';
+  import { SVG_TYPE, refusal } from '../utils/accepted';
 
   interface Props {
     onfile: (file: File) => void;
+    /** Why a file that isn't an SVG was refused; flat art's message if not given. */
+    refuse?: (file: File) => string;
   }
 
-  let { onfile }: Props = $props();
+  let { onfile, refuse }: Props = $props();
 
-  const zone = new UploadZone((file) => onfile(file));
+  const zone = new UploadZone(
+    (file) => onfile(file),
+    (file) => (refuse ?? refusal)(file),
+  );
 </script>
 
 <!-- Fills its grid cell; the whole card is the file picker's label. -->

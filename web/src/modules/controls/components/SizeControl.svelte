@@ -1,12 +1,11 @@
 <script lang="ts">
   import { Label } from '$shared/ui/label/index.js';
   import { Slider } from '$shared/ui/slider/index.js';
-  import type { Controls } from '../controls.svelte';
   import { LIMITS } from '../utils/limits';
-  import { roundMm } from '../utils/size';
+  import { roundMm, type SizeSource } from '../utils/size';
   import NumberBox from './NumberBox.svelte';
 
-  let { controls }: { controls: Controls } = $props();
+  let { controls }: { controls: SizeSource } = $props();
 
   const id = $props.id();
   const { min, max } = LIMITS.longestSide;
