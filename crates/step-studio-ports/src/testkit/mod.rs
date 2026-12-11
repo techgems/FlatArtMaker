@@ -18,6 +18,7 @@ pub mod colour_mapper;
 pub mod curve_fitter;
 pub mod exporter;
 pub mod fixtures;
+pub mod gap_finder;
 mod geometry;
 pub mod mesh;
 pub mod mesh_builder;

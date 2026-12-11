@@ -33,6 +33,7 @@ step-studio-3mf = { path = "../step-studio-3mf" }
 step-studio-read-usvg = { path = "../step-studio-read-usvg" }
 step-studio-flatten-linesweeper = { path = "../step-studio-flatten-linesweeper" }
 step-studio-vector = { path = "../step-studio-vector" }
+step-studio-gaps = { path = "../step-studio-gaps" }
 
 [dev-dependencies]
 step-studio-ports = { workspace = true, features = ["testkit"] }

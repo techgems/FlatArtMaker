@@ -1391,6 +1391,7 @@ dependencies = [
  "step-studio-3mf",
  "step-studio-domain",
  "step-studio-flatten-linesweeper",
+ "step-studio-gaps",
  "step-studio-mapping",
  "step-studio-mesh",
  "step-studio-pipelines",
@@ -1448,6 +1449,14 @@ version = "0.1.0"
 dependencies = [
  "kurbo",
  "linesweeper",
+ "step-studio-domain",
+ "step-studio-ports",
+]
+
+[[package]]
+name = "step-studio-gaps"
+version = "0.1.0"
+dependencies = [
  "step-studio-domain",
  "step-studio-ports",
 ]

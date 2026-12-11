@@ -2,7 +2,7 @@
 
 Everything in the [master spec](../SPEC.md) applies. **Pipeline**, its numbered steps, **SVG import** and the controls refer to the [flat-art spec](flat-art.md).
 
-**History:** this started as **outline mode** in the flat-art spec. On 2026-11-24 it became the **outline art** applet, and the same day the user renamed and redefined it as this one. Outline art's regions, colour suggestions and grouping are gone. On 2026-11-25 the user limited the inputs to black-and-white art. On 2026-12-07 the user lifted that limit for SVGs: an SVG of any colours is accepted, and its colours are read as base or lines, while the **output** stays black and white. On 2026-12-10 the user renamed the black role from art to lines, so "art" means only the input, and set that an SVG is refused for a gap in a line that encloses outside, not for having only one colour.
+**History:** this started as **outline mode** in the flat-art spec. On 2026-11-24 it became the **outline art** applet, and the same day the user renamed and redefined it as this one. Outline art's regions, colour suggestions and grouping are gone. On 2026-11-25 the user limited the inputs to black-and-white art. On 2026-12-07 the user lifted that limit for SVGs: an SVG of any colours is accepted, and its colours are read as base or lines, while the **output** stays black and white. On 2026-12-10 the user renamed the black role from art to lines, so "art" means only the input, and set that an SVG is refused for a gap in a line that encloses outside, not for having only one colour. On 2026-12-11 the user set that the lines must close into a closed outline: wide breaks are refused too, whether or not holes are filled.
 
 **When:** after flat-art v1 (its milestones 0–5).
 
@@ -56,12 +56,16 @@ The UI says what art the applet takes before upload, as flat art says what art i
   - **When the engine can't decide** — two colours of equal lightness, or a single colour the suggestion calls base, which would leave no lines — the pre-screen opens as it does for three colours.
   - **Everything else the SVG may hold** is as flat art's **SVG import** says: gradients, patterns, embedded images, text, masks, filters and partial opacity are still refused, naming what's wrong.
   - Set by the user, 2026-12-07. Before that, only `#000000` and `#ffffff` were accepted and any other fill was refused.
-- **Gaps:** an SVG with a gap in a line that encloses outside is refused.
-  - **Why:** the base fills only the outside areas the lines fully close (see **Output model**). A gap of any width leaves every area behind it with no base: on 2026-12-10 a gap of 0.06 mm at 100 mm already did.
-  - **The rule:** close the lines over every opening up to **5 px** wide in the 1024 px image space (about 0.5% of the longest side). An outside area that this encloses, and that no line encloses as drawn, is behind a gap. The message says where the gap is.
-  - **Wider openings are intended,** such as notches in the outline or bays, and are left as they are. Measuring in image space, not millimetres, means the X/Y size never changes the verdict: a file is accepted or refused once, at upload.
+- **Gaps:** the lines must close into a closed outline. An SVG whose lines leave a gap to outside is refused: if the art can't make a closed shape, the applet can't work.
+  - **Why:** the base fills only the outside areas the lines fully close (see **Output model**). A gap of any width leaves every area behind it with no base: on 2026-12-10 a gap of 0.06 mm at 100 mm already did, and on 2026-12-11 a ring left unfinished over about 110 px left a band of about 8% of the image with none.
+  - **How a gap is found:** close the lines over every opening up to a width, then look for outside that this encloses and no line encloses as drawn. Of that, only the part farther than the width from the outside, walking through outside, counts as **behind** the gap; the rest is the opening itself, or a notch or bay the closing filled in. Two rules, in the 1024 px image space:
+    - **Narrow gaps:** openings up to **5 px** (about 0.5% of the longest side), with at least **25 px²** behind. These catch a line that almost meets itself, however small the area behind.
+    - **Wide breaks:** openings up to **120 px** (about 12% of the longest side), with at least **10,000 px²** behind (about 1% of a square image). These catch an outline left unfinished.
+  - **Shallow openings are intended,** such as notches in the outline or bays no deeper than they are wide, and are left as they are. Measuring in image space, not millimetres, means the X/Y size never changes the verdict: a file is accepted or refused once, at upload.
+  - **Always checked,** whether or not "Fill holes in base" is on.
+  - **The message** says where each gap is.
   - **Only gaps to outside are checked.** A gap between two areas to paint, where paint would run from one into the other, is not (see **Known limits**).
-  - Set by the user, 2026-12-10.
+  - Set by the user, 2026-12-10; the wide-break rule and "always checked" on 2026-12-11. Before that, only openings up to 5 px were checked and wider ones were taken as intended.
 - **No threshold:** the colours already say which faces are lines.
 
 ### Pre-screen (an SVG with more than two colours)
@@ -121,6 +125,4 @@ As flat art: the original file, the settings (with the threshold and the thicken
 - **Thickening eats into the areas to paint.** At small print sizes, small areas can close up.
 - **Nothing checks line width on an SVG.** A line too thin to print, or too thin to hold the paint back, prints as it is. The user judges that in their own editor.
 - **Two colours is a lossy reading.** Art with real colour in it loses that colour: every shape becomes either a raised line or a space to paint. That's the point of the applet, but it means a colour illustration rarely makes a good input.
-
-## Open questions
-- **Gaps with "Fill holes in base" off:** with it off no enclosed area gets a base, so a gap changes nothing. Should the gap check still refuse the file, or run only while holes are filled?
+- **A wide break into a small area isn't caught.** An unfinished outline counts only when the area behind it reaches 10,000 px², beyond 120 px of the break.

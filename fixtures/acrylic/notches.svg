@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- A solid square with notches 20 and 30 px wide cut into its edges. -->
+  <path fill="#000000" d="M0 0H200V120H220V0H1024V300H874V330H1024V1024H820V904H800V1024H0V520H150V500H0Z"/>
+</svg>

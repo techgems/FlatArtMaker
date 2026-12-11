@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- A solid square with a 4 px pocket just behind a 1 px opening: a speck. -->
+  <path fill="#000000" d="M0 0H501V2H500V6H504V2H502V0H1024V1024H0Z"/>
+</svg>

@@ -8,8 +8,8 @@
 
 use crate::settings::{CurveTolerance, LayerHeight, PrintScale};
 use crate::{
-    ColourMapping, ColourName, Error, Oklab, OutputColour, OutputColourId, OutputPalette, Result,
-    Rgb,
+    ColourMapping, ColourName, Error, Oklab, OutputColour, OutputColourId, OutputPalette, Px,
+    PxPoint, Result, Rgb,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -203,6 +203,45 @@ impl ColourInventory {
                 .collect(),
         })
     }
+}
+
+/// A gap in the lines' outline: an opening, narrow or wide, with an
+/// outside area behind it that would get no base
+/// (`specs/acrylic-flat-to-paint.md`, "Gaps").
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub struct Gap {
+    /// The middle of the opening, in source pixels from the art's top left.
+    pub at: PxPoint,
+    /// The area cut off behind it, in square source pixels: the part
+    /// farther than the gap width from the outside, walking through outside.
+    pub behind: f64,
+}
+
+/// What counts as a gap. Fixed by the spec, so not a user setting.
+#[derive(Debug, Clone, Copy, PartialEq, Hash)]
+pub struct GapSettings {
+    /// Openings up to this wide close.
+    pub width: Px,
+    /// An area behind a gap smaller than this, in square source pixels, is
+    /// not a gap: noise from sampling near-touching shapes for narrow gaps,
+    /// a shallow notch or bay for wide ones.
+    pub min_behind: Px,
+}
+
+impl GapSettings {
+    /// Narrow gaps: 5 px of the 1024 px image space, and a 5 × 5 px floor.
+    pub const NARROW: Self = Self {
+        width: Px(5.0),
+        min_behind: Px(25.0),
+    };
+
+    /// Wide breaks, an outline left unfinished: 120 px of the 1024 px image
+    /// space, and a floor of 10,000 px², about 1% of a square image.
+    pub const WIDE: Self = Self {
+        width: Px(120.0),
+        min_behind: Px(10_000.0),
+    };
 }
 
 /// All the acrylic applet's settings. Versioned like flat art's
