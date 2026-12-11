@@ -1,0 +1,5 @@
+prusa.3mf       1935 bytes  fnv1a cb95ff386bac14f9
+bambu.3mf       1836 bytes  fnv1a e9ba989a3f06b7e1
+step           16135 bytes  fnv1a 2779472042fe6be1
+Base   slot 1  z 0.00-3.40      28 triangles     33933.691 mm³
+Lines  slot 2  z 3.40-4.40      32 triangles      1896.294 mm³

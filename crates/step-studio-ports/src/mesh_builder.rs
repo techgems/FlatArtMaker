@@ -23,6 +23,10 @@ use step_studio_domain::{MeshModel, Result, VectorModel};
 /// - **Colour parts:** one per output colour that has faces, in palette
 ///   order, the base colour included. Each runs from B to B + C, or from 0
 ///   to C with no base.
+/// - **No base colour layer:** with a base and
+///   `model.extrusion.base_colour_layer` off, the base colour has no colour
+///   part: its faces are only base. Everything else is as above. With no
+///   base the setting is ignored.
 /// - **Watertight:** every part's mesh is closed and faces outward, as
 ///   `testkit::mesh::assert_watertight` checks.
 /// - **Triangulation** goes only through `triangulator`.

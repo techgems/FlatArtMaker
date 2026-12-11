@@ -6,13 +6,27 @@
 //! [`Role::Lines`] black (spec, "Goal"). Reading the input's colours into
 //! roles is the only colour decision.
 
+use crate::bounded::bounded_f64;
 use crate::settings::{CurveTolerance, LayerHeight, PrintScale};
 use crate::{
-    ColourMapping, ColourName, Error, Oklab, OutputColour, OutputColourId, OutputPalette, Px,
+    ColourMapping, ColourName, Error, Mm, Oklab, OutputColour, OutputColourId, OutputPalette, Px,
     PxPoint, Result, Rgb,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+
+bounded_f64!(
+    /// B, the acrylic base height. At least 1 mm: the base is what gets
+    /// painted, so it is never left out (spec, "Output model").
+    BaseHeight(Mm), "base height", min = 1.0, min_inclusive = true, max = LayerHeight::MAX
+);
+
+impl BaseHeight {
+    /// The same height as a [`LayerHeight`], which every base height is.
+    pub fn layer_height(self) -> LayerHeight {
+        LayerHeight::new_unchecked(self.0)
+    }
+}
 
 /// What a colour of the input becomes in the output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -253,8 +267,8 @@ pub struct AcrylicSettings {
     pub version: u32,
     /// C: the height of the lines above the base.
     pub line_height: LayerHeight,
-    /// B: the base height. Never 0: the base is what gets painted.
-    pub base_height: LayerHeight,
+    /// B: the base height. At least 1 mm: the base is what gets painted.
+    pub base_height: BaseHeight,
     pub scale: PrintScale,
     /// Put the base under areas inside the lines that count as outside.
     pub fill_base_holes: bool,
@@ -272,7 +286,7 @@ impl AcrylicSettings {
         Self {
             version: Self::CURRENT_VERSION,
             line_height: LayerHeight::new_unchecked(1.0),
-            base_height: LayerHeight::new_unchecked(3.4),
+            base_height: BaseHeight::new_unchecked(3.4),
             scale,
             fill_base_holes: true,
             curve_tolerance: CurveTolerance::new_unchecked(0.02),
@@ -310,7 +324,7 @@ impl<'de> Deserialize<'de> for AcrylicSettings {
 struct SavedAcrylicSettings {
     version: u32,
     line_height: LayerHeight,
-    base_height: LayerHeight,
+    base_height: BaseHeight,
     scale: PrintScale,
     fill_base_holes: bool,
     curve_tolerance: CurveTolerance,
@@ -380,10 +394,19 @@ mod tests {
     fn defaults_are_valid_and_fill_holes() {
         let s = AcrylicSettings::with_defaults(scale());
         assert!(LayerHeight::new(s.line_height.get()).is_ok());
-        assert!(LayerHeight::new(s.base_height.get()).is_ok());
+        assert!(BaseHeight::new(s.base_height.get()).is_ok());
         assert!(CurveTolerance::new(s.curve_tolerance.get()).is_ok());
         assert!(s.fill_base_holes);
         assert!(s.roles.choices().is_empty());
+    }
+
+    #[test]
+    fn the_base_is_at_least_one_mm() {
+        assert!(BaseHeight::new(Mm(0.99)).is_err());
+        let one = BaseHeight::new(Mm(1.0)).unwrap();
+        assert_eq!(one.layer_height().get(), Mm(1.0));
+        assert!(BaseHeight::new(Mm(LayerHeight::MAX)).is_ok());
+        assert!(BaseHeight::new(Mm(LayerHeight::MAX + 0.1)).is_err());
     }
 
     #[test]
@@ -401,6 +424,8 @@ mod tests {
         for (field, bad) in [
             ("baseHeight", serde_json::Value::Null),
             ("baseHeight", 0.0.into()),
+            ("baseHeight", 0.99.into()),
+            ("baseHeight", 10.5.into()),
             ("lineHeight", (-1.0).into()),
             ("scale", 0.0.into()),
             ("curveTolerance", 5.0.into()),

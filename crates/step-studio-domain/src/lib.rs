@@ -22,8 +22,8 @@ mod units;
 mod vector;
 
 pub use acrylic::{
-    AcrylicSettings, ColourInventory, ColourRoles, Gap, GapSettings, InventoryColour, Role,
-    RoleChoice, Verdict,
+    AcrylicSettings, BaseHeight, ColourInventory, ColourRoles, Gap, GapSettings, InventoryColour,
+    Role, RoleChoice, Verdict,
 };
 pub use border_map::{
     Border, BorderEnds, BorderId, BorderMap, Face, Junction, JunctionId, Loop, LoopStep,

@@ -204,6 +204,32 @@ fn inside(p: P2, ring: &[P2]) -> bool {
     result
 }
 
+/// Per border, whether it lies inside the set's outermost outlines: on a
+/// hole, or on an area inside a hole. Filling the outermost outlines
+/// covers these borders on both sides.
+pub fn enclosed(placed: &Placed, member: &[[bool; 2]]) -> Result<Vec<bool>> {
+    let all = loops(placed, member)?;
+    let outers: Vec<usize> = (0..all.len())
+        .filter(|&i| signed_area(placed, &all[i]) > 0.0)
+        .collect();
+    let rings: Vec<Vec<P2>> = outers.iter().map(|&i| polyline(placed, &all[i])).collect();
+    let mut enclosed = vec![false; member.len()];
+    for (i, lp) in all.iter().enumerate() {
+        // A point away from the loop's ends, which may touch another loop.
+        let probe = point(&oriented(placed, lp[0])[0], 0.5);
+        let outermost = outers
+            .iter()
+            .zip(&rings)
+            .all(|(&k, ring)| k == i || !inside(probe, ring));
+        if !(outermost && outers.contains(&i)) {
+            for step in lp {
+                enclosed[step.border] = true;
+            }
+        }
+    }
+    Ok(enclosed)
+}
+
 /// The set's areas: each outer loop with the holes inside it.
 pub fn areas(placed: &Placed, member: &[[bool; 2]]) -> Result<Vec<Area>> {
     let all = loops(placed, member)?;

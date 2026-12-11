@@ -43,6 +43,7 @@ fn model(labels: &LabelMap, base: f64, fill: bool) -> VectorModel {
             colour: LayerHeight::new(Mm(1.0)).unwrap(),
             base: LayerHeight::optional(Mm(base)).unwrap(),
             fill_base_holes: fill,
+            base_colour_layer: true,
         },
     }
 }

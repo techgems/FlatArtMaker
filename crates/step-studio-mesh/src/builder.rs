@@ -64,7 +64,8 @@ impl MeshBuilder for Extruder {
         let mut parts = Vec::new();
 
         // The base is a slab of its own, whatever colour it's printed in:
-        // the base colour's faces get a colour part like any other.
+        // the base colour's faces get a colour part like any other, unless
+        // `base_colour_layer` is off.
         if let (Some(b), false) = (base, regions.regions.is_empty()) {
             let colour = palette
                 .base()
@@ -80,9 +81,12 @@ impl MeshBuilder for Extruder {
         }
 
         let floor = base.unwrap_or(0.0);
+        // Off, the base colour's faces are only base (the acrylic applet).
+        let only_base =
+            |id| base.is_some() && !model.extrusion.base_colour_layer && palette.base() == Some(id);
         for colour in palette.colours() {
             let id: OutputColourId = colour.id;
-            if !map.faces.iter().any(|f| f.colour == id) {
+            if !map.faces.iter().any(|f| f.colour == id) || only_base(id) {
                 continue;
             }
             let heights: Vec<_> = (0..regions.regions.len())

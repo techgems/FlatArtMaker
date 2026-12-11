@@ -279,6 +279,7 @@ pub fn vector_model() -> VectorModel {
             colour: LayerHeight::new(Mm(1.0)).expect("valid height"),
             base: Some(LayerHeight::new(Mm(2.0)).expect("valid height")),
             fill_base_holes: true,
+            base_colour_layer: true,
         },
     }
 }

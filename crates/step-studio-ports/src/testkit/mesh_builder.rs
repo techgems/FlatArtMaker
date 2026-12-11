@@ -61,6 +61,41 @@ pub fn run(builder: &dyn MeshBuilder, triangulator: &dyn Triangulator) {
         "with base: White",
     );
 
+    // No layer for the base colour: Black's ring is only base, so the
+    // parts are the base, as before, and White.
+    let case = "no base colour layer";
+    let base_only = VectorModel {
+        extrusion: step_studio_domain::settings::Extrusion {
+            base_colour_layer: false,
+            ..model.extrusion
+        },
+        ..model.clone()
+    };
+    let built = build(&base_only, case);
+    check_parts(&built, &[(PartKind::Base, 0), (PartKind::Colour, 1)], case);
+    check_heights(&built.parts[0].mesh, 0.0, 2.0, case);
+    check_heights(&built.parts[1].mesh, 2.0, 3.0, case);
+    check_volume(&built.parts[0].mesh, 3200.0, case);
+    check_volume(&built.parts[1].mesh, 400.0, case);
+    check_shared(&built.parts[1].mesh, &built.parts[0].mesh, case);
+
+    // No base: one part per colour, from z = 0, the setting ignored.
+    let case = "no base, no base colour layer";
+    let flat = VectorModel {
+        extrusion: step_studio_domain::settings::Extrusion {
+            base: None,
+            base_colour_layer: false,
+            ..model.extrusion
+        },
+        ..model.clone()
+    };
+    let built = build(&flat, case);
+    check_parts(
+        &built,
+        &[(PartKind::Colour, 0), (PartKind::Colour, 1)],
+        case,
+    );
+
     // No base: one part per colour, from z = 0.
     let flat = VectorModel {
         extrusion: step_studio_domain::settings::Extrusion {

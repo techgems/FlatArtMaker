@@ -147,6 +147,7 @@ impl Settings {
             colour: self.colour_height,
             base: self.base_height,
             fill_base_holes: self.advanced.fill_base_holes,
+            base_colour_layer: true,
         }
     }
 }
@@ -311,6 +312,16 @@ pub struct Extrusion {
     pub colour: LayerHeight,
     pub base: Option<LayerHeight>,
     pub fill_base_holes: bool,
+    /// With a base, whether the base colour's faces also get a colour layer
+    /// from B to B + C, like every other colour (flat art). Off, they are
+    /// only base, its top face between the other colours (the acrylic
+    /// applet). Ignored with no base. Defaults to on.
+    #[serde(default = "on")]
+    pub base_colour_layer: bool,
+}
+
+fn on() -> bool {
+    true
 }
 
 #[cfg(test)]
@@ -381,6 +392,16 @@ mod tests {
         assert!(LayerHeight::new(s.colour_height.get()).is_ok());
         assert!(CurveTolerance::new(s.advanced.curve_tolerance.get()).is_ok());
         assert_eq!(s.advanced.output_colours, None, "no colour count set");
+    }
+
+    #[test]
+    fn flat_art_raises_the_base_colour_and_saved_extrusions_default_to_it() {
+        let extrusion = Settings::with_defaults(scale()).extrusion();
+        assert!(extrusion.base_colour_layer);
+        let mut json = serde_json::to_value(extrusion).unwrap();
+        json.as_object_mut().unwrap().remove("baseColourLayer");
+        let read: Extrusion = serde_json::from_value(json).unwrap();
+        assert!(read.base_colour_layer);
     }
 
     #[test]
