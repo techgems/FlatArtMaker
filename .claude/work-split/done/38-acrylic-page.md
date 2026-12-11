@@ -50,7 +50,7 @@ Open the applet: flip it from `soon` to `ready` and give it a page where the use
     - Line height C reuses flat art's colour-height limits.
     - Base height B runs 1–10 mm, so it never reaches 0.
     - Size reuses `SizeControl`, through a new `SizeSource` interface instead of flat art's controls type.
-    - **Fill holes in base** is on by default.
+    - **Fill holes in base** is always on, with no control (set by the user, 2026-12-11, after this task closed). `withFixedSettings` in `modules/acrylic-session` turns it on for new projects, saved projects and every change. `specs/acrylic-flat-to-paint.md` ("Kept from flat art") still lists it as a control.
     - There is no colour, min-width, threshold or editor control.
   - **Defaults** (set by the user, 2026-12-11): a new project opens with **B 1 mm** and the art's **longest side at 200 mm** (200 × 200 for square art), from `ACRYLIC_DEFAULTS` in `modules/acrylic-session`. The session sends them to the engine right after loading, and the saved-settings fallback uses them too. The engine's and CLI's defaults (3.4 mm, 100 mm) are unchanged, so matching the CLI needs `--base-height 1 --size-x <width>`.
   - **Previews** (`AcrylicPreviewPanel`): **Original** and **3D**, opening on 3D. 3D is the shared viewer, through `MeshView` (split out of `ModelView`, which flat art still uses unchanged).

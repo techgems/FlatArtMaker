@@ -58,10 +58,6 @@ export class AcrylicControls implements SizeSource {
     return longestSide(this.#settings().scale, this.#bounds());
   }
 
-  get fillBaseHoles(): boolean {
-    return this.#settings().fillBaseHoles;
-  }
-
   setLineHeight(value: number): void {
     const lineHeight = fit(value, ACRYLIC_LIMITS.lineHeight);
     if (lineHeight !== null) this.#update({ lineHeight });
@@ -75,10 +71,6 @@ export class AcrylicControls implements SizeSource {
   setSize(side: SizeSide, mm: number): void {
     const scale = scaleFor(side, mm, this.#bounds());
     if (scale !== null) this.#update({ scale });
-  }
-
-  setFillBaseHoles(on: boolean): void {
-    this.#update({ fillBaseHoles: on });
   }
 
   #settings(): AcrylicSettings {

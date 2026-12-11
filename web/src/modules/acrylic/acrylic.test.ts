@@ -33,11 +33,7 @@ describe('AcrylicControls', () => {
   it('reads the settings', () => {
     const controls = new AcrylicControls(source());
     expect(controls.ready).toBe(true);
-    expect([controls.lineHeight, controls.baseHeight, controls.fillBaseHoles]).toEqual([
-      1,
-      3.4,
-      true,
-    ]);
+    expect([controls.lineHeight, controls.baseHeight]).toEqual([1, 3.4]);
     expect(controls.size).toEqual({ x: 100, y: 50 });
     expect(controls.longestSide).toBe(100);
   });
@@ -72,11 +68,10 @@ describe('AcrylicControls', () => {
     expect(controls.size.y).toBeCloseTo(80);
   });
 
-  it('switches Fill holes in base and keeps the colour roles', () => {
+  it('keeps the colour roles through a change', () => {
     const session = source();
     const controls = new AcrylicControls(session);
-    controls.setFillBaseHoles(false);
-    expect(session.settings.fillBaseHoles).toBe(false);
+    controls.setLineHeight(2);
     expect(session.settings.roles).toBe(roles);
   });
 

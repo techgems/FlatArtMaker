@@ -7,7 +7,7 @@ import type {
   Verdict,
 } from '../engine';
 import { fileStem } from '../session';
-import { withAcrylicDefaults } from './utils/defaults';
+import { withAcrylicDefaults, withFixedSettings } from './utils/defaults';
 
 export type AcrylicPhase = 'empty' | 'loading' | 'ready' | 'failed';
 
@@ -106,8 +106,9 @@ export class AcrylicSession {
       let warning: string | null = null;
       if (saved) {
         try {
-          await this.client.setSettings(saved.settings);
-          settings = saved.settings;
+          const savedSettings = withFixedSettings(saved.settings);
+          await this.client.setSettings(savedSettings);
+          settings = savedSettings;
           inventory = await this.client.inventory();
         } catch (cause) {
           warning = `The saved settings couldn’t be used, so the defaults are back: ${message(cause)}`;
@@ -129,9 +130,10 @@ export class AcrylicSession {
     void this.#build(generation);
   }
 
-  /** New settings: heights, size, fill holes or colour roles. */
-  update(settings: AcrylicSettings): void {
+  /** New settings: heights, size or colour roles. Holes in the base stay filled. */
+  update(change: AcrylicSettings): void {
     if (this.phase !== 'ready') return;
+    const settings = withFixedSettings(change);
     this.settings = settings;
     // Anything still running is for older work now.
     this.#generation++;

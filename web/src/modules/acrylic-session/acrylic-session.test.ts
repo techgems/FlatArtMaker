@@ -192,9 +192,25 @@ describe('AcrylicSession', () => {
     const session = new AcrylicSession(createFakeAcrylicEngineClient(), { delayMs: 100, onchange });
     await session.open(blackAndWhite);
     expect(onchange).not.toHaveBeenCalled();
-    session.update({ ...settingsOf(session), fillBaseHoles: false });
+    session.update({ ...settingsOf(session), baseHeight: 2 });
     expect(onchange).toHaveBeenCalledOnce();
-    expect(onchange.mock.lastCall?.[0].settings.fillBaseHoles).toBe(false);
+    expect(onchange.mock.lastCall?.[0].settings.baseHeight).toBe(2);
+  });
+
+  it('always fills holes in the base, whatever the saved or new settings say', async () => {
+    const first = await opened();
+    expect(first.settings?.fillBaseHoles).toBe(true);
+    const saved = { settings: { ...settingsOf(first), fillBaseHoles: false, lineHeight: 1.6 } };
+    const session = new AcrylicSession(createFakeAcrylicEngineClient(), { delayMs: 100 });
+    const setSettings = vi.spyOn(session.client, 'setSettings');
+    await session.open(blackAndWhite, saved);
+    expect(session.settings).toEqual({ ...saved.settings, fillBaseHoles: true });
+    expect(session.error).toBeNull();
+
+    session.update({ ...settingsOf(session), fillBaseHoles: false });
+    await vi.runAllTimersAsync();
+    expect(session.settings?.fillBaseHoles).toBe(true);
+    for (const [sent] of setSettings.mock.calls) expect(sent.fillBaseHoles).toBe(true);
   });
 
   it('downloads a 3MF and a STEP named after the file, and no SVG', async () => {
