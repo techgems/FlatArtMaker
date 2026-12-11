@@ -2,7 +2,7 @@
 
 **Completed:** 2026-12-11 · commit ca7bb81
 
-**Scope:** acrylic applet · **Depends on:** 33, 34, 46, 47 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) ("From an SVG", "Outputs", "Saved projects")
+**Scope:** acrylic applet · **Depends on:** 33, 34, 46, 47 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md) ("From an SVG", "Outputs", "Saved projects")
 
 ## Goal
 Chain the stages of tasks 33–35 into an acrylic **pipeline** that caches each stage, and expose it through the two wiring crates: the CLI and the browser engine. Only wiring crates name concrete adapters.

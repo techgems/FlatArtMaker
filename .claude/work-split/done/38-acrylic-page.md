@@ -1,6 +1,8 @@
 # 38: Acrylic: page, upload, controls, previews and downloads
 
-**Scope:** acrylic applet · **Depends on:** 37, 17 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) ("Inputs", "Controls", "Preview tabs", "Outputs"); the master spec's **UI shell**
+**Completed:** 2026-12-11 · commit 3729a9c
+
+**Scope:** acrylic applet · **Depends on:** 37, 17 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md) ("Inputs", "Controls", "Preview tabs", "Outputs"); the master spec's **UI shell**
 
 ## Goal
 Open the applet: flip it from `soon` to `ready` and give it a page where the user uploads a hand-made black-and-white SVG, sets the heights, sees the 3D model and downloads the files.

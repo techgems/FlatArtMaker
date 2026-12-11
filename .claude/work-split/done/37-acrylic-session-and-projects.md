@@ -1,6 +1,8 @@
 # 37: Acrylic: engine client, session and saved projects
 
-**Scope:** acrylic applet · **Depends on:** 36, 29 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) ("Saved projects"); the master spec's **Saved projects** and **UI shell**
+**Completed:** 2026-12-11 · commit f0cbb68
+
+**Scope:** acrylic applet · **Depends on:** 36, 29 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md) ("Saved projects"); the master spec's **Saved projects** and **UI shell**
 
 ## Goal
 The web side of the acrylic engine, without any page yet: a client for the acrylic WASM class, a session that opens an SVG through it, and saved projects that hold what the spec lists. Task 38 builds the page on top.
