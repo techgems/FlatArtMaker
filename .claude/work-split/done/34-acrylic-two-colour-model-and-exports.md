@@ -1,5 +1,7 @@
 # 34: Acrylic: base and lines model, 3MF and STEP
 
+**Completed:** 2026-12-11 · commit ba0c3fd
+
 **Scope:** acrylic applet · **Depends on:** 33, 10, 12, 19 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) ("Output model", "Outputs")
 
 ## Goal
