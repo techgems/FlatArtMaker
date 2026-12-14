@@ -1,6 +1,8 @@
 # 45: Acrylic: colour pre-screen and colour warning
 
-**Scope:** acrylic applet · **Depends on:** 33, 37, 38 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) ("From an SVG" → **Colours** and **Pre-screen**)
+**Completed:** 2026-12-14 · commit 07bd5a3
+
+**Scope:** acrylic applet · **Depends on:** 33, 37, 38 · **Spec:** [`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md) ("From an SVG" → **Colours** and **Pre-screen**)
 
 ## Goal
 When an uploaded SVG has **more than two colours** (or the engine can't decide, see task 33), stop before the 3D step and let the user say which colours are **Base** (white) and which are **Lines** (black). An SVG with one dark colour or two colours goes **straight to the 3D model**. Any SVG that isn't exactly black and white gets a warning saying so. Set by the user, 2026-12-07. The roles are set with a **Brightness slider**, and each row can still change one colour: set by the user, 2026-12-13.

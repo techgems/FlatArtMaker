@@ -48,7 +48,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 36 | [Acrylic: pipeline, CLI and WASM engine](done/36-acrylic-engine-wiring.md) | 33, 34, 46, 47 | acrylic: SVG path | 2026-12-11 · ca7bb81 |
 | - [x] 37 | [Acrylic: engine client, session and saved projects](done/37-acrylic-session-and-projects.md) | 36 | acrylic: SVG path | 2026-12-11 · f0cbb68 |
 | - [x] 38 | [Acrylic: page, upload, controls, previews and downloads](done/38-acrylic-page.md) | 37 | acrylic: SVG path | 2026-12-11 · 3729a9c |
-| - [ ] 45 | [Acrylic: colour pre-screen and colour warning](45-acrylic-colour-prescreen.md) | 33, 37, 38 | acrylic: SVG path | – |
+| - [x] 45 | [Acrylic: colour pre-screen and colour warning](done/45-acrylic-colour-prescreen.md) | 33, 37, 38 | acrylic: SVG path | 2026-12-14 · 07bd5a3 |
 | - [ ] 40 | [Acrylic: spec wording for the image path](40-acrylic-image-path-spec.md) | 45 | acrylic: image path (later) | – |
 | - [ ] 41 | [Acrylic: brightness threshold](41-acrylic-brightness-threshold.md) | 40 | acrylic: image path (later) | – |
 | - [ ] 42 | [Acrylic: thicken thin lines](42-acrylic-thicken-thin-lines.md) | 40 | acrylic: image path (later) | – |
