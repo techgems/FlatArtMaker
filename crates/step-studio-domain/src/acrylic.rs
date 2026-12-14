@@ -9,8 +9,8 @@
 use crate::bounded::bounded_f64;
 use crate::settings::{CurveTolerance, LayerHeight, PrintScale};
 use crate::{
-    ColourMapping, ColourName, Error, Mm, Oklab, OutputColour, OutputColourId, OutputPalette, Px,
-    PxPoint, Result, Rgb,
+    ColourMapping, ColourName, Error, Lightness, Mm, Oklab, OutputColour, OutputColourId,
+    OutputPalette, Px, PxPoint, Result, Rgb,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -28,6 +28,26 @@ impl BaseHeight {
     }
 }
 
+bounded_f64!(
+    /// The pre-screen's brightness slider: a colour whose HSL lightness is
+    /// below it is suggested as [`Role::Lines`]; at or above it, as
+    /// [`Role::Base`] (spec, "Colours" and "Pre-screen"). Saved with the
+    /// project; 0.50 until the user moves it.
+    BrightnessCutoff(Lightness), "brightness cutoff", min = 0.0, min_inclusive = true, max = 1.0
+);
+
+impl BrightnessCutoff {
+    /// The spec's 0.50: a fully saturated red, blue or yellow sits exactly
+    /// there, and so is suggested as base.
+    pub const DEFAULT: Self = Self::new_unchecked(0.5);
+}
+
+impl Default for BrightnessCutoff {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
+
 /// What a colour of the input becomes in the output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
@@ -40,13 +60,10 @@ pub enum Role {
 }
 
 impl Role {
-    /// A colour whose HSL lightness is below this is suggested as
-    /// [`Role::Lines`]; at or above it, as [`Role::Base`] (spec, "Colours").
-    pub const LINES_BELOW: f64 = 0.5;
-
-    /// The suggestion for a colour of this HSL lightness.
-    pub fn suggested(lightness: f64) -> Self {
-        if lightness < Self::LINES_BELOW {
+    /// The suggestion for a colour of this HSL lightness: lines below the
+    /// `cutoff`, base at or above it.
+    pub fn suggested(lightness: f64, cutoff: BrightnessCutoff) -> Self {
+        if lightness < cutoff.get().0 {
             Self::Lines
         } else {
             Self::Base
@@ -166,8 +183,12 @@ pub struct InventoryColour {
     pub display: Rgb,
     /// Its share of the visible area, from 0 to 1.
     pub share: f64,
+    /// Its HSL lightness, from 0 to 1: what the brightness slider is
+    /// compared with, so the pre-screen can redraw without the engine.
+    pub lightness: f64,
     /// The engine's decision: by darkness for exactly two colours of
-    /// different lightness, otherwise by [`Role::suggested`].
+    /// different lightness, otherwise by [`Role::suggested`] at the
+    /// settings' [`BrightnessCutoff`].
     pub suggested: Role,
     /// The user's choice, or the suggestion when there is none.
     pub chosen: Role,
@@ -275,6 +296,9 @@ pub struct AcrylicSettings {
     pub curve_tolerance: CurveTolerance,
     /// The user's role choices. Empty until the user makes one.
     pub roles: ColourRoles,
+    /// Where the pre-screen's brightness slider sits: colours darker than
+    /// it are suggested as lines.
+    pub brightness_cutoff: BrightnessCutoff,
 }
 
 impl AcrylicSettings {
@@ -291,6 +315,7 @@ impl AcrylicSettings {
             fill_base_holes: true,
             curve_tolerance: CurveTolerance::new_unchecked(0.02),
             roles: ColourRoles::default(),
+            brightness_cutoff: BrightnessCutoff::DEFAULT,
         }
     }
 }
@@ -314,6 +339,7 @@ impl<'de> Deserialize<'de> for AcrylicSettings {
             fill_base_holes: saved.fill_base_holes,
             curve_tolerance: saved.curve_tolerance,
             roles: saved.roles,
+            brightness_cutoff: saved.brightness_cutoff,
         })
     }
 }
@@ -330,6 +356,9 @@ struct SavedAcrylicSettings {
     curve_tolerance: CurveTolerance,
     #[serde(default)]
     roles: ColourRoles,
+    /// Projects saved before the slider existed have none: 0.50.
+    #[serde(default)]
+    brightness_cutoff: BrightnessCutoff,
 }
 
 #[cfg(test)]
@@ -356,11 +385,34 @@ mod tests {
     }
 
     #[test]
-    fn the_suggestion_splits_at_half_lightness() {
-        assert_eq!(Role::suggested(0.499), Role::Lines);
-        assert_eq!(Role::suggested(0.5), Role::Base);
-        assert_eq!(Role::suggested(0.0), Role::Lines);
-        assert_eq!(Role::suggested(1.0), Role::Base);
+    fn the_suggestion_splits_at_half_lightness_by_default() {
+        let half = BrightnessCutoff::default();
+        assert_eq!(half.get(), Lightness(0.5));
+        assert_eq!(Role::suggested(0.499, half), Role::Lines);
+        assert_eq!(Role::suggested(0.5, half), Role::Base);
+        assert_eq!(Role::suggested(0.0, half), Role::Lines);
+        assert_eq!(Role::suggested(1.0, half), Role::Base);
+    }
+
+    #[test]
+    fn the_brightness_cutoff_moves_the_split() {
+        let cutoff = |v| BrightnessCutoff::new(Lightness(v)).unwrap();
+        assert_eq!(Role::suggested(0.4, cutoff(0.3)), Role::Base);
+        assert_eq!(Role::suggested(0.4, cutoff(0.41)), Role::Lines);
+        assert_eq!(
+            Role::suggested(0.0, cutoff(0.0)),
+            Role::Base,
+            "0: nothing is lines"
+        );
+        assert_eq!(Role::suggested(0.99, cutoff(1.0)), Role::Lines);
+        assert_eq!(
+            Role::suggested(1.0, cutoff(1.0)),
+            Role::Base,
+            "white stays base"
+        );
+        assert!(BrightnessCutoff::new(Lightness(-0.01)).is_err());
+        assert!(BrightnessCutoff::new(Lightness(1.01)).is_err());
+        assert!(BrightnessCutoff::new(Lightness(f64::NAN)).is_err());
     }
 
     #[test]
@@ -414,8 +466,17 @@ mod tests {
         let mut s = AcrylicSettings::with_defaults(scale());
         s.roles.set(lab(0.7), Role::Lines);
         s.line_height = LayerHeight::new(Mm(0.6)).unwrap();
+        s.brightness_cutoff = BrightnessCutoff::new(Lightness(0.62)).unwrap();
         let json = serde_json::to_string(&s).unwrap();
         assert_eq!(serde_json::from_str::<AcrylicSettings>(&json).unwrap(), s);
+    }
+
+    #[test]
+    fn settings_saved_before_the_slider_open_at_half() {
+        let mut json = serde_json::to_value(AcrylicSettings::with_defaults(scale())).unwrap();
+        json.as_object_mut().unwrap().remove("brightnessCutoff");
+        let s: AcrylicSettings = serde_json::from_value(json).unwrap();
+        assert_eq!(s.brightness_cutoff, BrightnessCutoff::DEFAULT);
     }
 
     #[test]
@@ -429,6 +490,8 @@ mod tests {
             ("lineHeight", (-1.0).into()),
             ("scale", 0.0.into()),
             ("curveTolerance", 5.0.into()),
+            ("brightnessCutoff", 1.5.into()),
+            ("brightnessCutoff", (-0.1).into()),
             ("version", 0.into()),
             ("version", 99.into()),
         ] {
@@ -447,6 +510,7 @@ mod tests {
             colour: lab(0.5),
             display: Rgb::WHITE,
             share: 0.5,
+            lightness: 1.0,
             suggested: chosen,
             chosen,
         };

@@ -9,7 +9,8 @@ use std::io::{Cursor, Read};
 use step_studio_3mf::{BambuDialect, PrusaDialect, ThreeMfExporter};
 use step_studio_cli::Job;
 use step_studio_domain::{
-    AcrylicSettings, ColourRoles, ExportOptions, MeshModel, MeshPart, PartKind, Role, VectorModel,
+    AcrylicSettings, BrightnessCutoff, ColourRoles, ExportOptions, MeshModel, MeshPart, PartKind,
+    Role, VectorModel,
 };
 use step_studio_mesh::Extruder;
 use step_studio_pipelines::acrylic::colours::{inventory, recolour};
@@ -41,7 +42,8 @@ fn model(name: &str, fill_base_holes: bool) -> (VectorModel, AcrylicSettings) {
         .expect(name);
     let art = pipeline.vector_art().unwrap().clone();
     let palette = pipeline.detection().unwrap().palette.clone();
-    let inventory = inventory(&palette, &ColourRoles::default()).expect(name);
+    let inventory =
+        inventory(&palette, &ColourRoles::default(), BrightnessCutoff::DEFAULT).expect(name);
     let borders = recolour(&InHouseVectorStages, &art, &inventory).expect(name);
     let mut settings = AcrylicSettings::with_defaults(pipeline.settings().unwrap().scale);
     settings.fill_base_holes = fill_base_holes;

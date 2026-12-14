@@ -257,12 +257,13 @@ impl AcrylicPipeline {
 
     fn ensure_inventory(&mut self) -> Result<u64> {
         let up = self.ensure_detection()?;
-        let roles = &self.inputs.require_settings()?.roles;
-        let key = key_of((Stage::MapColours, up, roles));
+        let settings = self.inputs.require_settings()?;
+        let (roles, cutoff) = (&settings.roles, settings.brightness_cutoff);
+        let key = key_of((Stage::MapColours, up, roles, cutoff));
         let palette = &self.caches.detection.get(up)?.palette;
         self.caches
             .inventory
-            .refresh(key, || colours::inventory(palette, roles))
+            .refresh(key, || colours::inventory(palette, roles, cutoff))
     }
 
     fn ensure_borders(&mut self) -> Result<u64> {

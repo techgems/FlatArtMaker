@@ -165,7 +165,11 @@ describe('AcrylicSession', () => {
   it('reopens saved work: settings and roles go to the engine and decide the verdict', async () => {
     const first = await opened(fourColours);
     const saved: AcrylicWork = {
-      settings: { ...withEveryRole(settingsOf(first), first.inventory), lineHeight: 1.6 },
+      settings: {
+        ...withEveryRole(settingsOf(first), first.inventory),
+        lineHeight: 1.6,
+        brightnessCutoff: 0.62,
+      },
     };
     const session = new AcrylicSession(createFakeAcrylicEngineClient(), { delayMs: 100 });
     await session.open(fourColours, saved);

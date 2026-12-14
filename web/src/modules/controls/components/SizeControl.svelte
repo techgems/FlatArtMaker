@@ -2,26 +2,38 @@
   import { Label } from '$shared/ui/label/index.js';
   import { Slider } from '$shared/ui/slider/index.js';
   import { LIMITS } from '../utils/limits';
-  import { roundMm, type SizeSource } from '../utils/size';
+  import { roundMm, type SizeLimit, type SizeSource } from '../utils/size';
   import NumberBox from './NumberBox.svelte';
 
-  let { controls }: { controls: SizeSource } = $props();
+  interface Props {
+    controls: SizeSource;
+    /** Show the longest-side slider; without it, only the X and Y boxes set the size. */
+    slider?: boolean;
+    /** The longest side's range; the slider needs a `max`. */
+    limit?: SizeLimit;
+  }
+
+  let { controls, slider = true, limit = LIMITS.longestSide }: Props = $props();
 
   const id = $props.id();
-  const { min, max } = LIMITS.longestSide;
+  const min = $derived(limit.min);
+  const max = $derived(limit.max);
+  const range = $derived(max === undefined ? `at least ${min}` : `${min}–${max}`);
 </script>
 
 <fieldset class="grid gap-2">
   <legend class="mb-1 text-sm font-medium">Size</legend>
-  <Slider
-    type="single"
-    thumbLabel="Size (longest side)"
-    {min}
-    {max}
-    step={LIMITS.longestSide.step}
-    value={controls.longestSide}
-    onValueChange={(mm: number) => controls.setSize('longest', mm)}
-  />
+  {#if slider && max !== undefined}
+    <Slider
+      type="single"
+      thumbLabel="Size (longest side)"
+      {min}
+      {max}
+      step={LIMITS.longestSide.step}
+      value={controls.longestSide}
+      onValueChange={(mm: number) => controls.setSize('longest', mm)}
+    />
+  {/if}
   <div class="flex items-center gap-1.5">
     <Label for="{id}-x" class="font-normal">X</Label>
     <NumberBox
@@ -45,6 +57,6 @@
     <span class="text-xs text-muted-foreground">mm</span>
   </div>
   <p class="text-xs text-muted-foreground">
-    The aspect ratio is fixed by the art. The longest side is {min}–{max} mm.
+    The aspect ratio is fixed by the art. The longest side is {range} mm.
   </p>
 </fieldset>

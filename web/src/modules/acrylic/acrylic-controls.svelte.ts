@@ -7,6 +7,7 @@ import {
   scaleFor,
   type Limit,
   type PrintSize,
+  type SizeLimit,
   type SizeSide,
   type SizeSource,
 } from '../controls';
@@ -20,11 +21,14 @@ export interface AcrylicSettingsSource {
 
 /** The acrylic controls' ranges (`specs/acrylic-flat-to-paint.md`, "Controls"). */
 export const ACRYLIC_LIMITS = {
-  /** C, the lines' height above the base: flat art's colour layer range. */
-  lineHeight: LIMITS.colourHeight,
+  /** C, the lines' height above the base: flat art's colour layer range, up to 5 mm (set by the user, 2026-12-14). */
+  lineHeight: { ...LIMITS.colourHeight, max: 5 },
   /** B is never 0 here: the base is what gets painted, at least 1 mm. */
   baseHeight: { min: 1, max: 10, step: 0.05 },
 } as const satisfies Record<string, Limit>;
+
+/** The longest side: at least flat art's 20 mm, below which it won't print, and no maximum (set by the user, 2026-12-14). */
+export const ACRYLIC_SIZE: SizeLimit = { min: LIMITS.longestSide.min };
 
 /**
  * The left panel's values, and the rules between them: limits, a base of
@@ -69,7 +73,7 @@ export class AcrylicControls implements SizeSource {
   }
 
   setSize(side: SizeSide, mm: number): void {
-    const scale = scaleFor(side, mm, this.#bounds());
+    const scale = scaleFor(side, mm, this.#bounds(), ACRYLIC_SIZE);
     if (scale !== null) this.#update({ scale });
   }
 

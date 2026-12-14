@@ -9,6 +9,7 @@ export {
   printSize,
   scaleFor,
   type PrintSize,
+  type SizeLimit,
   type SizeSide,
   type SizeSource,
 } from './utils/size';

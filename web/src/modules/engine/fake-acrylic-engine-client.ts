@@ -40,6 +40,7 @@ function defaultSettings(bounds: ArtBounds): AcrylicSettings {
     fillBaseHoles: true,
     curveTolerance: 0.02,
     roles: [],
+    brightnessCutoff: 0.5,
   };
 }
 
@@ -101,12 +102,14 @@ function inventory(project: Project): ColourInventory {
       (c) => c.colour.l === colour.l && c.colour.a === colour.a && c.colour.b === colour.b,
     )?.role;
   const entries = colours.map((display, i): InventoryColour => {
-    const suggested = byDarkness?.[i] ?? ((lightness[i] ?? 0) < 0.5 ? 'lines' : 'base');
+    const light = lightness[i] ?? 0;
+    const suggested = byDarkness?.[i] ?? (light < settings.brightnessCutoff ? 'lines' : 'base');
     const colour = oklab(display);
     return {
       colour,
       display,
       share: (pixels[i] ?? 0) / total,
+      lightness: light,
       suggested,
       chosen: chosen(colour) ?? suggested,
     };
@@ -152,6 +155,8 @@ function checkSettings(settings: AcrylicSettings): void {
   if (!(lineHeight > 0 && lineHeight <= 10)) throw new Error(`Invalid line height: ${lineHeight}`);
   if (!(baseHeight >= 1 && baseHeight <= 10)) throw new Error(`Invalid base height: ${baseHeight}`);
   if (!(scale > 0)) throw new Error(`Invalid print scale: ${scale}`);
+  const cutoff = settings.brightnessCutoff;
+  if (!(cutoff >= 0 && cutoff <= 1)) throw new Error(`Invalid brightness cutoff: ${cutoff}`);
 }
 
 /** The model can be built: some colour is lines. */

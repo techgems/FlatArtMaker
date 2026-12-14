@@ -5,6 +5,7 @@ export {
   type AcrylicProgress,
   type AcrylicSessionOptions,
   type AcrylicWork,
+  type LabelMapShape,
 } from './acrylic-session.svelte';
 export { getAcrylicSession, setAcrylicSession } from './context';
 export { ACRYLIC_DEFAULTS } from './utils/defaults';

@@ -48,7 +48,7 @@ The UI says what art the applet takes before upload, as flat art says what art i
 - **No SVG generation:** the file is read and flattened as in flat-art's **SVG import**, steps 1 and 2, and never traced. Only what's visible counts, the same content is supported and refused, and the curves are kept.
 - **Colours:** every fill is read as **lines** (printed black) or **base** (printed white). No fill colour is refused.
   - **Grouping:** fills that look the same are one colour, by flat art's rule for detected colours (near black, then 2.5 ΔE chains). A vectoriser that left one real colour as a dozen near-identical fills gives one colour here.
-  - **The suggestion:** a colour whose **HSL lightness** is below **0.50** is suggested as **lines**; **0.50** or above as **base**. It is only a suggestion, and it is wrong often enough to be worth overruling: a fully saturated red, blue or yellow sits at exactly 0.50 and so is suggested as base.
+  - **The suggestion:** a colour whose **HSL lightness** is below the **brightness cutoff** is suggested as **lines**; at or above it, as **base**. The cutoff is **0.50** until the user moves the pre-screen's **Brightness** slider (see **Pre-screen**). It is only a suggestion, and it is wrong often enough to be worth overruling: a fully saturated red, blue or yellow sits at exactly 0.50 and so is suggested as base at the default.
   - **One colour: the suggestion decides.** A single dark colour is lines, as in line art drawn in black only: the base comes from its outline, with the holes filled (see **Output model**). A single light colour would leave no lines, so the pre-screen opens. No colour at all (nothing visible) is an error, as flat art gives for an empty SVG.
   - **Two colours: nothing is asked.** The **darker** is lines and the lighter is base, whatever the suggestion says, so light grey on white still gives lines on a base.
   - **More than two colours: the user decides,** in a **pre-screen** before any model is built.
@@ -66,16 +66,18 @@ The UI says what art the applet takes before upload, as flat art says what art i
   - **The message** says where each gap is.
   - **Only gaps to outside are checked.** A gap between two areas to paint, where paint would run from one into the other, is not (see **Known limits**).
   - Set by the user, 2026-12-10; the wide-break rule and "always checked" on 2026-12-11. Before that, only openings up to 5 px were checked and wider ones were taken as intended.
-- **No threshold:** the colours already say which faces are lines.
+- **No threshold:** the colours already say which faces are lines. The pre-screen's **Brightness** slider sorts whole colours, never pixels.
 
 ### Pre-screen (an SVG with more than two colours)
 Shown once, after upload, before any model is built:
 - A warning that the art holds more colours than the output has, that nothing is rejected, and that each colour needs a role.
-- One row per colour, largest area first: the colour, its share of the art, and a **base / lines** choice, preset to the suggestion and marked as the suggestion. A role is never shown by colour alone.
+- A **Brightness** slider: an HSL lightness, **0.00–1.00**, step **0.01**, starting at the saved cutoff (**0.50** for a new project). Every colour darker than it is **lines**; the rest is **base**. Moving it sets every row again, including rows the user changed.
+- One row per colour, largest area first: the colour, its share of the art, and a **base / lines** choice, preset by the slider and marked as the suggestion. Changing a row overrides that one colour until the slider moves. A role is never shown by colour alone.
+- Set by the user, 2026-12-13: the slider sets the roles and each row can still change one colour.
 - The picture, redrawn in black and white as the choices change, so the user sees the lines they'll get.
 - **Continue** builds the model. It is disabled while no colour is lines, with the reason shown.
 
-The roles are an ordinary setting: saved with the project, and changed later by reopening the pre-screen from the model page. A black-and-white SVG never shows it.
+The roles and the slider's position are ordinary settings: saved with the project, and changed later by reopening the pre-screen from the model page. A black-and-white SVG never shows it.
 
 ## Output model
 - **Base:** white, from z=0 to z=B.
@@ -95,6 +97,7 @@ The roles are an ordinary setting: saved with the project, and changed later by 
 
 ## Controls
 - **Kept from flat art:** colour layer height C (here, the height of the lines), base height B (never 0 here), the X/Y size, and "Fill holes in base".
+- **Size:** typed only, in the X and Y boxes: changing one sets the other from the art's aspect ratio. There is no size slider here. The longest side is at least 20 mm, below which the piece is unprintable for painting, and has no maximum (flat art's 300 mm cap doesn't apply). Set by the user, 2026-12-14.
 - **Threshold:** for an image only.
 - **Thicken thin lines:** replaces flat-art's "Fix thin features". For an image only, because it works on pixels.
   - **When on:** any part of the lines narrower than the minimum line width, in any X/Y direction, is widened to that width. The extra width comes out of the base around it, the piece's outline never changes, and wide lines are left as they are.
@@ -104,7 +107,7 @@ The roles are an ordinary setting: saved with the project, and changed later by 
   - **The exact method** (which morphological operations) is settled by the task that implements it, with tests.
 - **From an SVG:** the pixel and tracing settings are hidden, as in flat-art's **SVG import**. The art is used **as drawn**: it is never thickened, and **nothing checks its line widths**. There is no minimum line width control for an SVG and no thin-line warning.
   - **Why:** the check sounded useful in theory and has never been needed in practice — not here, and not in flat art, where the thin-feature fix was dropped unused (2026-11-28). It can come back if a real print calls for it. Set by the user, 2026-12-08; this replaces the warning set on 2026-11-25.
-- **Colour roles:** which of the SVG's colours are lines and which are base (see **Pre-screen**). Shown only when the SVG holds more than two colours; the model page links back to it.
+- **Colour roles:** which of the SVG's colours are lines and which are base, with the **Brightness** slider that suggests them (see **Pre-screen**). Asked before the model when the engine can't decide; the model page links back to it, with a **Change brightness threshold** button at the bottom of the settings column, whenever the art isn't exactly black and white.
 - **Not shown:** everything about **output** colours: an output colour count, the base colour and the colour editor. The output is always the two fixed colours.
 
 ## Preview tabs
@@ -112,7 +115,7 @@ The roles are an ordinary setting: saved with the project, and changed later by 
 - **From an SVG:** only **Original** and **3D**, opening on **3D**, the same rule flat art follows for an SVG. An SVG that needs the **pre-screen** shows it first; the tabs open once the user continues.
 
 ## Saved projects
-As flat art: the original file, the settings (with the threshold and the thickening settings, and an SVG project's colour roles) and `schemaVersion`. There is no edit log. A saved project opens on its model, never back at the pre-screen.
+As flat art: the original file, the settings (with the threshold and the thickening settings, and an SVG project's colour roles and brightness cutoff) and `schemaVersion`. There is no edit log. A saved project opens on its model, never back at the pre-screen.
 
 ## Expected strengths
 - **Robust tracing:** only two levels, so there are no slivers from in-between edge colours.

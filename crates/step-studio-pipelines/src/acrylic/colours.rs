@@ -7,23 +7,27 @@
 //! onto the two fixed output colours.
 
 use step_studio_domain::{
-    BorderMap, ColourInventory, ColourRoles, DetectedPalette, Error, InventoryColour, Result, Rgb,
-    Role, VectorArt, Verdict,
+    BorderMap, BrightnessCutoff, ColourInventory, ColourRoles, DetectedPalette, Error,
+    InventoryColour, Result, Rgb, Role, VectorArt, Verdict,
 };
 use step_studio_ports::VectorStages;
 
 /// What the engine makes of the detected colours, with the user's `roles`
-/// applied. Pure: the same palette and roles give the same inventory.
+/// applied and suggestions split at `cutoff`. Pure: the same palette and roles give the same inventory.
 ///
 /// - No colour (nothing visible) is an error.
-/// - One colour: [`Role::suggested`] decides. `Ready` when dark, as in line
+/// - One colour: [`Role::suggested`] at `cutoff` decides. `Ready` when dark, as in line
 ///   art drawn in black only; a light colour leaves no lines.
 /// - Exactly two of different HSL lightness: the darker is lines and the
 ///   lighter base, whatever [`Role::suggested`] says. `Ready`.
-/// - Otherwise each colour is suggested by its lightness, and the verdict
+/// - Otherwise each colour is suggested by its lightness against `cutoff`, and the verdict
 ///   is `Ready` only once the user has chosen a role for every colour.
 /// - A choice that leaves no colour as lines is never `Ready`.
-pub fn inventory(palette: &DetectedPalette, roles: &ColourRoles) -> Result<ColourInventory> {
+pub fn inventory(
+    palette: &DetectedPalette,
+    roles: &ColourRoles,
+    cutoff: BrightnessCutoff,
+) -> Result<ColourInventory> {
     let colours = palette.colours();
     if colours.is_empty() {
         return Err(Error::InvalidInput(
@@ -43,12 +47,13 @@ pub fn inventory(palette: &DetectedPalette, roles: &ColourRoles) -> Result<Colou
         .map(|(i, detected)| {
             let suggested = match by_darkness {
                 Some(roles) => roles[i],
-                None => Role::suggested(lightness[i]),
+                None => Role::suggested(lightness[i], cutoff),
             };
             InventoryColour {
                 colour: detected.colour,
                 display: displays[i],
                 share: palette.coverage(i),
+                lightness: lightness[i],
                 suggested,
                 chosen: roles.get(detected.colour).unwrap_or(suggested),
             }
@@ -105,29 +110,39 @@ mod tests {
 
     #[test]
     fn no_colour_is_refused() {
-        let none = inventory(&palette(vec![]), &ColourRoles::default()).unwrap_err();
+        let none = inventory(
+            &palette(vec![]),
+            &ColourRoles::default(),
+            BrightnessCutoff::DEFAULT,
+        )
+        .unwrap_err();
         assert!(matches!(none, Error::InvalidInput(_)));
     }
 
     #[test]
     fn one_colour_the_suggestion_decides() {
-        let dark = inventory(&palette(vec![grey(0.2, 9)]), &ColourRoles::default()).unwrap();
+        let dark = inventory(
+            &palette(vec![grey(0.2, 9)]),
+            &ColourRoles::default(),
+            BrightnessCutoff::DEFAULT,
+        )
+        .unwrap();
         assert_eq!(dark.verdict, Verdict::Ready);
         assert_eq!(roles(&dark, |c| c.chosen), [Role::Lines]);
         assert!(!dark.black_and_white, "one dark grey isn't black and white");
         let light = palette(vec![grey(0.9, 9)]);
-        let auto = inventory(&light, &ColourRoles::default()).unwrap();
+        let auto = inventory(&light, &ColourRoles::default(), BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(auto.verdict, Verdict::NeedsChoice, "no lines");
         let mut chosen = ColourRoles::default();
         chosen.set(light.colours()[0].colour, Role::Lines);
-        let lines = inventory(&light, &chosen).unwrap();
+        let lines = inventory(&light, &chosen, BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(lines.verdict, Verdict::Ready);
     }
 
     #[test]
     fn two_colours_the_darker_is_lines_even_both_light() {
         let pair = palette(vec![grey(1.0, 3), grey(0.85, 1)]);
-        let inv = inventory(&pair, &ColourRoles::default()).unwrap();
+        let inv = inventory(&pair, &ColourRoles::default(), BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(inv.verdict, Verdict::Ready);
         assert_eq!(roles(&inv, |c| c.chosen), [Role::Base, Role::Lines]);
         assert!(!inv.black_and_white);
@@ -137,7 +152,7 @@ mod tests {
     #[test]
     fn exactly_black_and_white_has_no_warning() {
         let pair = palette(vec![grey(0.0, 1), grey(1.0, 1)]);
-        let inv = inventory(&pair, &ColourRoles::default()).unwrap();
+        let inv = inventory(&pair, &ColourRoles::default(), BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(inv.verdict, Verdict::Ready);
         assert!(inv.black_and_white);
     }
@@ -145,19 +160,19 @@ mod tests {
     #[test]
     fn user_roles_override_and_decide_three_colours() {
         let three = palette(vec![grey(0.2, 1), grey(0.5, 1), grey(0.9, 1)]);
-        let auto = inventory(&three, &ColourRoles::default()).unwrap();
+        let auto = inventory(&three, &ColourRoles::default(), BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(auto.verdict, Verdict::NeedsChoice);
         let mut chosen = ColourRoles::default();
         for c in three.colours() {
             chosen.set(c.colour, Role::Lines);
         }
-        let all_lines = inventory(&three, &chosen).unwrap();
+        let all_lines = inventory(&three, &chosen, BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(all_lines.verdict, Verdict::Ready);
         assert_eq!(roles(&all_lines, |c| c.chosen), [Role::Lines; 3]);
         for c in three.colours() {
             chosen.set(c.colour, Role::Base);
         }
-        let all_base = inventory(&three, &chosen).unwrap();
+        let all_base = inventory(&three, &chosen, BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(all_base.verdict, Verdict::NeedsChoice);
         assert!(all_base.mapping().is_err());
     }
@@ -167,17 +182,41 @@ mod tests {
         let pair = palette(vec![grey(0.0, 1), grey(1.0, 1)]);
         let mut chosen = ColourRoles::default();
         chosen.set(pair.colours()[1].colour, Role::Lines);
-        let inv = inventory(&pair, &chosen).unwrap();
+        let inv = inventory(&pair, &chosen, BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(roles(&inv, |c| c.chosen), [Role::Lines, Role::Lines]);
         assert_eq!(roles(&inv, |c| c.suggested), [Role::Lines, Role::Base]);
         assert_eq!(inv.verdict, Verdict::Ready);
     }
 
     #[test]
+    fn the_brightness_cutoff_moves_the_suggestions_not_the_choices() {
+        let three = palette(vec![grey(0.2, 1), grey(0.5, 1), grey(0.9, 1)]);
+        let low = BrightnessCutoff::new(step_studio_domain::Lightness(0.0)).unwrap();
+        let high = BrightnessCutoff::new(step_studio_domain::Lightness(0.95)).unwrap();
+        let none = ColourRoles::default();
+        let nothing = inventory(&three, &none, low).unwrap();
+        assert_eq!(roles(&nothing, |c| c.suggested), [Role::Base; 3]);
+        assert_eq!(nothing.verdict, Verdict::NeedsChoice);
+        let all = inventory(&three, &none, high).unwrap();
+        assert_eq!(roles(&all, |c| c.suggested), [Role::Lines; 3]);
+        assert_eq!(all.verdict, Verdict::NeedsChoice, "three colours still ask");
+        let mut chosen = ColourRoles::default();
+        chosen.set(three.colours()[2].colour, Role::Base);
+        let kept = inventory(&three, &chosen, high).unwrap();
+        assert_eq!(
+            roles(&kept, |c| c.chosen),
+            [Role::Lines, Role::Lines, Role::Base]
+        );
+        for c in &kept.colours {
+            assert_eq!(c.lightness, c.display.hsl_lightness());
+        }
+    }
+
+    #[test]
     fn the_same_palette_gives_the_same_inventory() {
         let three = palette(vec![grey(0.3, 2), grey(0.6, 5), grey(0.7, 1)]);
-        let a = inventory(&three, &ColourRoles::default()).unwrap();
-        let b = inventory(&three, &ColourRoles::default()).unwrap();
+        let a = inventory(&three, &ColourRoles::default(), BrightnessCutoff::DEFAULT).unwrap();
+        let b = inventory(&three, &ColourRoles::default(), BrightnessCutoff::DEFAULT).unwrap();
         assert_eq!(a, b);
     }
 }

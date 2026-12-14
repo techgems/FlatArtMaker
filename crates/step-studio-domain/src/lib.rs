@@ -22,8 +22,8 @@ mod units;
 mod vector;
 
 pub use acrylic::{
-    AcrylicSettings, BaseHeight, ColourInventory, ColourRoles, Gap, GapSettings, InventoryColour,
-    Role, RoleChoice, Verdict,
+    AcrylicSettings, BaseHeight, BrightnessCutoff, ColourInventory, ColourRoles, Gap, GapSettings,
+    InventoryColour, Role, RoleChoice, Verdict,
 };
 pub use border_map::{
     Border, BorderEnds, BorderId, BorderMap, Face, Junction, JunctionId, Loop, LoopStep,
@@ -45,5 +45,5 @@ pub use stages::{
     ArtBounds, Detection, DropReason, DroppedEdit, LoadedImage, MappedColours, Printable,
     ThinFeature,
 };
-pub use units::{Degrees, DeltaE, Mm, MmPerPx, Px};
+pub use units::{Degrees, DeltaE, Lightness, Mm, MmPerPx, Px};
 pub use vector::{Area, Clip, Contour, FillRule, FilledShape, FilledShapes, VectorArt};

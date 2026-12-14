@@ -14,6 +14,14 @@ export type AcrylicPhase = 'empty' | 'loading' | 'ready' | 'failed';
 /** `building`: the model on screen is out of date and a new one is coming. */
 export type AcrylicProgress = 'idle' | 'building';
 
+/** The detected label map's size and its outside label, for drawing it. */
+export interface LabelMapShape {
+  readonly width: number;
+  readonly height: number;
+  /** Cells with this label are outside the piece; any other is a colour's index. */
+  readonly outside: number;
+}
+
 /**
  * The user's own work on an SVG: what a saved project brings back
  * (`specs/acrylic-flat-to-paint.md`, "Saved projects"). The colour roles
@@ -49,6 +57,8 @@ export class AcrylicSession {
   /** The uploaded SVG, for the Original tab. */
   originalUrl = $state<string | null>(null);
   bounds = $state.raw<ArtBounds | null>(null);
+  /** The shape of `client.detectedLabels()`, which the pre-screen draws. */
+  labelMap = $state.raw<LabelMapShape | null>(null);
   settings = $state.raw<AcrylicSettings | null>(null);
   /** The colours with their roles under the current settings. */
   inventory = $state.raw<ColourInventory | null>(null);
@@ -116,6 +126,7 @@ export class AcrylicSession {
       }
       if (generation !== this.#generation) return;
       this.bounds = info.bounds;
+      this.labelMap = { width: info.width, height: info.height, outside: info.outside };
       this.settings = settings;
       this.inventory = inventory;
       this.error = warning;
@@ -153,6 +164,7 @@ export class AcrylicSession {
     this.progress = 'idle';
     this.name = '';
     this.bounds = null;
+    this.labelMap = null;
     this.settings = null;
     this.inventory = null;
     this.report = null;

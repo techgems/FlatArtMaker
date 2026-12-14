@@ -15,8 +15,11 @@
   } from '../../projects';
   import { getAppRouter } from '../../router';
   import { NewProjectCard } from '../../upload';
-  import { NEEDS_CHOICE, acrylicRefusal } from '../utils/refusal';
+  import { PreScreen } from '../pre-screen.svelte';
+  import { acrylicRefusal } from '../utils/refusal';
+  import { routeAfterOpen } from '../utils/route';
   import AcrylicControlsPanel from './AcrylicControlsPanel.svelte';
+  import AcrylicPreScreen from './AcrylicPreScreen.svelte';
   import AcrylicPreviewPanel from './AcrylicPreviewPanel.svelte';
   import AcrylicUploadNotice from './AcrylicUploadNotice.svelte';
 
@@ -47,6 +50,36 @@
   let followed: string | null = null;
   /** Why the project in the URL or the chosen file didn't open, shown above the list. */
   let notice = $state<string | null>(null);
+  /** The colour pre-screen, while it shows instead of the model. */
+  let prescreen = $state.raw<PreScreen | null>(null);
+  /** A new file waiting in the pre-screen: its project is made on Continue. */
+  let pendingFile = $state.raw<File | null>(null);
+
+  /** Opens the pre-screen on the session's current colours and slider. */
+  function choose(): void {
+    const { inventory, settings } = session;
+    if (inventory === null || settings === null) return;
+    const draft = new PreScreen(inventory, settings.brightnessCutoff);
+    void draft.load(session.client);
+    prescreen = draft;
+  }
+
+  /** Continue: the slider and every colour's role go to the engine, which builds the model. */
+  async function applyChoice(): Promise<void> {
+    const settings = session.settings;
+    if (prescreen === null || settings === null) return;
+    session.update(prescreen.apply(settings));
+    prescreen = null;
+    const file = pendingFile;
+    pendingFile = null;
+    if (file !== null) await createProject(file);
+  }
+
+  /** Back (after upload) leaves the file; Cancel (from the model) keeps the model as it was. */
+  function leaveChoice(): void {
+    if (pendingFile !== null || session.verdict !== 'ready') backToProjects();
+    else prescreen = null;
+  }
 
   // The URL leads: Back, Forward, a reload or a link opens or closes projects.
   $effect(() => {
@@ -70,20 +103,27 @@
 
   /**
    * A new SVG starts a new project, named after the file, once the model
-   * can be built. One whose colours need choosing (the pre-screen, task 45)
-   * or that can't be printed leaves no project behind.
+   * can be built: at once, or after the pre-screen when its colours need
+   * choosing. One that can't be printed, or left at the pre-screen, leaves
+   * no project behind.
    */
   async function openFile(file: File): Promise<void> {
     notice = null;
     await projects.close();
     await session.open(file);
-    const work = session.work;
-    if (session.phase !== 'ready' || !work) return;
-    if (session.verdict !== 'ready') {
-      session.close();
-      notice = NEEDS_CHOICE;
+    const inventory = session.inventory;
+    if (session.phase !== 'ready' || inventory === null) return;
+    if (routeAfterOpen(inventory).to === 'preScreen') {
+      pendingFile = file;
+      choose();
       return;
     }
+    await createProject(file);
+  }
+
+  async function createProject(file: File): Promise<void> {
+    const work = session.work;
+    if (work === null) return;
     await projects.create(file.name, file, work);
     // Where storage is unavailable the project has no id, and so no URL.
     const id = projects.currentId;
@@ -111,10 +151,11 @@
         await session.open(file, { settings: saved.settings });
         if (followed !== id) return;
         if (session.phase !== 'ready') leaveToList();
-        else if (session.verdict !== 'ready') {
-          session.close();
-          leaveToList(NEEDS_CHOICE);
-        } else projects.resume(id);
+        else {
+          projects.resume(id);
+          // Saved roles that no longer decide every colour: ask again.
+          if (session.verdict !== 'ready') choose();
+        }
         break;
       }
       case 'elsewhere': {
@@ -143,6 +184,8 @@
   }
 
   async function closeProject(): Promise<void> {
+    prescreen = null;
+    pendingFile = null;
     await projects.close();
     session.close();
   }
@@ -169,7 +212,7 @@
     <span class="min-w-0 truncate text-muted-foreground">{session.name}</span>
   {/if}
   <div class="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
-    {#if session.phase === 'ready'}
+    {#if session.phase === 'ready' && prescreen === null}
       <DownloadBar source={session} ready={!session.updating && session.report !== null} />
     {/if}
     <EngineBadge />
@@ -179,13 +222,29 @@
 <div class="flex h-full flex-col max-[60rem]:h-auto max-[60rem]:min-h-full">
   <div><StorageNotice /></div>
 
-  {#if session.phase === 'ready'}
+  {#if session.phase === 'ready' && prescreen !== null && session.labelMap !== null}
+    <AcrylicPreScreen
+      {prescreen}
+      shape={session.labelMap}
+      first={pendingFile !== null}
+      oncontinue={() => void applyChoice()}
+      onback={leaveChoice}
+    />
+  {:else if session.phase === 'ready'}
     <div class="grid min-h-0 flex-1 grid-cols-[minmax(16rem,20rem)_1fr] max-[60rem]:grid-cols-1">
       <aside
-        class="overflow-y-auto border-r border-border bg-card p-4 max-[60rem]:border-none"
+        class="grid content-start gap-4 overflow-y-auto border-r border-border bg-card p-4 max-[60rem]:border-none"
         aria-label="Settings"
       >
         <AcrylicControlsPanel />
+        {#if session.inventory && routeAfterOpen(session.inventory).colourWarning}
+          <!-- Art that isn't exactly black and white was sorted in the pre-screen: back to it. -->
+          <div class="border-t border-border pt-4">
+            <Button variant="outline" class="w-full" onclick={choose}>
+              Change brightness threshold
+            </Button>
+          </div>
+        {/if}
       </aside>
       <section class="min-h-0 min-w-0 p-4 max-[60rem]:h-[70vh]" aria-label="Previews">
         <AcrylicPreviewPanel />

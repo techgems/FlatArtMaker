@@ -4,7 +4,7 @@
 
 use step_studio_cli::Job;
 use step_studio_domain::{
-    BorderMap, ColourInventory, ColourRoles, Error, Rgb, Role, VectorArt, Verdict,
+    BorderMap, BrightnessCutoff, ColourInventory, ColourRoles, Error, Rgb, Role, VectorArt, Verdict,
 };
 use step_studio_pipelines::acrylic::colours::{inventory, recolour};
 use step_studio_ports::testkit::border_map::face_area;
@@ -22,7 +22,7 @@ fn read(name: &str, roles: &ColourRoles) -> (VectorArt, Result<ColourInventory, 
     let mut pipeline = job(name).pipeline().expect(name);
     let art = pipeline.vector_art().unwrap().clone();
     let palette = pipeline.detection().unwrap().palette.clone();
-    (art, inventory(&palette, roles))
+    (art, inventory(&palette, roles, BrightnessCutoff::DEFAULT))
 }
 
 fn hex(rgb: Rgb) -> String {

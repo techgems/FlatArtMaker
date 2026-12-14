@@ -8,11 +8,3 @@ export function acrylicRefusal(file: File): string {
     'for example in Inkscape (Path → Trace Bitmap).'
   );
 }
-
-/**
- * Shown instead of opening an SVG whose colours need choosing, until the
- * colour pre-screen comes (task 45).
- */
-export const NEEDS_CHOICE =
-  'This SVG has more than two colours, or none dark enough to read as lines. Choosing which ' +
-  'colours are lines and which are base comes later: for now, use black-and-white art.';

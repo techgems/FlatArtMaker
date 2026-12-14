@@ -10,7 +10,9 @@ use std::path::Path;
 use step_studio_3mf::{BambuDialect, PrusaDialect, ThreeMfExporter};
 use step_studio_cli::Job;
 use step_studio_domain::settings::LayerHeight;
-use step_studio_domain::{AcrylicSettings, BaseHeight, ColourRoles, ExportOptions, Mm};
+use step_studio_domain::{
+    AcrylicSettings, BaseHeight, BrightnessCutoff, ColourRoles, ExportOptions, Mm,
+};
 use step_studio_gaps::ClosingGapFinder;
 use step_studio_mesh::Extruder;
 use step_studio_pipelines::acrylic::colours::{inventory, recolour};
@@ -77,7 +79,12 @@ fn main() {
         Err(e) => println!("gaps: REFUSED: {e}"),
     }
 
-    let inventory = inventory(&detection.palette, &ColourRoles::default()).expect("colours");
+    let inventory = inventory(
+        &detection.palette,
+        &ColourRoles::default(),
+        BrightnessCutoff::DEFAULT,
+    )
+    .expect("colours");
     println!("colours: {:?}", inventory.verdict);
     for c in &inventory.colours {
         println!("  {:?} -> {:?}", c.display, c.chosen);

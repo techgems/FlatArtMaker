@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getAcrylicSession } from '../../acrylic-session';
   import { NumberField, SizeControl } from '../../controls';
-  import { ACRYLIC_LIMITS, AcrylicControls } from '../acrylic-controls.svelte';
+  import { ACRYLIC_LIMITS, ACRYLIC_SIZE, AcrylicControls } from '../acrylic-controls.svelte';
 
   const controls = new AcrylicControls(getAcrylicSession());
 </script>
@@ -26,7 +26,8 @@
         hint="At least 1 mm: the base is what you paint."
         onchange={(mm: number) => controls.setBaseHeight(mm)}
       />
-      <SizeControl {controls} />
+      <!-- Size is typed, not slid: X or Y, the other follows the art's aspect ratio. -->
+      <SizeControl {controls} slider={false} limit={ACRYLIC_SIZE} />
     </section>
   </div>
 {/if}

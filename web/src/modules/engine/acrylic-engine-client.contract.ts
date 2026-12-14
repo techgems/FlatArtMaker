@@ -95,6 +95,33 @@ export function acrylicEngineClientContract(
       expect((await client.inventory()).verdict).toBe('ready');
     });
 
+    it('gives each colour its lightness, and splits suggestions at the brightness cutoff', async () => {
+      const { settings, inventory } = await client.loadSvg(fourColourSvg());
+      expect(settings.brightnessCutoff).toBe(0.5);
+      const lightness = Object.fromEntries(
+        inventory.colours.map((c) => [hex(c.display), c.lightness]),
+      );
+      expect(lightness).toEqual({ '000000': 0, ffffff: 1, ff0000: 0.5, '0000ff': 0.5 });
+      const suggested = async (): Promise<Record<string, string>> =>
+        Object.fromEntries(
+          (await client.inventory()).colours.map((c) => [hex(c.display), c.suggested]),
+        );
+      expect(await suggested()).toEqual({
+        '000000': 'lines',
+        ffffff: 'base',
+        ff0000: 'base',
+        '0000ff': 'base',
+      });
+      await client.setSettings({ ...settings, brightnessCutoff: 0.6 });
+      expect(await suggested()).toEqual({
+        '000000': 'lines',
+        ffffff: 'base',
+        ff0000: 'lines',
+        '0000ff': 'lines',
+      });
+      await expect(client.setSettings({ ...settings, brightnessCutoff: 1.5 })).rejects.toThrow();
+    });
+
     it('rejects an SVG it can’t print', async () => {
       const text =
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><text>Hi</text></svg>';

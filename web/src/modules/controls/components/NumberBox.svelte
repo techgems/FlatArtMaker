@@ -6,7 +6,8 @@
     id: string;
     value: number;
     min: number;
-    max: number;
+    /** Leave out for no upper limit. */
+    max?: number;
     step: number;
     disabled?: boolean;
     label?: string;

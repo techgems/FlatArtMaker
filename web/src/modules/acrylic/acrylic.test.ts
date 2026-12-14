@@ -21,6 +21,7 @@ function source(): {
       fillBaseHoles: true,
       curveTolerance: 0.02,
       roles,
+      brightnessCutoff: 0.5,
     },
     bounds,
     update(settings) {
@@ -58,6 +59,13 @@ describe('AcrylicControls', () => {
     expect(session.settings.lineHeight).toBe(1.6);
     controls.setLineHeight(0);
     expect(session.settings.lineHeight).toBe(ACRYLIC_LIMITS.lineHeight.min);
+    controls.setLineHeight(8);
+    expect(session.settings.lineHeight).toBe(5);
+  });
+
+  it('lets the lines go up to 5 mm and the base up to 10 mm', () => {
+    expect(ACRYLIC_LIMITS.lineHeight.max).toBe(5);
+    expect(ACRYLIC_LIMITS.baseHeight.max).toBe(10);
   });
 
   it('keeps the aspect ratio when a side is set', () => {
@@ -66,6 +74,16 @@ describe('AcrylicControls', () => {
     controls.setSize('y', 80);
     expect(controls.size.x).toBeCloseTo(160);
     expect(controls.size.y).toBeCloseTo(80);
+  });
+
+  it('keeps the longest side at least 20 mm, with no maximum', () => {
+    const session = source();
+    const controls = new AcrylicControls(session);
+    controls.setSize('x', 1500);
+    expect(controls.size.x).toBeCloseTo(1500);
+    expect(controls.size.y).toBeCloseTo(750);
+    controls.setSize('y', 5);
+    expect(controls.longestSide).toBeCloseTo(20);
   });
 
   it('keeps the colour roles through a change', () => {

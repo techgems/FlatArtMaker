@@ -53,6 +53,10 @@ unit!(
     Degrees
 );
 unit!(
+    /// An HSL lightness, from 0 (black) to 1 (white).
+    Lightness
+);
+unit!(
     /// A colour difference: Euclidean distance in OKLab, times 100.
     DeltaE
 );
