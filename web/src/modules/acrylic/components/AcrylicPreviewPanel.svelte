@@ -59,16 +59,15 @@
       id="{id}-{tab.id}-panel"
       class={[
         'relative grid min-h-0 overflow-hidden rounded-lg text-base focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        tab.id === '3d'
-          ? 'place-items-stretch bg-background'
-          : [checkerboard, 'place-items-center p-4'],
+        tab.id === '3d' ? 'place-items-stretch bg-background' : checkerboard,
       ]}
     >
       <!-- Only the open tab's content exists, so three.js loads when 3D first opens. -->
       {#if current === tab.id}
         {#if tab.id === 'original' && session.originalUrl}
+          <!-- Pinned to the panel's box, so art of any size scales to fit instead of overflowing. -->
           <img
-            class="max-h-full max-w-full object-contain"
+            class="absolute inset-0 size-full object-contain p-4"
             src={session.originalUrl}
             alt="The uploaded SVG"
           />

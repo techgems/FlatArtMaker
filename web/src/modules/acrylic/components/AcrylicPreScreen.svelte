@@ -71,7 +71,9 @@
     'bg-[image:repeating-conic-gradient(var(--check-a)_0_25%,var(--check-b)_0_50%)] bg-size-[20px_20px]';
 </script>
 
-<div class="grid min-h-0 flex-1 grid-cols-[minmax(20rem,28rem)_1fr] max-[60rem]:grid-cols-1">
+<div
+  class="grid min-h-0 flex-1 grid-cols-[minmax(20rem,28rem)_1fr] grid-rows-[minmax(0,1fr)] max-[60rem]:grid-cols-1 max-[60rem]:grid-rows-none"
+>
   <aside
     class="grid content-start gap-4 overflow-y-auto border-r border-border bg-card p-4 max-[60rem]:border-none"
     aria-labelledby="{id}-title"
@@ -161,11 +163,17 @@
   </aside>
 
   <section class="grid min-h-0 min-w-0 p-4 max-[60rem]:h-[70vh]" aria-label="Preview">
-    <div class={[checkerboard, 'grid min-h-0 place-items-center overflow-hidden rounded-lg p-4']}>
+    <div
+      class={[
+        checkerboard,
+        'relative grid min-h-0 place-items-center overflow-hidden rounded-lg p-4',
+      ]}
+    >
       {#if prescreen.error}
         <p class="m-0 text-destructive" role="alert">{prescreen.error}</p>
       {:else}
-        <div class="grid size-full min-h-0 place-items-center" role="img" aria-label={alt}>
+        <!-- Pinned to the box, so the canvas's pixel size never stretches the layout: big art scales down to fit. -->
+        <div class="absolute inset-4" role="img" aria-label={alt}>
           <canvas
             class="size-full object-contain"
             width={shape.width}
