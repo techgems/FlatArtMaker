@@ -1,6 +1,8 @@
 # 48: Home page for every applet
 
-**Scope:** sitewide (the home page at `/`) · **Depends on:** 30, 32, 38, 45 · **Spec:** [`SPEC.md`](../../SPEC.md) ("UI shell", "Applets"), [`specs/flat-art.md`](../../specs/flat-art.md), [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md); skill [`landing-page-design`](../skills/landing-page-design/SKILL.md)
+**Completed:** 2026-12-16 · commit 43aa14c
+
+**Scope:** sitewide (the home page at `/`) · **Depends on:** 30, 32, 38, 45 · **Spec:** [`SPEC.md`](../../../SPEC.md) ("UI shell", "Applets"), [`specs/flat-art.md`](../../../specs/flat-art.md), [`specs/acrylic-flat-to-paint.md`](../../../specs/acrylic-flat-to-paint.md); skill [`landing-page-design`](../../skills/landing-page-design/SKILL.md)
 
 ## Goal
 The app was renamed StepStudio (2026-12-03) to be an umbrella for several applets, but the home page (task 30) is still flat art's landing page. Its hero, primary action ("Open flat art"), benefits, steps, proof, tagline and FAQ are all about flat art, and acrylic flat to paint only shows up as one card in "Applets". Now that acrylic is being deployed, make `/` StepStudio's page. It says what the whole studio does, shows what each applet makes, and gets the visitor into the right applet. Asked by the user, 2026-12-14.
@@ -8,7 +10,7 @@ The app was renamed StepStudio (2026-12-03) to be an umbrella for several applet
 The centrepiece is a **"What can you make?"** section, modelled on the one on tileforgestudio.com (user, 2026-12-14). Take only that section's pattern; the rest of that site doesn't apply.
 
 ## What's flat art only today
-Every one of these lives in [`web/src/modules/home/`](../../web/src/modules/home/). [`content.ts`](../../web/src/modules/home/content.ts) holds all the copy.
+Every one of these lives in [`web/src/modules/home/`](../../../web/src/modules/home/). [`content.ts`](../../../web/src/modules/home/content.ts) holds all the copy.
 - **Hero:** the headline and subheadline describe only flat art ("Turn flat colour art into STEP files you can edit"). The visual is Dragonite's flat-art model (task 32).
 - **Primary action:** `PRIMARY_ACTION` is "Open flat art", which is used by the hero and the final call to action.
 - **Benefits:** three of the five are flat-art features: one part per colour, every colour counts, the colour editor.
@@ -16,7 +18,7 @@ Every one of these lives in [`web/src/modules/home/`](../../web/src/modules/home
 - **FAQ:** answers about colour counts, slicer extruders and SVG refusals are flat art's. Acrylic accepts any colours, refuses gaps and prints in black and white only, so a visitor would be misled.
 - **Applets:** a registry-driven list of cards (name, one line, icon). It works, but it lists tools. It doesn't show what they make.
 
-Outside the home module, the only flat-art copy a visitor sees on `/` is the hero preload in [`web/index.html`](../../web/index.html). The SEO title and meta description belong to task 23, which still has task 30's flat-art wording to work from (see **Hand-offs**).
+Outside the home module, the only flat-art copy a visitor sees on `/` is the hero preload in [`web/index.html`](../../../web/index.html). The SEO title and meta description belong to task 23, which still has task 30's flat-art wording to work from (see **Hand-offs**).
 
 ## The pattern to adapt: "What can you make?"
 This is what tileforgestudio.com does, checked on 2026-12-14. Its hover states, column count and spacing could not be checked.
@@ -37,7 +39,7 @@ This is what tileforgestudio.com does, checked on 2026-12-14. Its hover states, 
   - Opening an applet on a preset example is not in scope. That needs an applet change, so it would be its own task.
 - **Pictures are real output,** rendered by the real pipeline the way task 30 made Dragonite's. They're labelled as renders, never as prints, unless the user supplies photos of real prints.
 - **Fact chips** carry only facts counted from real output (task 30's "13 colours" rule). Never invented numbers, testimonials or logos (skill B8).
-- **Data, not markup:** cards live in `content.ts`, each with an `appletId: AppletId`. The applet's name and path come from the registry ([`web/src/modules/applets/registry.ts`](../../web/src/modules/applets/registry.ts)), never retyped. A unit test checks that every card points at a `ready` applet and that every `ready` applet has at least one card. Adding an applet then means adding cards to `content.ts`, with no component changes.
+- **Data, not markup:** cards live in `content.ts`, each with an `appletId: AppletId`. The applet's name and path come from the registry ([`web/src/modules/applets/registry.ts`](../../../web/src/modules/applets/registry.ts)), never retyped. A unit test checks that every card points at a `ready` applet and that every `ready` applet has at least one card. Adding an applet then means adding cards to `content.ts`, with no component changes.
 - **Applets section:** "What can you make?" replaces the current card list and is built as the page's main call to action, not a directory. "Continue where you left off" is removed (user, 2026-12-15): each applet's page keeps its own Recent projects list.
 
 ## Content is decided with the user first
@@ -75,7 +77,7 @@ Write it into this file under **Approved content** and get the user's yes before
 
 ## Intake answers (user, 2026-12-15)
 - **Primary action:** "Choose what to make", which scrolls to "What can you make?". A conversion is still opening an applet from a card.
-- **Hero visual:** keep task 32's live Dragonite model for now. What the umbrella hero should be is decided in its own task, [49](49-define-the-home-hero.md).
+- **Hero visual:** keep task 32's live Dragonite model for now. What the umbrella hero should be is decided in its own task, [49](../49-define-the-home-hero.md).
 - **Acrylic art:** the user supplied it: `Zelda Stained Glass.svg` (2026-12-15) is acrylic's showpiece. It's a stained glass Zelda in many near identical colours, so acrylic's pre-screen sorts them into lines and base. Like Dragonite, it's a stand-in character from someone else's game, approved by the user.
 - **The rest of the page:** "Continue where you left off" is removed. The applets section becomes a real call to action, not a list of tools. The other sections stay, rewritten for the whole studio.
 - **Restated from task 30, not asked again:** one audience (makers who model in CAD and print in several colours), a technical and plain voice, a free open beta with no desktop or price claims, traffic from search and maker communities (so the page is indexed), the sidebar's "S" mark as the logo.
@@ -194,6 +196,10 @@ Sources: master "Open beta", "Rules for every applet", "Saved projects"; flat ar
   - Accessibility 100, best practices 100, no failed accessibility audit, CLS 0.002 or 0.
   - JavaScript before the live model: 105.0 kB transferred, against 104.5 kB for `master` measured the same way.
   - **Performance 81, 86, 80: below the 95 target.** On the same machine that hour, a local build of `master` scored 86, 82, 83, and the deployed `master` (flatartmaker.pages.dev) scored 96. The machine was slower than when task 32 measured 97; FCP was 2.0 to 2.2 s and TBT around 450 ms on both builds. This needs measuring again on a quiet machine, or on a preview deployment, before the task can close.
+- **Lighthouse on production (2026-12-16),** the same setup against `https://flatartmaker.pages.dev/` after releasing `43aa14c`:
+  - Performance **93, 97, 96**, LCP 1.7 to 1.9 s, CLS 0 or 0.002. Accessibility 100, best practices 100, no failed accessibility audit, no `.wasm` on `/`.
+  - One run is below 95, and these runs are on production rather than `vite preview`. Critical JavaScript stays at the 105.0 kB transferred measured above (master: 104.5 kB). The user had the task closed on these results (2026-12-16).
+- `./ci.ps1` passed in full again before the release, footer included.
 
 ### Quick checklist exceptions
 - **Icons:** Lucide, not Phosphor, Solar or Iconamoon (task 28).

@@ -49,7 +49,7 @@ Each file is one self-contained task, derived from `SPEC.md` and the applet spec
 | - [x] 37 | [Acrylic: engine client, session and saved projects](done/37-acrylic-session-and-projects.md) | 36 | acrylic: SVG path | 2026-12-11 · f0cbb68 |
 | - [x] 38 | [Acrylic: page, upload, controls, previews and downloads](done/38-acrylic-page.md) | 37 | acrylic: SVG path | 2026-12-11 · 3729a9c |
 | - [x] 45 | [Acrylic: colour pre-screen and colour warning](done/45-acrylic-colour-prescreen.md) | 33, 37, 38 | acrylic: SVG path | 2026-12-14 · 07bd5a3 |
-| - [ ] 48 | [Home page for every applet](48-home-page-for-every-applet.md) | 30, 32, 38, 45 | sitewide (home page) | – |
+| - [x] 48 | [Home page for every applet](done/48-home-page-for-every-applet.md) | 30, 32, 38, 45 | sitewide (home page) | 2026-12-16 · 43aa14c |
 | - [ ] 49 | [Define the home page hero for every applet](49-define-the-home-hero.md) | 48 | sitewide (home page) | – |
 | - [ ] 50 | [Social media links in the home page footer](50-social-links-in-the-footer.md) | 48 | sitewide (home page) | – |
 | - [ ] 40 | [Acrylic: spec wording for the image path](40-acrylic-image-path-spec.md) | 45 | acrylic: image path (later) | – |
