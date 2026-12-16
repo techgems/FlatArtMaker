@@ -18,6 +18,7 @@ Lighthouse 13.6.0, mobile, on the production start page (2026-11-24): accessibil
 - **Crawlers, AI crawlers included, may index everything.** The site is one public page with no private paths. `llms.txt` exists to invite LLM tools in, so blocking them would contradict it.
 - **Absolute URLs use the production address,** `https://flatartmaker.pages.dev/`. If a custom domain is added later, update `robots.txt`, `llms.txt` and the canonical link together.
 - **Content comes from the specs:** `SPEC.md` and [`specs/flat-art.md`](../../specs/flat-art.md). Nothing in `llms.txt` or the description may claim more than they do.
+- **Home page title and meta description:** use the ones approved in [task 48](48-home-page-for-every-applet.md) ("Approved content", section 8, 2026-12-15). They cover every applet and replace task 30's flat-art wording. Since the home page now describes both applets, `llms.txt` should too, from [`specs/acrylic-flat-to-paint.md`](../../specs/acrylic-flat-to-paint.md) as well.
   - The site has one applet today. When more are added, `llms.txt` and the description need updating.
 
 ## Deliverables

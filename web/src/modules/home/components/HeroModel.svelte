@@ -35,6 +35,16 @@
     });
   }
 
+  /**
+   * Resolves once the still has been painted. `load` can fire before the
+   * lazily loaded home page paints its hero; starting the model then puts
+   * its download ahead of the page's largest paint.
+   */
+  async function stillPainted(still: HTMLImageElement): Promise<void> {
+    await still.decode().catch(() => undefined);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
+
   /** Resolves the first time `element` comes into view. */
   function onScreen(element: Element): Promise<void> {
     return new Promise((resolve) => {
@@ -61,7 +71,12 @@
     const start = async (): Promise<void> => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       if (!supportsWebGl()) return;
-      await Promise.all([pageLoaded(), onScreen(container)]);
+      const still = container.previousElementSibling;
+      await Promise.all([
+        pageLoaded(),
+        onScreen(container),
+        still instanceof HTMLImageElement ? stillPainted(still) : undefined,
+      ]);
       if (detached) return;
       const [create, mesh] = await Promise.all([
         loadMeshViewer(),

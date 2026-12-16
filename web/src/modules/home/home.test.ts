@@ -1,56 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryProjectStore, type ProjectSummary } from '../projects';
-import { BENEFITS, HERO, PRIMARY_ACTION, PROOF, QUESTIONS, STEPS, TAGLINE } from './content';
-import { RecentWork } from './recent-work.svelte';
-import { latestProjects } from './utils/latest-projects';
+import { readyApplets } from '../applets';
+import {
+  BENEFITS,
+  FINAL_CTA,
+  FOOTER,
+  HERO,
+  MAKE,
+  MAKE_CARDS,
+  PRIMARY_ACTION,
+  QUESTIONS,
+  STEPS,
+  TAGLINE,
+} from './content';
 
-const APPLETS = [
-  { id: 'flat-art', name: 'Flat art' },
-  { id: 'acrylic-flat-to-paint', name: 'Acrylic flat to paint' },
-];
+describe('What can you make? cards', () => {
+  const ready = readyApplets().map((applet) => applet.id);
 
-function summary(id: string, applet: string, updatedAt: number): ProjectSummary {
-  return { id, applet, name: `${id}.svg`, createdAt: 0, updatedAt };
-}
-
-describe('latestProjects', () => {
-  it("picks each applet's most recently changed project, in the applets' order", () => {
-    const projects = [
-      summary('old', 'flat-art', 10),
-      summary('paint', 'acrylic-flat-to-paint', 5),
-      summary('new', 'flat-art', 30),
-    ];
-    expect(latestProjects(projects, APPLETS)).toEqual([
-      {
-        appletId: 'flat-art',
-        appletName: 'Flat art',
-        projectId: 'new',
-        projectName: 'new.svg',
-        updatedAt: 30,
-      },
-      {
-        appletId: 'acrylic-flat-to-paint',
-        appletName: 'Acrylic flat to paint',
-        projectId: 'paint',
-        projectName: 'paint.svg',
-        updatedAt: 5,
-      },
-    ]);
+  it('point only at ready applets', () => {
+    for (const card of MAKE_CARDS) expect(ready, card.title).toContain(card.appletId);
   });
 
-  it('leaves out applets with no projects, and projects of unknown applets', () => {
-    expect(latestProjects([summary('x', 'retired', 1)], APPLETS)).toEqual([]);
+  it('give every ready applet at least one card', () => {
+    const covered = new Set(MAKE_CARDS.map((card) => card.appletId));
+    for (const id of ready) expect(covered.has(id), id).toBe(true);
   });
-});
 
-describe('RecentWork', () => {
-  it('starts loading, then lists the latest project per applet', async () => {
-    const store = createMemoryProjectStore();
-    const work = new RecentWork(store, APPLETS);
-    expect(work.status).toBe('loading');
-    await work.load();
-    expect(work.status).toBe('ready');
-    expect(work.items).toEqual([]);
+  it('give every picture alt text and a size', () => {
+    for (const picture of MAKE_CARDS.flatMap((card) => [card.before, card.after])) {
+      expect(picture.alt.length, picture.src).toBeGreaterThan(0);
+      expect(picture.width * picture.height, picture.src).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -59,22 +38,42 @@ describe('content', () => {
   const copy = [
     ...HERO.headline,
     HERO.subheadline,
+    PRIMARY_ACTION.label,
+    ...PRIMARY_ACTION.proof,
+    MAKE.heading,
+    MAKE.sentence,
+    MAKE.beforeLabel,
+    MAKE.afterLabel,
+    MAKE.action,
+    ...MAKE_CARDS.flatMap((card) => [
+      card.title,
+      card.outputs,
+      card.badge ?? '',
+      card.description,
+      ...card.chips,
+      card.before.alt,
+      card.after.alt,
+    ]),
     ...TAGLINE,
     ...BENEFITS.flatMap((b) => [b.title, b.text]),
     ...STEPS.flatMap((s) => [s.title, s.text]),
     ...QUESTIONS.flatMap((q) => [q.question, q.answer]),
-    PRIMARY_ACTION.label,
-    ...PRIMARY_ACTION.proof,
-    PROOF.before,
-    PROOF.after,
+    FINAL_CTA.heading,
+    FOOTER.summary,
+    FOOTER.privacy,
+    FOOTER.rights,
+    FOOTER.status,
+    FOOTER.makeHeading,
+    FOOTER.supportHeading,
+    FOOTER.supportNote,
   ];
 
   it('has no hyphens or dashes', () => {
     for (const text of copy) expect(text, text).not.toMatch(/[-‐–—]/);
   });
 
-  it('keeps the approved counts: five benefits, three steps, ten questions', () => {
-    expect([BENEFITS.length, STEPS.length, QUESTIONS.length]).toEqual([5, 3, 10]);
+  it('keeps the approved counts: four benefits, three steps, eleven questions', () => {
+    expect([BENEFITS.length, STEPS.length, QUESTIONS.length]).toEqual([4, 3, 11]);
   });
 
   it('states the tagline in at least two lines', () => {

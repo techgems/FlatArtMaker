@@ -1,31 +1,30 @@
 <script lang="ts">
-  import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-  import CheckIcon from '@lucide/svelte/icons/check';
-  import { getAppRouter } from '../../router';
-  import { PRIMARY_ACTION } from '../content';
+  import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+  import { MAKE_SECTION_ID, PRIMARY_ACTION } from '../content';
+  import { PRIMARY_BUTTON } from '../utils/button';
+  import ProofLine from './ProofLine.svelte';
 
-  const router = getAppRouter();
-  const href = router.appletUrl(PRIMARY_ACTION.appletId) ?? '/';
+  const headingId = `${MAKE_SECTION_ID}-heading`;
+
+  /** Scrolls to "What can you make?" and moves focus to its heading, so the
+      next Tab lands on the first card. Instant under reduced motion. */
+  function goToChoices(event: MouseEvent): void {
+    const heading = document.getElementById(headingId);
+    if (heading === null) return;
+    event.preventDefault();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    heading.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+    // Focusable from script only: the heading stays out of the Tab order.
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
 </script>
 
-<!-- The page's one call to action, at the top and again at the end, with
-     the risk reversal beside it. -->
+<!-- The page's one call to action, with the risk reversal beside it. -->
 <div class="flex flex-col items-center gap-4">
-  <a
-    {href}
-    class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 button-md text-primary-foreground transition-[background-color,scale] duration-300 ease-weighted hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none active:scale-98"
-  >
+  <a href="#{headingId}" onclick={goToChoices} class={PRIMARY_BUTTON}>
     {PRIMARY_ACTION.label}
-    <ArrowRightIcon aria-hidden="true" class="size-4" />
+    <ArrowDownIcon aria-hidden="true" class="size-4" />
   </a>
-  <ul
-    class="m-0 flex list-none flex-wrap justify-center gap-x-4 gap-y-2 p-0 caption-2 text-muted-foreground"
-  >
-    {#each PRIMARY_ACTION.proof as item (item)}
-      <li class="flex items-center gap-2">
-        <CheckIcon aria-hidden="true" class="size-4 text-secondary" />
-        {item}
-      </li>
-    {/each}
-  </ul>
+  <ProofLine />
 </div>

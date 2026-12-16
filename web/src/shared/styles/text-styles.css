@@ -57,6 +57,12 @@
 @utility caption-2 {
   @apply text-sm font-normal;
 }
+@utility caption-3 {
+  @apply text-xs font-semibold;
+}
 @utility caption-4 {
   @apply text-xs font-medium;
+}
+@utility caption-5 {
+  @apply text-xs font-normal;
 }

@@ -120,6 +120,7 @@ Sources: master "Open beta", "Rules for every applet", "Saved projects"; flat-ar
 Added at the user's request, 2026-12-04. **Not part of this task's acceptance.**
 - [ ] When the user supplies original art, replace the Dragonite hero and proof images with renders of it. Until then the images are Dragonite.
 - The swap touches only these: the four images in `web/public/home/` (`dragonite-model.webp` 992 px and `-640`, `dragonite-svg.webp` 720 px and `-540`), `PICTURES` and the proof caption in `web/src/modules/home/content.ts` (file names, sizes, alt text, the colour count), and the hero preload in `web/index.html`.
+- **Updated by task 48 (2026-12-15):** the Proof section is gone and its pictures moved into the "What can you make?" cards. The Dragonite files are now `dragonite-model.webp` and `-640` (hero and flat art's card), `dragonite-svg-540.webp` and `-300` (the card's inset; the 720 px one was removed), with `HERO_PICTURE` and flat art's entry in `MAKE_CARDS` in `content.ts` (including its "13 colours" and "13 parts" chips). Acrylic's card uses the Zelda stand-in, also from someone else's game: `zelda-model.webp` and `-640`, `zelda-svg.webp` (450 px) and `-300`, made as task 48 records. Replacing the hero itself is now [task 49](../49-define-the-home-hero.md).
 - To make the images the same way: open the art in flat art at a 1600×1000 viewport, copy the 3D canvas right after a render (the viewer renders when the camera moves), crop to the model, and encode WebP at 0.86 (model) or 0.8 (SVG).
 
 ## Build (after approval)

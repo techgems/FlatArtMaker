@@ -19,6 +19,9 @@
   {@attach reveal}
   class="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-16 transition-[opacity,translate] duration-700 ease-weighted data-[reveal=pending]:translate-y-8 data-[reveal=pending]:opacity-0 motion-reduce:data-[reveal=pending]:translate-y-0 md:py-24"
 >
-  <h2 id="{id}-heading" class="m-0 heading-4 text-balance md:heading-3">{title}</h2>
+  <!-- scroll-mt clears the shell's header when a link scrolls here. -->
+  <h2 id="{id}-heading" class="m-0 scroll-mt-24 heading-4 text-balance outline-none md:heading-3">
+    {title}
+  </h2>
   {@render children()}
 </section>
